@@ -4,7 +4,7 @@ stages:
 
 test python 3.6:
     stage: test
-    image: python:3.6
+    image: python:3.6-slim
     only:
         - master
     before_script:
@@ -17,7 +17,7 @@ test python 3.6:
 
 test python 3.7:
     stage: test
-    image: python:3.7
+    image: python:3.7-slim
     only:
         - master
     before_script:
@@ -30,7 +30,7 @@ test python 3.7:
 
 test python 3.8:
     stage: test
-    image: python:3.8
+    image: python:3.8-slim
     before_script:
         - echo "Install requirements"
         - pip3 install --upgrade pip
@@ -41,7 +41,7 @@ test python 3.8:
 
 pypi deploy:
     stage: deploy
-    image: python:3
+    image: python:3-slim
     only:
         - master
     variables:
