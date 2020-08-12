@@ -1,0 +1,55 @@
+stages:
+    - test
+    - deploy
+
+test python 3.6:
+    stage: test
+    image: python:3.6
+    only:
+        - master
+    before_script:
+        - echo "Install requirements"
+        - pip3 install --upgrade pip
+        - pip3 install -r requirements-test.txt
+    script:
+        - echo "Testing commit $CI_COMMIT_SHORT_SHA"
+        - pytest
+
+test python 3.7:
+    stage: test
+    image: python:3.7
+    only:
+        - master
+    before_script:
+        - echo "Install requirements"
+        - pip3 install --upgrade pip
+        - pip3 install -r requirements-test.txt
+    script:
+        - echo "Testing commit $CI_COMMIT_SHORT_SHA"
+        - pytest
+
+test python 3.8:
+    stage: test
+    image: python:3.8
+    before_script:
+        - echo "Install requirements"
+        - pip3 install --upgrade pip
+        - pip3 install -r requirements-test.txt
+    script:
+        - echo "Testing commit $CI_COMMIT_SHORT_SHA"
+        - pytest
+
+pypi deploy:
+    stage: deploy
+    image: python:3
+    only:
+        - master
+    variables:
+        TWINE_USERNAME: __token__
+        TWINE_PASSWORD: $PYPI_TOKEN
+    script:
+        - python --version
+        - pip install twine
+        - python setup.py sdist
+        - twine upload dist/*
+    when: manual
