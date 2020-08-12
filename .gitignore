@@ -1,0 +1,15 @@
+# OS
+.DS_Store
+
+# IDE
+.idea/
+
+# Virtual environment
+.venv/
+
+# Distribution
+dist/
+MANIFEST
+
+# Sphinx
+docs/_build/
