@@ -5,7 +5,8 @@
 
 Introduction
 ============
-.. note:: Codebase and documentation not completed
+.. note:: Documentation incomplete. Missing overview and examples.
+          API/technical fairly complete
 
 File tree structure with convenience classes for file read/write/move/copy,
 encryption, UTC timestamps, UUID etc.
@@ -45,9 +46,10 @@ Create a tree and add some files::
    tree_name = 'oak'
    tree = Tree.plant(folder, tree_name, is_compressed=True)
 
+   To be continued...
 
 
-.. note:: To be continued...
+
 
 Class list
 ==========

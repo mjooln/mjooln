@@ -1,5 +1,6 @@
 import logging
 import string
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -14,21 +15,30 @@ class Key(str):
         - Underscore (_)
         - Double underscore (__)
     - Underscore and digits can not be the first character
+    - Underscore can not be the last character
     - The double underscore act as separator for groups in the key
-    - Triple underscore is reserved for separating keys from other strings,
-        such as in class :class:`.Atom`
+    - Triple underscore is reserved for separating keys from other keys or
+      strings, such as in class :class:`.Atom`
 
     Sample keys::
 
         'simple'
         'with_longer_name'
         'group_one__group_two__group_three'
+        'digit1'
+        'longer_digit2'
+        'group1__group2__group3'
+        'group_1__group_2__group_3'
 
     """
 
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
     ALLOWED_STARTSWITH = string.ascii_lowercase
+    ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
     MINIMUM_ALLOWED_LENGTH = 3
+
+    REGEX_STRING = r'[a-z][a-z_]*[a-z]'
+    RE = re.compile(REGEX_STRING)
 
     #: Separates key from other keys or elements, such as identity and zulu
     #: in Atom
@@ -37,32 +47,51 @@ class Key(str):
     #: Separates groups in key
     SEPARATOR = '__'
 
-    def __new__(cls, key):
+    def __new__(cls, key: str):
         # TODO: Add list as input, creating key with separator
-        if isinstance(key, Key):
-            raise KeyFormatError(f'Input must be string, not Key. Use'
-                                 f'Key.elf() to allow this.')
+        # if isinstance(key, Key):
+        #     raise KeyFormatError(f'Input must be string, not Key. Use'
+        #                          f'Key.elf() to allow this.')
+        cls._verify_key(key)
+        instance = super(Key, cls).__new__(cls, key)
+        return instance
+
+    @classmethod
+    def _verify_key(cls, key: str):
         if not len(key) >= cls.MINIMUM_ALLOWED_LENGTH:
-            raise KeyFormatError(f'Key too short. Key \'{key}\' has length '
+            raise InvalidKey(f'Key too short. Key \'{key}\' has length '
                                  f'{len(key)}, while minimum length is '
                                  f'{cls.MINIMUM_ALLOWED_LENGTH}')
         if not key[0] in cls.ALLOWED_STARTSWITH:
-            raise KeyFormatError(f'Invalid startswith. Key \'{key}\' cannot '
+            raise InvalidKey(f'Invalid startswith. Key \'{key}\' cannot '
                                  f'start with \'{key[0]}\'. Allowed startswith '
-                                 f'characters are: {cls.ALLOWED_STARTSWITH}')
+                                 f'characters are: '
+                                 f'{cls.ALLOWED_STARTSWITH}')
+        if not key[-1] in cls.ALLOWED_ENDSWITH:
+            raise InvalidKey(f'Invalid endswith. Key \'{key}\' cannot '
+                                 f'end with \'{key[-1]}\'. Allowed endswith '
+                                 f'characters are: '
+                                 f'{cls.ALLOWED_ENDSWITH}')
         invalid_characters = [x for x in key if x not in
                               cls.ALLOWED_CHARACTERS]
         if len(invalid_characters) > 0:
-            raise KeyFormatError(f'Invalid character(s). Key \'{key}\' cannot '
+            raise InvalidKey(f'Invalid character(s). Key \'{key}\' cannot '
                                  f'contain any of {invalid_characters}. '
                                  f'Allowed characters are: '
                                  f'{cls.ALLOWED_CHARACTERS}')
         if cls.OUTER_SEPARATOR in key:
-            raise KeyFormatError(f'Key contains reserved element. '
+            raise InvalidKey(f'Key contains element reserved as outer '
+                                 f'separator. '
                                  f'Key \'{key}\' cannot contain '
                                  f'\'{cls.OUTER_SEPARATOR}\'')
-        instance = super(Key, cls).__new__(cls, key)
-        return instance
+
+    @classmethod
+    def is_key(cls, key: str):
+        try:
+            cls._verify_key(key)
+            return True
+        except InvalidKey:
+            return False
 
     def parts(self):
         """ Returns key parts as defined by separator (double underscore)
@@ -96,6 +125,7 @@ class Key(str):
     def elf(cls, key):
         """ Allows key class to pass through instead of throwing exception
 
+        :param key: Input key string or key class
         :type key: str or Key
         :return: Key
         """
@@ -105,5 +135,5 @@ class Key(str):
             return cls(key)
 
 
-class KeyFormatError(Exception):
+class InvalidKey(Exception):
     pass

@@ -6,7 +6,7 @@ with open('README') as f:
 setup(
     name='mjooln',
     packages=['mjooln', 'mjooln.atom', 'mjooln.core', 'mjooln.tree'],
-    version='0.4.2',
+    version='0.4.3',
     license='MIT',
     description='Environmentally Friendly File Handling',
     long_description=long_description,

@@ -61,6 +61,24 @@ class Atom:
         return False
 
     @classmethod
+    def is_atom(cls, atom: str):
+        """
+        Check if string is a valid Atom
+
+        :param atom:
+        :return:
+        """
+        parts = atom.split(cls.SEPARATOR)
+        if len(parts) != 3:
+            return False
+        z, k, i = parts
+        if not Zulu.is_zulu(z) \
+                or not Key.is_key(k) \
+                or not Identity.is_identity(i):
+            return False
+        return True
+
+    @classmethod
     def elf(cls, *args, **kwargs):
         if len(args) == 1 and kwargs is None and isinstance(args[0], Atom):
             return args[0]
@@ -112,7 +130,7 @@ class Atom:
     def __str__(self):
         return self.SEPARATOR.join([str(self.zulu), self.key, self.identity])
 
-    def custom_separator(self, separator):
+    def with_separator(self, separator):
         """ Atom string with custom separator
 
         :param separator: Custom separator
