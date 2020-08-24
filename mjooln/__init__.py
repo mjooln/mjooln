@@ -1,6 +1,6 @@
 from mjooln.atom.identity import Identity, IdentityError
 from mjooln.atom.zulu import Zulu, ZuluError
-from mjooln.atom.key import Key, KeyFormatError
+from mjooln.atom.key import Key, InvalidKey
 from mjooln.atom.atom import Atom, AtomError
 
 from mjooln.core.dic_doc import Dic, Doc, JSON, DicError, DocError

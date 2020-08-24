@@ -168,8 +168,10 @@ class Zulu(datetime.datetime):
 
         .. note::  The function looks for Zulu String, not ISO 8601
 
-        :param ts_str:
-        :return:
+        :param ts_str: String that might be Zulu
+        :type ts_str: str
+        :return: True if string is Zulu, False if not
+        :rtype: bool
         """
         return len(ts_str) == 23 and cls._REGEX.match(ts_str) is not None
 
@@ -351,6 +353,7 @@ class Zulu(datetime.datetime):
 
     @classmethod
     def is_iso(cls, ts_str):
+        # TODO: Use regex instead, and include check on timezone (optional)
         """Tests if the input string is in fact an
         `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_ string
 

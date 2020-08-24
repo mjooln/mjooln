@@ -27,7 +27,21 @@ class Identity(str):
 
     _REGEX_STRING = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
                    r'\_[0-9A-F]{12}'
+    _REGEX_STRING_EXACT = r'^' + _REGEX_STRING + r'$'
     _REGEX = re.compile(_REGEX_STRING)
+    _REGEX_EXCACT = re.compile(_REGEX_STRING_EXACT)
+
+    @classmethod
+    def is_identity(cls, text: str):
+        """ Check if input text is an identity
+
+        :type text: str
+        :return: bool
+        """
+        if cls._REGEX_EXCACT.match(text):
+            return True
+        else:
+            return False
 
     @classmethod
     def is_in(cls, text):
