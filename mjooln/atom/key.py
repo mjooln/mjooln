@@ -98,7 +98,7 @@ class Key(str):
 
         Example::
 
-            key = Key('some_key__with_two__three_parts')
+            key = Key('some_key__with_two__no_three_parts')
             key.parts()
                 ['some_key', 'with_two', 'three_parts']
 

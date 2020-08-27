@@ -238,3 +238,30 @@ def test_json_file(tmp_folder, dic):
     f.write(dic1, password='test')
     dic2 = f.read(password='test')
     assert dic == dic2
+
+
+def test_read_lines(tmp_folder, tmp_files):
+    print(tmp_folder)
+    file = tmp_files[0]
+    file.delete()
+    with open(file, 'w') as f:
+        f.writelines(['line1\n', 'line2\n', 'line3\n'])
+
+    assert file.size() > 0
+    lines = file.read(num_lines=2)
+    assert lines[0] == 'line1'
+    assert lines[1] == 'line2'
+
+    file = file.compress()
+    lines = file.read(num_lines=2)
+    assert lines[0] == 'line1'
+    assert lines[1] == 'line2'
+
+    file = file.decompress()
+    assert file.size() > 0
+    lines = file.read(num_lines=2)
+    assert lines[0] == 'line1'
+    assert isinstance(lines[0], str)
+    assert lines[1] == 'line2'
+    assert isinstance(lines[1], str)
+
