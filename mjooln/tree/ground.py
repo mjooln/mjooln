@@ -84,7 +84,8 @@ class Ground(Folder):
                                 f'path: {folder}')
         if cls.is_in(folder):
             raise GroundProblem(f'This folder has already been '
-                                f'settled: {folder}')
+                                f'settled: {folder}; '
+                                f'Key: {cls(folder).key}')
 
         key = Key.elf(key)
         ground_folder = cls._ground_folder(folder, key)

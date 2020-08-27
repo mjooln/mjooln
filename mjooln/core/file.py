@@ -3,6 +3,7 @@ import logging
 import os
 import shutil
 import hashlib
+import zipfile
 
 from mjooln.core.crypt import Crypt
 from mjooln.core.dic_doc import Doc
@@ -132,10 +133,25 @@ class File(Path):
 
     @classmethod
     def make_file_name(cls,
-                       stub,
-                       extension,
-                       is_compressed=False,
-                       is_encrypted=False):
+                       stub: str,
+                       extension: str,
+                       is_hidden: bool = False,
+                       is_compressed: bool = False,
+                       is_encrypted: bool = False):
+        """
+        Create file name from stub and attributes
+
+        :param stub: File stub, barring extensions
+        :param extension: File extension
+        :param is_hidden: True tags file name as hidden
+        :param is_compressed: True tags file name as compressed, adding the
+            necessary extra extension
+        :param is_encrypted:
+        :return:
+        """
+        if stub.startswith(cls.HIDDEN_STARTSWITH):
+            raise FileError(f'Stub cannot start with the hidden flag. '
+                            f'Keep stub clean, and set is_hidden=True')
         if cls.EXTENSION_SEPARATOR in stub:
             raise FileError(f'Cannot add stub with extension '
                             f'separator in it: {stub}. '
@@ -149,7 +165,10 @@ class File(Path):
             new_names += [cls.COMPRESSED_EXTENSION]
         if is_encrypted:
             new_names += [cls.CRYPT_EXTENSION]
-        return cls.EXTENSION_SEPARATOR.join(new_names)
+        new_name = cls.EXTENSION_SEPARATOR.join(new_names)
+        if is_hidden:
+            new_name = cls.HIDDEN_STARTSWITH + new_name
+        return new_name
 
     def __new__(cls, path_str, is_binary=False, *args, **kwargs):
         # TODO: Raise exception if reserved extensions are used inappropriately
@@ -360,7 +379,14 @@ class File(Path):
         with gzip.open(self, mode='wb') as f:
             f.write(content)
 
-    def read(self, mode='r', crypt_key=None, password=None, *args, **kwargs):
+    def open(self, mode='r'):
+        return open(self, mode=mode)
+
+    def read(self, mode='r',
+             crypt_key=None,
+             password=None,
+             num_lines=None,
+             *args, **kwargs):
         """
         Read file
 
@@ -396,31 +422,59 @@ class File(Path):
                 data = decrypted_file._read_compressed(mode=mode)
                 decrypted_file.delete()
             else:
-                data = self._read_compressed(mode=mode)
+                data = self._read_compressed(mode=mode, num_lines=num_lines)
         else:
             if self._encrypted:
+                if num_lines is not None:
+                    raise FileError(f'Read lines from encrypted file not '
+                                    f'supported')
                 data = self._read(mode='rb')
                 data = Crypt.decrypt(data, crypt_key)
                 if 'b' not in mode:
                     data = data.decode()
             else:
-                data = self._read(mode=mode)
+                data = self._read(mode=mode,
+                                  num_lines=num_lines)
 
         if self._json:
+            if num_lines is not None:
+                raise FileError(f'Cannot read lines from a json file: {self}')
             data = Doc.doc_to_dic(data)
         return data
 
-    def _read(self, mode='r'):
+    def _read(self, mode='r', num_lines=None):
         with open(self, mode=mode) as f:
-            content = f.read()
+            if not num_lines:
+                content = f.read()
+            else:
+                content = []
+                for n in range(num_lines):
+                    content.append(f.readline().strip())
+                if len(content) == 1:
+                    content = content[0]
         return content
 
-    def _read_compressed(self, mode='rb'):
+    def _read_compressed(self,
+                         mode='rb',
+                         num_lines=None):
         with gzip.open(self, mode=mode) as f:
-            content = f.read()
+            if not num_lines:
+                content = f.read()
+            else:
+                content = []
+                for n in range(num_lines):
+                    content.append(f.readline().strip())
+                if len(content) == 1:
+                    content = content[0]
         if 'b' not in mode:
             if not isinstance(content, str):
-                content = content.decode()
+                if isinstance(content, list):
+                    for n in range(len(content)):
+                        if isinstance(content[n], bytes):
+                            content[n] = content[n].decode()
+                elif isinstance(content, bytes):
+                    content = content.decode()
+
         return content
 
     def rename(self, new_name):

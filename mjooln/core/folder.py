@@ -2,6 +2,7 @@ import logging
 import os
 import shutil
 
+
 from mjooln.core.path import Path
 
 logger = logging.getLogger(__name__)
@@ -29,8 +30,8 @@ class Folder(Path):
     def create(self, error_if_exists=True):
         """ Create new folder, including non existent parent folders
 
-        :raises FolderError: If folder already exists, *and* ``error_if_exists``
-            is set to ``True``
+        :raises FolderError: If folder already exists,
+            *and* ``error_if_exists=True``
         :param error_if_exists: Error flag. If True, method will raise an
             error if the folder already exists
         :type error_if_exists: bool
