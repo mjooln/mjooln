@@ -77,15 +77,18 @@ def test_reshape(tmp_folder, tmp_files):
     for leaf in leaves:
         assert not leaf.is_compressed()
 
-    # Test that tree cannot be encrypted if there was no encryption key added to tree class
+    # Test that tree cannot be encrypted if there was no encryption
+    # key added to tree class
     with pytest.raises(mj.TreeError):
         tree.reshape(encrypt_all=True)
 
 
 def test_reshape_encrypted(tmp_folder, tmp_files):
     num_files = len(tmp_files)
-    tree = mj.Tree.plant(tmp_folder, 'my_second_tree',
-                         encrypt_all=True, encryption_key=mj.Crypt.generate_key())
+    tree = mj.Tree.plant(tmp_folder,
+                         'my_second_tree',
+                         encrypt_all=True,
+                         encryption_key=mj.Crypt.generate_key())
     for file in tmp_files:
         s = mj.Atom(key='just_for_test')
         tree.grow(file, s)

@@ -149,7 +149,8 @@ class Zulu(datetime.datetime):
     # TODO: Expand testing
 
     @classmethod
-    def now(cls, tz=None):
+    def now(cls,
+            tz=None):
         """
         Overrides ``datetime.datetime.now()``. Equivalent to ``Zulu()``
 
@@ -163,20 +164,22 @@ class Zulu(datetime.datetime):
         return cls()
 
     @classmethod
-    def is_zulu(cls, ts_str):
+    def is_zulu(cls,
+                ts: str):
         """ Checks if string is Zulu string
 
         .. note::  The function looks for Zulu String, not ISO 8601
 
-        :param ts_str: String that might be Zulu
-        :type ts_str: str
+        :param ts: String that might be Zulu
+        :type ts: str
         :return: True if string is Zulu, False if not
         :rtype: bool
         """
-        return len(ts_str) == 23 and cls._REGEX.match(ts_str) is not None
+        return len(ts) == 23 and cls._REGEX.match(ts) is not None
 
     @classmethod
-    def is_in(cls, text):
+    def is_in(cls,
+              text: str):
         """ Check if input text contains a zulu string
 
         .. note::  The function looks for Zulu String, not ISO 8601
@@ -190,7 +193,8 @@ class Zulu(datetime.datetime):
             return False
 
     @classmethod
-    def find_one(cls, text):
+    def find_one(cls,
+                 text: str):
         """ Looks for and returns exactly one Zulu from text
 
         Will fail if there are none or multiple zulu\'s.
@@ -212,7 +216,8 @@ class Zulu(datetime.datetime):
                             f'empty list if no zulu\'s are found.')
 
     @classmethod
-    def find_all(cls, text):
+    def find_all(cls,
+                 text: str):
         """ Finds and returns all zulu\'s in text
 
         Returns empty list if none are found.

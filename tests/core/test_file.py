@@ -251,6 +251,11 @@ def test_read_lines(tmp_folder, tmp_files):
     lines = file.read(num_lines=2)
     assert lines[0] == 'line1'
     assert lines[1] == 'line2'
+    assert len(lines) == 2
+
+    lines = file.read(num_lines=1)
+    assert isinstance(lines, str)
+    assert lines == 'line1'
 
     file = file.compress()
     lines = file.read(num_lines=2)

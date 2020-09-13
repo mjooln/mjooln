@@ -24,6 +24,7 @@ setup(
         'psutil',
         'cryptography',
         'pyyaml',
+        'zipfile',
     ],
     classifiers=[
         'Development Status :: 3 - Alpha',

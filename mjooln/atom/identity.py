@@ -32,7 +32,8 @@ class Identity(str):
     _REGEX_EXCACT = re.compile(_REGEX_STRING_EXACT)
 
     @classmethod
-    def is_identity(cls, text: str):
+    def is_identity(cls,
+                    text: str):
         """ Check if input text is an identity
 
         :type text: str
@@ -44,7 +45,8 @@ class Identity(str):
             return False
 
     @classmethod
-    def is_in(cls, text):
+    def is_in(cls,
+              text: str):
         """ Check if input text contains an identity
 
         :type text: str
@@ -56,7 +58,8 @@ class Identity(str):
             return False
 
     @classmethod
-    def find_one(cls, text):
+    def find_one(cls,
+                 text: str):
         """ Looks for and returns exactly one Identity from text
 
         Will fail if there are none or multiple identities.
@@ -75,7 +78,8 @@ class Identity(str):
                                 f'empty list if no identities are found.')
 
     @classmethod
-    def find_all(cls, text):
+    def find_all(cls,
+                 text: str):
         """ Finds and returns all identities in text
 
         :type text: str
@@ -90,15 +94,10 @@ class Identity(str):
             raise IdentityError(f'String is not a valid identity: '
                                 f'{identity_string}')
 
-    def __new__(cls, identity=None):
+    def __new__(cls,
+                identity: str = None):
         if not identity:
             identity = str(uuid.uuid4()).replace('-', '_').upper()
-        elif isinstance(identity, Identity):
-            raise IdentityError('It is not very pythonic to create an Identity '
-                                'from an Identity. Use None or a valid string '
-                                'as input to this constructor, or keep the '
-                                'object you already have. Another alternative '
-                                'is to use Identity.elf()')
         else:
             cls._verify_string(identity)
         instance = super(Identity, cls).__new__(cls, identity)

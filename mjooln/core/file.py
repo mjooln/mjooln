@@ -106,7 +106,8 @@ class File(Path):
         return super().join(*args)
 
     @classmethod
-    def home(cls, file_name):
+    def home(cls,
+             file_name: str):
         """
         Create a file path in home folder
 
@@ -118,7 +119,9 @@ class File(Path):
         return cls.join(Folder.home(), file_name)
 
     @classmethod
-    def _crypt_key(cls, crypt_key=None, password=None):
+    def _crypt_key(cls,
+                   crypt_key: bytes = None,
+                   password: str = None):
         """ Using a password will make a encryption_key combined with the
         internal class salt
         """
@@ -170,15 +173,18 @@ class File(Path):
             new_name = cls.HIDDEN_STARTSWITH + new_name
         return new_name
 
-    def __new__(cls, path_str, is_binary=False, *args, **kwargs):
+    def __new__(cls,
+                path: str,
+                is_binary: bool = False,
+                *args, **kwargs):
         # TODO: Raise exception if reserved extensions are used inappropriately
-        instance = Path.__new__(cls, path_str)
+        instance = Path.__new__(cls, path)
         if instance.exists():
             if instance.is_volume():
-                raise FileError(f'Path is volume, not file: {path_str}')
+                raise FileError(f'Path is volume, not file: {path}')
             elif instance.is_folder():
                 raise FileError(f'Path is existing folder, '
-                                f'not file: {path_str}')
+                                f'not file: {path}')
         instance._hidden = instance.name().startswith(cls.HIDDEN_STARTSWITH)
         instance._compressed = cls.COMPRESSED_EXTENSION \
                                in instance.extensions()
@@ -285,7 +291,8 @@ class File(Path):
                 md5.update(chunk)
         return md5.hexdigest()
 
-    def delete(self, missing_ok=False):
+    def delete(self,
+               missing_ok: bool = False):
         """
         Delete file
 
@@ -312,8 +319,10 @@ class File(Path):
         return os.path.basename(self)
 
     def write(self, data, mode='w',
-              crypt_key=None, password=None,
-              human_readable=True, **kwargs):
+              crypt_key: bytes = None,
+              password: str = None,
+              human_readable: bool = True,
+              **kwargs):
         """
         Write data to file
 
@@ -383,9 +392,9 @@ class File(Path):
         return open(self, mode=mode)
 
     def read(self, mode='r',
-             crypt_key=None,
-             password=None,
-             num_lines=None,
+             crypt_key: bytes = None,
+             password: str = None,
+             num_lines: int = None,
              *args, **kwargs):
         """
         Read file
@@ -398,7 +407,12 @@ class File(Path):
             extension
         :param mode: Read mode
         :param crypt_key: Encryption key
+        :type crypt_key: bytes
         :param password: Password (will use class salt)
+        :type password: str
+        :param num_lines: Number of lines to read. ``None`` means read entire
+            file (normal read), and this is also default
+        :type num_lines: int
         :return: data
         :rtype: str or bytes
         """
@@ -442,7 +456,9 @@ class File(Path):
             data = Doc.doc_to_dic(data)
         return data
 
-    def _read(self, mode='r', num_lines=None):
+    def _read(self,
+              mode='r',
+              num_lines: int = None):
         with open(self, mode=mode) as f:
             if not num_lines:
                 content = f.read()
@@ -456,7 +472,7 @@ class File(Path):
 
     def _read_compressed(self,
                          mode='rb',
-                         num_lines=None):
+                         num_lines: int = None):
         with gzip.open(self, mode=mode) as f:
             if not num_lines:
                 content = f.read()
@@ -477,11 +493,13 @@ class File(Path):
 
         return content
 
-    def rename(self, new_name):
+    def rename(self,
+               new_name: str):
         """
         Rename file
 
         :param new_name: New file name, including extension
+        :type new_name: str
         :return: A new File with the new file name
         :rtype: File
         """
@@ -498,7 +516,9 @@ class File(Path):
         """
         return Folder(os.path.dirname(self))
 
-    def files(self, pattern='*', recursive=False):
+    def files(self,
+              pattern: str = '*',
+              recursive: bool = False):
         """
         Get a list of all files in folder containing the file
 
@@ -511,7 +531,9 @@ class File(Path):
         files = self.folder().files(pattern='*', recursive=False)
         return [File(x) for x in files]
 
-    def move(self, new_folder, new_name=None):
+    def move(self,
+             new_folder: Folder,
+             new_name: bool = None):
         """
         Move file to a new folder, and optionally a new name
 
@@ -533,7 +555,9 @@ class File(Path):
             shutil.move(self, new_file)
         return new_file
 
-    def copy(self, new_folder, new_name=None):
+    def copy(self,
+             new_folder: Folder,
+             new_name: bool = None):
         """
         Copy file to a new folder, and optionally give it a new name
 
@@ -555,7 +579,8 @@ class File(Path):
         shutil.copyfile(self, new_file)
         return new_file
 
-    def compress(self, delete_original=True):
+    def compress(self,
+                 delete_original: bool = True):
         """
         Compress file
 
@@ -586,7 +611,9 @@ class File(Path):
                      f'{new_file.compression_percent:.2f}')
         return new_file
 
-    def decompress(self, delete_original=True, replace_if_exists=True):
+    def decompress(self,
+                   delete_original: bool = True,
+                   replace_if_exists: bool = True):
         """
         Decompress file
 
@@ -619,7 +646,9 @@ class File(Path):
         new_file.compression_percent = None
         return new_file
 
-    def encrypt(self, crypt_key, delete_original=True):
+    def encrypt(self,
+                crypt_key: bytes,
+                delete_original: bool = True):
         """
         Encrypt file
 
@@ -641,7 +670,9 @@ class File(Path):
             self.delete()
         return encrypted_file
 
-    def decrypt(self, crypt_key, delete_original=True):
+    def decrypt(self,
+                crypt_key: bytes,
+                delete_original: bool = True):
         """
         Decrypt file
 
@@ -664,12 +695,15 @@ class File(Path):
             self.delete()
         return decrypted_file
 
-    def glob(self, pattern='*', recursive=False):
+    def glob(self,
+             pattern: str = '*',
+             recursive: bool = False):
         """
         Generator for files in containing folder
 
         :raises PathError: If path does not exist
         :param pattern: Search pattern
+        :type pattern: str
         :param recursive: Recursive flag (when True, all subfolders will be
             searched)
         :type recursive: bool

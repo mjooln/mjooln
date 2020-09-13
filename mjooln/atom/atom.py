@@ -47,7 +47,8 @@ class Atom:
 
 
     @classmethod
-    def check(cls, dic):
+    def check(cls,
+              dic: dict):
         """ Check if the input dictionary represents a valid atom
 
         :param dic: Input dictionary
@@ -61,7 +62,8 @@ class Atom:
         return False
 
     @classmethod
-    def is_atom(cls, atom: str):
+    def is_atom(cls,
+                atom: str):
         """
         Check if string is a valid Atom
 
@@ -130,7 +132,8 @@ class Atom:
     def __str__(self):
         return self.SEPARATOR.join([str(self.zulu), self.key, self.identity])
 
-    def with_separator(self, separator):
+    def with_separator(self,
+                       separator: str):
         """ Atom string with custom separator
 
         :param separator: Custom separator
@@ -139,9 +142,9 @@ class Atom:
         return separator.join(str(self).split(self.SEPARATOR))
 
     def levels(self,
-               key_level=None,
-               date_level=None,
-               time_level=0):
+               key_level: int = None,
+               date_level: int = None,
+               time_level: int = 0):
         """ Create list of levels representing the Atom
 
         Intended usage is for creating folder paths for atom files

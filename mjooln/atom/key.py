@@ -47,11 +47,9 @@ class Key(str):
     #: Separates groups in key
     SEPARATOR = '__'
 
-    def __new__(cls, key: str):
+    def __new__(cls,
+                key: str):
         # TODO: Add list as input, creating key with separator
-        # if isinstance(key, Key):
-        #     raise KeyFormatError(f'Input must be string, not Key. Use'
-        #                          f'Key.elf() to allow this.')
         cls._verify_key(key)
         instance = super(Key, cls).__new__(cls, key)
         return instance
@@ -86,7 +84,8 @@ class Key(str):
                                  f'\'{cls.OUTER_SEPARATOR}\'')
 
     @classmethod
-    def is_key(cls, key: str):
+    def is_key(cls,
+               key: str):
         try:
             cls._verify_key(key)
             return True
@@ -106,7 +105,8 @@ class Key(str):
         """
         return self.split(self.SEPARATOR)
 
-    def with_separator(self, separator):
+    def with_separator(self,
+                       separator: str):
         """ Replace separator
 
         Example::

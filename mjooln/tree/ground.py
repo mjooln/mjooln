@@ -47,7 +47,8 @@ class Ground(Folder):
         return cls._key_from_ground_folder(ground_folder)
 
     @classmethod
-    def is_in(cls, folder):
+    def is_in(cls,
+              folder: Folder):
         """
         Check if folder is settled ground
 
