@@ -44,7 +44,6 @@ class JSON:
         """
         return simplejson.loads(json_string)
 
-
 class Dic:
     """Enables child classes to mirror attributes and dictionaries
 
@@ -54,7 +53,11 @@ class Dic:
     """
 
     # TODO: Consider moving ignore_private to a private class attribute
-
+    # TODO: Consider deprecation. Or removing force equal/addonlyexisting.
+    # TODO: Replace add and dic/doc with to_dict, from_dict, to_yaml etc
+    # TODO: Require equal keys, except private.
+    # Maybe even require equal keys if adding. I.e. only to be used for
+    # configuration, or serialization
     _PRIVATE_STARTSWITH = '_'
 
     def _add_item(self, key, item, ignore_private=True):
@@ -115,6 +118,7 @@ class Dic:
             if key not in dic:
                 self.__delattr__(key)
 
+    # TODO: rename to just print
     def dev_print(self,
                   ignore_private=True,
                   indent=4*' ',
@@ -146,6 +150,10 @@ class Dic:
         self.dev_print(ignore_private=ignore_private,
                        separator=separator, flatten=True)
 
+    # TODO: Move to flag in to_dict etc., and unflatten in from_dict etc
+    # TODO: Replace sep with Key sep.
+    # TODO: Require var names not to have double underscores
+    # TODO: Figure out how to handle __vars__, what is the difference with _vars
     def flatten(self, sep='__', ignore_private=True):
         """
         Flatten dictionary to top level only by combining keys with the
@@ -220,7 +228,7 @@ class Dic:
                 dic[key] = cls._to_strings(item.dic())
         return dic
 
-
+# TODO: Rewrite as serializer/deserializer
 class Doc(Dic):
     """ Enables child classes to mirror attributes, dictionaries and JSON
     strings

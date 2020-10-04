@@ -12,6 +12,8 @@ class AtomError(Exception):
 
 
 class Atom:
+    # TODO: Why doesnt Atom have DicDoc? Should have a deserializer and serializer
+    # Perhaps easier with from_dict and to_dict
     """ Unique identifier intended for objects and data sets alike
 
     The timestamp (zulu) defines start time (t0) of data set, or the time of
@@ -179,6 +181,8 @@ class Atom:
         :return: list
         """
 
+        # TODO: Use this to make  level counter as well
+        # TODO: Make this as classmethod
         def make(parts, level, sep=''):
             if level == 0:
                 return []
@@ -190,6 +194,7 @@ class Atom:
         if key_level is None:
             keys = [self.key]
         else:
+            # TODO: Use key sep. At least as default
             keys = make(self.key.parts(), key_level, sep='__')
 
         zs = self.zulu.str

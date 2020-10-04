@@ -96,6 +96,7 @@ class Path(str):
 
     @classmethod
     # TODO: Rename?
+    # TODO: MOve to filesystem
     def platform(cls):
         """ Get platform name
 
@@ -109,6 +110,7 @@ class Path(str):
             raise PathError(f'Unknown platform {platform}. '
                             f'Known platforms are: {cls._PLATFORM.keys()}')
 
+    # TODO: MOve to filesystem
     @classmethod
     def host(cls):
         """ Get host name
@@ -127,6 +129,9 @@ class Path(str):
         else:
             return cls(path)
 
+    # TODO: Add class variables regulating behaviour. Can later be put in
+    # TODO: a mjooln config
+    # TODO: Remove args/kwargs? Inheritance should not be encouraged
     def __new__(cls, path_str, *args, **kwargs):
         # TODO: Remove? Since inherits string, it should not matter.
         # if not isinstance(path_str, str):
@@ -149,6 +154,7 @@ class Path(str):
                             f'for this platform: {path_str}')
         return instance
 
+    # Make pandas (and other libraries) recognize Path class as pathlike
     def __fspath__(self):
         return str(self)
 
@@ -190,6 +196,8 @@ class Path(str):
             raise PathError(f'Path does not exist: {self}')
 
     def is_volume(self):
+        # TODO: Add handling of network drive
+        # TODO: Check if found as network drive if not in mountpoints
         """ Check if path is a volume
 
         :raises PathError: If path does not exist
@@ -212,7 +220,7 @@ class Path(str):
         if self.exists():
             return os.path.isdir(self)
         else:
-            raise PathError(f'Cannot see if non existent path '
+            raise PathError(f'Cannot determine if non existent path '
                             f'is a folder or not: {self}')
 
     def is_file(self):
@@ -225,7 +233,7 @@ class Path(str):
         if self.exists():
             return os.path.isfile(self)
         else:
-            raise PathError(f'Cannot see if non existent path '
+            raise PathError(f'Cannot determine if non existent path '
                             f'is a file or not: {self}')
 
     def size(self):
@@ -270,12 +278,15 @@ class Path(str):
         :rtype: list
         """
         parts = str(self).split(self._FOLDER_SEPARATOR)
+        # Remove empty first part if path starts with /
         if parts[0] == '':
             return parts[1:]
         else:
             return parts
 
-    def glob(self, pattern='*', recursive=False):
+    def glob(self,
+             pattern: str = '*',
+             recursive: bool = False):
         """ Generator for paths with the given pattern
 
         Wrapper for ``glob.glob``
@@ -303,8 +314,8 @@ class Path(str):
             raise PathError(f'Cannot glob/list a non existent path: {self}')
 
     def list(self,
-             pattern: str='*',
-             recursive: bool=False):
+             pattern: str = '*',
+             recursive: bool = False):
         """ List paths in folder
 
         :raises PathError: If path does not exist, or if path is not a folder
@@ -317,8 +328,8 @@ class Path(str):
         return list(self.glob(pattern=pattern, recursive=recursive))
 
     def folders(self,
-                pattern: str='*',
-                recursive: bool=False):
+                pattern: str = '*',
+                recursive: bool = False):
         """ List folders in folder
 
         :raises PathError: If path does not exist, or if path is not a folder
@@ -333,8 +344,8 @@ class Path(str):
         return [Path(x) for x in paths if x.is_folder()]
 
     def files(self,
-              pattern: str='*',
-              recursive: bool=False):
+              pattern: str = '*',
+              recursive: bool = False):
         # TODO: Make this return file objects (same with folders())
         """ List files in folder
 
@@ -350,6 +361,7 @@ class Path(str):
         return [Path(x) for x in paths if x.is_file()]
 
     @classmethod
+    # TODO: MOve to filesystem
     def dev_print_tree(cls, startpath):
         for root, dirs, files in os.walk(startpath):
             level = root.replace(startpath, '').count(os.sep)
@@ -358,6 +370,7 @@ class Path(str):
             subindent = ' ' * 4 * (level + 1)
             for f in files:
                 print('{}{}'.format(subindent, f))
+
 
 class PathError(Exception):
     """ Convenience class for raising errors """

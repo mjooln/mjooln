@@ -3,7 +3,6 @@ import logging
 import os
 import shutil
 import hashlib
-import zipfile
 
 from mjooln.core.crypt import Crypt
 from mjooln.core.dic_doc import Doc
@@ -144,7 +143,7 @@ class File(Path):
         """
         Create file name from stub and attributes
 
-        :param stub: File stub, barring extensions
+        :param stub: File stub, barring extensions and hidden startswith
         :param extension: File extension
         :param is_hidden: True tags file name as hidden
         :param is_compressed: True tags file name as compressed, adding the
@@ -193,6 +192,8 @@ class File(Path):
         instance._json = cls.JSON_EXTENSION \
                          in instance.extensions()
         return instance
+
+    # TODO: Add touch (and untouch?)
 
     def parts(self):
         """
@@ -321,6 +322,7 @@ class File(Path):
     def write(self, data, mode='w',
               crypt_key: bytes = None,
               password: str = None,
+              # TODO: Handle JSON vs YAML write. I.e. maybe remove direct write
               human_readable: bool = True,
               **kwargs):
         """
@@ -352,6 +354,7 @@ class File(Path):
                             f'({self.CRYPT_EXTENSION}), but a crypt_key '
                             f'or password was sent as input to write.')
         if self._json:
+            # TODO: Add YAML
             data = Doc.dic_to_doc(data, human_readable=human_readable)
 
         self.folder().touch()

@@ -251,6 +251,7 @@ class Tree(Root):
         return Leaf(file)
 
     def leaves(self):
+        # TODO: Rewrite to use FileSystem.walk()
         """
         Get a list of all leaves in tree
 

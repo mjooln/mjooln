@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 class FileSystem:
     # TODO: Move factoryish methods in here from other path classes
     # TODO: Add convenience methods for Tree
+    # TODO: Make separate folder for filesystem. Core has crypt and dicdoc
 
     @classmethod
     def walk(cls,
@@ -42,6 +43,10 @@ class FileSystem:
         return cls.walk(folder,
                         files=False,
                         folders=True)
+
+    @classmethod
+    def home(cls):
+        return Folder.home()
 
 
 if __name__ == '__main__':
