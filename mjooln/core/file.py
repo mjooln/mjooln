@@ -5,7 +5,7 @@ import shutil
 import hashlib
 
 from mjooln.core.crypt import Crypt
-from mjooln.core.dicdoc import Doc
+from mjooln.core.dic import Doc
 from mjooln.core.path import Path
 from mjooln.core.folder import Folder
 

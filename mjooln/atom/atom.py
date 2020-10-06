@@ -1,7 +1,7 @@
 import logging
 
 from mjooln.core.name import Name
-from mjooln.core.dicdoc import Doc
+from mjooln.core.dic import Doc
 
 from mjooln.atom.zulu import Zulu
 from mjooln.atom.key import Key

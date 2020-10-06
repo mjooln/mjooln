@@ -1,23 +1,15 @@
 import json
 import simplejson
-import yaml
+import yaml as YAML
 
 from mjooln.core.name import Name
-# from mjooln.atom.zulu import Zulu, ZuluError
-# from mjooln.atom.identity import Identity
-# from mjooln.atom.key import Key
-# from mjooln.atom.atom import Atom
+from mjooln.core.dic import Dic, DicError
 
 
-class DicError(Exception):
+class DocError(DicError):
     pass
 
 
-class DocError(Exception):
-    pass
-
-
-# TODO: Add custom class handling, including reserved words
 class JSON:
     """Dict to/from JSON string, with optional human readable"""
 
@@ -295,7 +287,7 @@ class Doc(Dic):
     @classmethod
     def from_yaml(cls,
                   yaml_string: str):
-        doc = yaml.safe_load(yaml_string)
+        doc = YAML.safe_load(yaml_string)
         return cls.from_doc(doc)
 
     def to_dict(self,
@@ -335,7 +327,7 @@ class Doc(Dic):
     def to_yaml(self,
                 ignore_private: bool = True):
         doc = self.to_doc(ignore_private=ignore_private)
-        return yaml.safe_dump(doc)
+        return YAML.safe_dump(doc)
 
     #
     # def _add_doc(self, doc, ignore_private=True):
