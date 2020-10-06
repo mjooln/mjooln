@@ -54,6 +54,9 @@ class Key(str):
         instance = super(Key, cls).__new__(cls, key)
         return instance
 
+    def __repr__(self):
+        return f'Key(\'{self}\')'
+
     @classmethod
     def _verify_key(cls, key: str):
         if not len(key) >= cls.MINIMUM_ALLOWED_LENGTH:

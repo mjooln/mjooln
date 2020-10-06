@@ -103,6 +103,9 @@ class Identity(str):
         instance = super(Identity, cls).__new__(cls, identity)
         return instance
 
+    def __repr__(self):
+        return f'Identity(\'{self}\')'
+
     @classmethod
     def elf(cls, identity):
         """ Returns new or existing identity

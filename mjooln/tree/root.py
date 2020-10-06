@@ -151,7 +151,7 @@ class Root(Doc):
         dic = Dic()
         dic._root = cls.RootDic.new(folder.name(), cls.SPECIES)
         dic.add(kwargs)
-        return dic.dic(ignore_private=False)
+        return dic.to_dict(ignore_private=False)
 
     @classmethod
     def elf(cls, folder, **kwargs):
@@ -230,7 +230,7 @@ class Root(Doc):
                             f'Should be same as folder name: '
                             f'{self._folder.name()}, '
                             f'but is: {self.key()}')
-        dic = self.dic()
+        dic = self.to_dict()
         dic['_root'] = self._root
         self._file.write(dic)
 

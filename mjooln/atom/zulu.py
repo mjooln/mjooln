@@ -342,6 +342,13 @@ class Zulu(datetime.datetime):
         return cls._from_unaware(ts, tz='utc')
 
     @classmethod
+    def from_str(cls, zulu_str: str):
+        if not cls.is_zulu(zulu_str):
+            raise ZuluError(f'String is not Zulu String: {zulu_str}')
+        ts = cls._parse_zulu(zulu_str)
+        return cls(ts)
+
+    @classmethod
     def parse(cls, ts_str, pattern, tz=None):
         """Parse time stamp string with the given pattern
 
@@ -374,6 +381,17 @@ class Zulu(datetime.datetime):
         except ValueError:
             return False
 
+    # @classmethod
+    # def _parse_if_iso(cls, string):
+    #     try:
+    #         zulu = Zulu.parse_iso(string)
+    #         return zulu
+    #     except ValueError:
+    #         pass
+    #     except ZuluError:
+    #         pass
+    #     return string
+
     @classmethod
     def elf(cls, ts, tz='local'):
         """General input Zulu constructor
@@ -387,7 +405,7 @@ class Zulu(datetime.datetime):
         :param ts: Input time stamp
         :param tz: Time zone to assume if missing. 'local' will use local
             time zone. Use Zulu.all_timezones() for a list of actual
-            timezones
+            timezones. Default is 'local'
         :return: Zulu
         """
         if isinstance(ts, Zulu):
@@ -490,6 +508,9 @@ class Zulu(datetime.datetime):
 
     def __str__(self):
         return self.strftime(self._FORMAT_STRING)
+
+    def __repr__(self):
+        return f'Zulu(\'{self}\')'
 
     def iso(self):
         """Create `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_ string

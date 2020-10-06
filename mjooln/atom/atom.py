@@ -1,5 +1,8 @@
 import logging
 
+from mjooln.core.name import Name
+from mjooln.core.dicdoc import Doc
+
 from mjooln.atom.zulu import Zulu
 from mjooln.atom.key import Key
 from mjooln.atom.identity import Identity
@@ -11,7 +14,7 @@ class AtomError(Exception):
     pass
 
 
-class Atom:
+class Atom(Doc):
     # TODO: Why doesnt Atom have DicDoc? Should have a deserializer and serializer
     # Perhaps easier with from_dict and to_dict
     """ Unique identifier intended for objects and data sets alike
@@ -83,13 +86,64 @@ class Atom:
         return True
 
     @classmethod
-    def elf(cls, *args, **kwargs):
-        if len(args) == 1 and kwargs is None and isinstance(args[0], Atom):
-            return args[0]
-        else:
-            return cls(*args, **kwargs)
+    def from_str(cls,
+                 atom_str: str):
+        if not cls.is_atom(atom_str):
+            raise AtomError(f'Invalid atom string: {atom_str}')
+        zulu, key, identity = atom_str.split(cls.SEPARATOR)
+        return cls(key=Key(key),
+                   zulu=Zulu.from_str(zulu),
+                   identity=Identity(identity))
 
-    def __init__(self, *args, **kwargs):
+    @classmethod
+    def elf(cls, *args, **kwargs):
+        if len(args) == 1 and kwargs is None:
+            arg = args[0]
+            if isinstance(arg, Atom):
+                return arg
+            if isinstance(arg, Key):
+                return cls(arg)
+            elif isinstance(arg, str):
+                if Key.is_key(arg):
+                    return cls(arg)
+                elif cls.is_atom(arg):
+                    return cls.from_str()
+            elif Key.is_key(str(arg)):
+                return cls(str(arg))
+            else:
+                AtomError(f'How the fuck am I supposed to create an atom '
+                          f'based on this ridiculous excuse for an '
+                          f'input: {arg} [{type(arg)}]')
+        elif len(args) == 0:
+            if 'key' not in kwargs:
+                raise AtomError(f'At the very least, give me a key to work '
+                                f'on. You know, key as thoroughly described '
+                                f'in class Key')
+            key = Key.elf(kwargs['key'])
+            identity = None
+            zulu = None
+            if 'identity' in kwargs:
+                identity = Identity.elf(kwargs['identity'])
+            if 'zulu' in kwargs:
+                zulu = Zulu.elf(kwargs['zulu'])
+            return cls(key,
+                       zulu=zulu,
+                       identity=identity)
+        raise AtomError(f'This is rubbish. Cannot make any sense of this '
+                        f'mindless junk of input: '
+                        f'args={args}; kwargs={kwargs}')
+
+
+
+
+    @classmethod
+    def default(cls):
+        raise AtomError('Atom does not have a default value')
+
+    def __init__(self,
+                 key,
+                 zulu: Zulu = None,
+                 identity: Identity = None):
         """ Initializes a valid atom
 
         :param args: One argument is treated as a atom string and parsed.
@@ -97,42 +151,56 @@ class Atom:
         :param kwargs: key, zulu, identity. key is required, while zulu and
         identity are created if not supplied.
         """
-        if len(args) == 1:
-            try:
-                z, k, i = args[0].split(self.SEPARATOR)
-            except ValueError as ve:
-                raise AtomError(f'Invalid input: {args[0]}')
-            zulu = Zulu.elf(z)
-            key = Key.elf(k)
-            identity = Identity.elf(i)
-        elif len(args) == 3:
-            zulu, key, identity = args
-            if not isinstance(zulu, Zulu):
-                raise AtomError(f'\'{zulu}\' is not Zulu object')
-            if not isinstance(key, Key):
-                raise AtomError(f'\'{key}\' is not Key object')
-            if not isinstance(identity, Identity):
-                raise AtomError(f'\'{identity}\' is not Identity Object')
-        elif len(kwargs) >= 1 and 'key' in kwargs:
-            key = Key.elf(kwargs['key'])
-            if 'zulu' in kwargs:
-                zulu = Zulu.elf(kwargs['zulu'])
+        # Initialize Doc class
+        super(Atom, self).__init__()
+        if isinstance(key, str):
+            if Atom.is_atom(key):
+                tmp = Atom.from_str(key)
+                key = tmp.key
+                zulu = tmp.zulu
+                identity = tmp.identity
+            elif not Key.is_key(key):
+                raise AtomError(f'Invalid key: {key}')
             else:
-                zulu = Zulu()
-            if 'identity' in kwargs:
-                identity = Identity.elf(kwargs['identity'])
-            else:
-                identity = Identity()
-        else:
-            raise AtomError(f'Invalid arguments: {args}'
-                            f'And/or invalid keyword arguments: {kwargs}')
+                key = Key(key)
+
+        if not isinstance(key, Key):
+            raise AtomError(f'Invalid instance of key: {type(key)}')
+
+        if not zulu:
+            zulu = Zulu()
+        if not identity:
+            identity = Identity()
 
         self.zulu = zulu
         self.key = key
         self.identity = identity
 
+    def to_doc(self,
+               ignore_private: bool = True):
+        return {
+            'zulu': self.zulu.iso(),
+            'key': str(self.key),
+            'identity': str(self.identity),
+        }
+
+    @classmethod
+    def from_doc(cls, doc: dict):
+        return cls(
+            zulu=Zulu.parse_iso(doc['zulu']),
+            key=Key(doc['key']),
+            identity=Identity(doc['identity']),
+        )
+
     def __str__(self):
-        return self.SEPARATOR.join([str(self.zulu), self.key, self.identity])
+        return self.SEPARATOR.join([str(self.zulu),
+                                    str(self.key),
+                                    str(self.identity)])
+
+    def __repr__(self):
+        return f'Atom(key=\'{self.key}\', ' \
+               f'zulu={self.zulu.__repr__()}, ' \
+               f'identity={self.identity.__repr__()})'
 
     def with_separator(self,
                        separator: str):
@@ -142,6 +210,14 @@ class Atom:
         :return: str
         """
         return separator.join(str(self).split(self.SEPARATOR))
+
+    @classmethod
+    def level_count(self,
+                    level: int = None):
+        if level is None or level < 0:
+            return 1
+        else:
+            return level
 
     def levels(self,
                key_level: int = None,
@@ -192,10 +268,10 @@ class Atom:
                 return [sep.join(parts[:-level])]
 
         if key_level is None:
-            keys = [self.key]
+            keys = [str(self.key)]
         else:
             # TODO: Use key sep. At least as default
-            keys = make(self.key.parts(), key_level, sep='__')
+            keys = make(self.key.parts(), key_level, sep=Key.SEPARATOR)
 
         zs = self.zulu.str
         if date_level is None:

@@ -103,7 +103,7 @@ class Ground(Folder):
         if not cave.key() == self._CAVE:
             raise NoGround(f'Invalid key in cave: {cave.key()}')
         try:
-            ground_key = cave.dic()[self._GROUND_KEY]
+            ground_key = cave.to_dict()[self._GROUND_KEY]
             if not ground_key == key:
                 raise NoGround(f'Ground key mismatch. '
                                f'Expected from folder name: {key}. '

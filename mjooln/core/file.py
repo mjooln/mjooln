@@ -5,7 +5,7 @@ import shutil
 import hashlib
 
 from mjooln.core.crypt import Crypt
-from mjooln.core.dic_doc import Doc
+from mjooln.core.dicdoc import Doc
 from mjooln.core.path import Path
 from mjooln.core.folder import Folder
 
@@ -354,7 +354,8 @@ class File(Path):
                             f'({self.CRYPT_EXTENSION}), but a crypt_key '
                             f'or password was sent as input to write.')
         if self._json:
-            # TODO: Add YAML
+            # TODO: Add YAML. Also, require input to be Doc class (otherwise
+            # cannot convert). Although can try.
             data = Doc.dic_to_doc(data, human_readable=human_readable)
 
         self.folder().touch()

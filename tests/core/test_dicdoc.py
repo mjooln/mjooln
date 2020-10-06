@@ -2,15 +2,55 @@ import pytest
 from mjooln import Dic, Doc, JSON, Zulu, Atom, DicError
 
 
-def test_dic():
+class Dic1(Dic):
+
+    def __init__(self,
+                 a=3,
+                 b=5.5,
+                 c='text'):
+        self.a = a
+        self.b = b
+        self.c = c
+
+
+class Dic2(Dic):
+
+    def __init__(self,
+                 a=3,
+                 b=5.5,
+                 c='text',
+                 d=Dic1()):
+        self.a = a
+        self.b = b
+        self.c = c
+        self.d = d
+
+
+def test_dic1():
+    dic1 = Dic1()
+    assert str(dic1) == 'Dic1(a=3, b=5.5, c=\'text\')'
+    assert dic1.__repr__() == 'Dic1(a=3, b=5.5, c=\'text\')'
+    dic = dic1.to_dict()
+    dic1b = dic1.from_dict(dic)
+    assert dic1b.to_dict() == dic1.to_dict()
+
+
+def test_dic2():
+    dic2 = Dic2()
+    r = 'Dic2(a=3, b=5.5, c=\'text\', d=Dic1(a=3, b=5.5, c=\'text\'))'
+    assert dic2.__repr__() == r
+    assert str(dic2) == r
+
+
+def test_dic_add():
     d = Dic()
     d.a = 3
     d.b = 4
-    assert d.dic() == {'a': 3, 'b': 4}
-    d = d.dic()
+    assert d.to_dict() == {'a': 3, 'b': 4}
+    d = d.to_dict()
     dd = Dic()
-    dd._add_dic(d)
-    assert dd.dic() == d
+    dd.add(d)
+    assert dd.to_dict() == d
     assert dd.a == 3
     assert dd.b == 4
 
@@ -20,7 +60,7 @@ def test_ignore_startswith():
     d._a = 'no'
     d.b = 4
     d.c = 6
-    assert d.dic() == {'b': 4, 'c': 6}
+    assert d.to_dict() == {'b': 4, 'c': 6}
     assert d._a == 'no'
 
 
@@ -30,7 +70,7 @@ def test_exists_only():
     d.b = 3
     d.c = 4
     d.add_only_existing({'b': 5, 'bb': 6})
-    assert d.dic() == {'a': 2, 'b': 5, 'c': 4}
+    assert d.to_dict() == {'a': 2, 'b': 5, 'c': 4}
 
 
 def test_force_match():
@@ -39,25 +79,40 @@ def test_force_match():
     d.b = 3
     d.c = 4
     d.force_equal({'a': 5, 'b': 6})
-    assert d.dic() == {'a': 5, 'b': 6}
+    assert d.to_dict() == {'a': 5, 'b': 6}
 
 
 def test_dic_zulu():
     z = Zulu()
     d = Dic()
     d.z = z
-    dd = d.dic()
+    dd = d.to_dict()
     assert dd['z'] == z
 
 
 def test_doc():
-    d = Doc()
+    class DocTest(Doc):
+        def __init__(self, name='hey', number=5.5, atom=None):
+            super().__init__()
+            self.name = name
+            self.number = number
+            self.atom = atom
+
+    class DocInside(Doc):
+        def __init__(self, name='inner', test_doc=None):
+            super().__init__()
+            self.name = name
+            self.test_doc = test_doc
+
+    d = DocTest(atom=Atom('test'))
+    di = DocInside(name='inside', test_doc=d)
+
     d.a = 5
     d.b = 'five'
     atom = Atom(key='dummy')
     d.s = atom
     d.z = Zulu()
-    dd = d.doc()
+    dd = d.to_doc()
     ddd = Doc()
     ddd._add_doc(dd)
     assert d.a == ddd.a
