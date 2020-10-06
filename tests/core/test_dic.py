@@ -1,5 +1,5 @@
 import pytest
-from mjooln import Dic, Doc, JSON, Zulu, Atom, DicError
+from mjooln import Dic, DicError
 
 
 class Dic1(Dic):
@@ -80,69 +80,6 @@ def test_force_match():
     d.c = 4
     d.force_equal({'a': 5, 'b': 6})
     assert d.to_dict() == {'a': 5, 'b': 6}
-
-
-def test_dic_zulu():
-    z = Zulu()
-    d = Dic()
-    d.z = z
-    dd = d.to_dict()
-    assert dd['z'] == z
-
-
-def test_doc():
-    class DocTest(Doc):
-        def __init__(self, name='hey', number=5.5, atom=None):
-            super().__init__()
-            self.name = name
-            self.number = number
-            self.atom = atom
-
-    class DocInside(Doc):
-        def __init__(self, name='inner', test_doc=None):
-            super().__init__()
-            self.name = name
-            self.test_doc = test_doc
-
-    d = DocTest(atom=Atom('test'))
-    di = DocInside(name='inside', test_doc=d)
-
-    d.a = 5
-    d.b = 'five'
-    atom = Atom(key='dummy')
-    d.s = atom
-    d.z = Zulu()
-    dd = d.to_doc()
-    ddd = Doc()
-    ddd._add_doc(dd)
-    assert d.a == ddd.a
-    assert d.b == ddd.b
-    assert d.z == ddd.z
-    assert str(d.s) == str(atom)
-
-def test_yaml():
-    d = Doc()
-    d.a = 5
-    d.b = 'five'
-    atom = Atom(key='dummy')
-    d.s = atom
-    d.z = Zulu()
-    dd = d.yaml()
-    ddd = Doc()
-    ddd.add_yaml(dd)
-    assert d.a == ddd.a
-    assert d.b == ddd.b
-    assert d.z == ddd.z
-    assert str(d.s) == str(atom)
-
-
-def test_json_list():
-    some_list = [
-        {'one': 1}, {'one': 2}, {'two': 2}
-    ]
-    json = JSON.dumps(some_list)
-    dic = JSON.loads(json)
-    assert dic == some_list
 
 
 def test_flatten():
