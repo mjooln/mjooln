@@ -2,11 +2,14 @@ import logging
 import string
 import re
 
+from mjooln.core.name import Name
+
 logger = logging.getLogger(__name__)
 
 
 class Key(str):
-    """ Defines key string with limitations
+    """
+    Defines key string with limitations
 
     - Minimum length is 3
     - Allowed characters are
@@ -40,12 +43,12 @@ class Key(str):
     REGEX_STRING = r'[a-z][a-z_]*[a-z]'
     RE = re.compile(REGEX_STRING)
 
-    #: Separates key from other keys or elements, such as identity and zulu
-    #: in Atom
-    OUTER_SEPARATOR = '___'
-
-    #: Separates groups in key
-    SEPARATOR = '__'
+    # #: Separates key from other keys or elements, such as identity and zulu
+    # #: in Atom
+    # OUTER_SEPARATOR = '___'
+    #
+    # #: Separates groups in key
+    # SEPARATOR = '__'
 
     def __new__(cls,
                 key: str):
@@ -80,11 +83,11 @@ class Key(str):
                                  f'contain any of {invalid_characters}. '
                                  f'Allowed characters are: '
                                  f'{cls.ALLOWED_CHARACTERS}')
-        if cls.OUTER_SEPARATOR in key:
+        if Name.CLASS_SEPARATOR in key:
             raise InvalidKey(f'Key contains element reserved as outer '
                                  f'separator. '
                                  f'Key \'{key}\' cannot contain '
-                                 f'\'{cls.OUTER_SEPARATOR}\'')
+                                 f'\'{Name.CLASS_SEPARATOR}\'')
 
     @classmethod
     def is_key(cls,
@@ -106,7 +109,7 @@ class Key(str):
 
         :returns: [str]
         """
-        return self.split(self.SEPARATOR)
+        return self.split(Name.GROUP_SEPARATOR)
 
     def with_separator(self,
                        separator: str):

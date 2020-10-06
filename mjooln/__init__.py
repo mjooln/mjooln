@@ -3,6 +3,7 @@ from mjooln.atom.zulu import Zulu, ZuluError
 from mjooln.atom.key import Key, InvalidKey
 from mjooln.atom.atom import Atom, AtomError
 
+from mjooln.core.name import Name, NameError
 from mjooln.core.dic import Dic, DicError
 from mjooln.core.doc import Doc, JSON, DocError
 from mjooln.core.crypt import Crypt, CryptError

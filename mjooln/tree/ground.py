@@ -1,4 +1,4 @@
-from mjooln import Path, Folder, Key
+from mjooln import Name, Path, Folder, Key
 from mjooln.tree.root import Root
 
 
@@ -25,7 +25,7 @@ class Ground(Folder):
 
     _CAVE = 'cave'
     _GROUND_KEY = 'ground_key'
-    STARTSWITH = f'.ground{Key.OUTER_SEPARATOR}'
+    STARTSWITH = f'.ground{Name.CLASS_SEPARATOR}'
 
     @classmethod
     def _ground_folder(cls, path, key):

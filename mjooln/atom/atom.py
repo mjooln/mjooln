@@ -47,9 +47,6 @@ class Atom(Doc):
 
     """
 
-    #: Separates elements in atom string
-    SEPARATOR = Key.OUTER_SEPARATOR
-
 
     @classmethod
     def check(cls,
@@ -75,7 +72,7 @@ class Atom(Doc):
         :param atom:
         :return:
         """
-        parts = atom.split(cls.SEPARATOR)
+        parts = atom.split(Name.CLASS_SEPARATOR)
         if len(parts) != 3:
             return False
         z, k, i = parts
@@ -90,7 +87,7 @@ class Atom(Doc):
                  atom_str: str):
         if not cls.is_atom(atom_str):
             raise AtomError(f'Invalid atom string: {atom_str}')
-        zulu, key, identity = atom_str.split(cls.SEPARATOR)
+        zulu, key, identity = atom_str.split(Name.CLASS_SEPARATOR)
         return cls(key=Key(key),
                    zulu=Zulu.from_str(zulu),
                    identity=Identity(identity))
@@ -193,9 +190,9 @@ class Atom(Doc):
         )
 
     def __str__(self):
-        return self.SEPARATOR.join([str(self.zulu),
-                                    str(self.key),
-                                    str(self.identity)])
+        return Name.CLASS_SEPARATOR.join([str(self.zulu),
+                                          str(self.key),
+                                          str(self.identity)])
 
     def __repr__(self):
         return f'Atom(key=\'{self.key}\', ' \
@@ -209,7 +206,7 @@ class Atom(Doc):
         :param separator: Custom separator
         :return: str
         """
-        return separator.join(str(self).split(self.SEPARATOR))
+        return separator.join(str(self).split(Name.CLASS_SEPARATOR))
 
     @classmethod
     def level_count(self,
@@ -271,7 +268,7 @@ class Atom(Doc):
             keys = [str(self.key)]
         else:
             # TODO: Use key sep. At least as default
-            keys = make(self.key.parts(), key_level, sep=Key.SEPARATOR)
+            keys = make(self.key.parts(), key_level, sep=Name.GROUP_SEPARATOR)
 
         zs = self.zulu.str
         if date_level is None:
