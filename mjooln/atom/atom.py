@@ -173,6 +173,25 @@ class Atom(Doc):
         self.key = key
         self.identity = identity
 
+    def __eq__(self, other):
+        if isinstance(other, self.__class__):
+            return self.__dict__ == other.__dict__
+        else:
+            return False
+
+    def __ne__(self, other):
+        return not self.__eq__(other)
+
+    def __str__(self):
+        return Name.CLASS_SEPARATOR.join([str(self.zulu),
+                                          str(self.key),
+                                          str(self.identity)])
+
+    def __repr__(self):
+        return f'Atom(key=\'{self.key}\', ' \
+               f'zulu={self.zulu.__repr__()}, ' \
+               f'identity={self.identity.__repr__()})'
+
     def to_doc(self,
                ignore_private: bool = True):
         return {
@@ -188,16 +207,6 @@ class Atom(Doc):
             key=Key(doc['key']),
             identity=Identity(doc['identity']),
         )
-
-    def __str__(self):
-        return Name.CLASS_SEPARATOR.join([str(self.zulu),
-                                          str(self.key),
-                                          str(self.identity)])
-
-    def __repr__(self):
-        return f'Atom(key=\'{self.key}\', ' \
-               f'zulu={self.zulu.__repr__()}, ' \
-               f'identity={self.identity.__repr__()})'
 
     def with_separator(self,
                        separator: str):
