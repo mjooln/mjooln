@@ -76,7 +76,7 @@ class Atom(Doc):
         if len(parts) != 3:
             return False
         z, k, i = parts
-        if not Zulu.is_zulu(z) \
+        if not Zulu.is_ztr(z) \
                 or not Key.is_key(k) \
                 or not Identity.is_identity(i):
             return False
@@ -89,7 +89,7 @@ class Atom(Doc):
             raise AtomError(f'Invalid atom string: {atom_str}')
         zulu, key, identity = atom_str.split(Name.CLASS_SEPARATOR)
         return cls(key=Key(key),
-                   zulu=Zulu.from_str(zulu),
+                   zulu=Zulu.from_ztr(zulu),
                    identity=Identity(identity))
 
     @classmethod
@@ -184,7 +184,7 @@ class Atom(Doc):
     @classmethod
     def from_doc(cls, doc: dict):
         return cls(
-            zulu=Zulu.parse_iso(doc['zulu']),
+            zulu=Zulu.from_iso(doc['zulu']),
             key=Key(doc['key']),
             identity=Identity(doc['identity']),
         )
