@@ -269,7 +269,7 @@ class Root(Doc):
         :return: Root zulu
         :rtype: Zulu
         """
-        return self._root.atom.zulu
+        return self._root.atom.stub
 
     def identity(self):
         """

@@ -10,7 +10,7 @@ def test_atom():
     s = Atom(k, zulu=z, identity=i)
     assert str(s) == f'{str(z)}{Name.CLASS_SEPARATOR}{str(k)}' \
                      f'{Name.CLASS_SEPARATOR}{str(i)}'
-    assert Atom.is_atom(str(s))
+    assert Atom.is_stub(str(s))
     assert s.key == k
     assert s.zulu == z
     assert s.identity == i
@@ -69,23 +69,23 @@ def test_default():
 def test_is_atom():
     astr = '20200824T114429u214542Z___test___' \
            '12B6F700_7D40_4EEB_B688_3389AB95AC53'
-    assert Atom.is_atom(astr)
+    assert Atom.is_stub(astr)
     not_astr = '20200824T114429u214542Z___test___' \
                '12B6F00_7D40_4EEB_B688_3389AB95AC53'
-    assert not Atom.is_atom(not_astr)
+    assert not Atom.is_stub(not_astr)
     not_astr = '20200824T11442u214542Z___test___' \
                '12B6F700_7D40_4EEB_B688_3389AB95AC53___test'
-    assert not Atom.is_atom(not_astr)
+    assert not Atom.is_stub(not_astr)
     not_astr = '20200824T114429u214542Z__test___' \
                '12B6F700_7D40_4EEB_B688_3389AB95AC53'
-    assert not Atom.is_atom(not_astr)
+    assert not Atom.is_stub(not_astr)
     not_astr = '20200824T114429u214542Z___test__' \
                '12B6F700_7D40_4EEB_B688_3389AB95AC53'
-    assert not Atom.is_atom(not_astr)
+    assert not Atom.is_stub(not_astr)
 
     not_astr = '20200824T114429u214542Z'
-    assert not Atom.is_atom(not_astr)
+    assert not Atom.is_stub(not_astr)
     not_astr = 'test'
-    assert not Atom.is_atom(not_astr)
+    assert not Atom.is_stub(not_astr)
     not_astr = '12B6F700_7D40_4EEB_B688_3389AB95AC53'
-    assert not Atom.is_atom(not_astr)
+    assert not Atom.is_stub(not_astr)

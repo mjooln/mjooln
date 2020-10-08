@@ -60,6 +60,9 @@ class Key(str):
     def __repr__(self):
         return f'Key(\'{self}\')'
 
+    def stub(self):
+        return self.__str__()
+
     @classmethod
     def _verify_key(cls, key: str):
         if not len(key) >= cls.MINIMUM_ALLOWED_LENGTH:
@@ -90,8 +93,8 @@ class Key(str):
                                  f'\'{Name.CLASS_SEPARATOR}\'')
 
     @classmethod
-    def is_key(cls,
-               key: str):
+    def is_stub(cls,
+                key: str):
         try:
             cls._verify_key(key)
             return True

@@ -34,7 +34,7 @@ def test_constructor_numbers():
     with pytest.raises(ZuluError):
         # Insufficient constructor (elf would work)
         Zulu(2020)
-    with pytest.raises(TypeError):
+    with pytest.raises(ZuluError):
         # Insufficient constructor (elf would work)
         Zulu(2020, 1)
 
@@ -44,7 +44,7 @@ def test_constructor_invalid_inputs():
     with pytest.raises(ZuluError):
         Zulu(z)
     with pytest.raises(ZuluError):
-        Zulu(z.ztr())
+        Zulu(z.stub())
     with pytest.raises(ZuluError):
         Zulu(z.iso())
     with pytest.raises(ZuluError):
@@ -73,9 +73,9 @@ def test_str_and_repr():
         z = eval(repr_str)
         assert z.__repr__() == repr_str
         assert str(z) == zulu_str
-        assert z.str.zulu == zulu_str
+        assert z.str.stub == zulu_str
         assert z.iso() == iso_str
-        assert Zulu.is_ztr(zulu_str)
+        assert Zulu.is_stub(zulu_str)
         assert Zulu.is_iso(iso_str)
 
 
@@ -87,7 +87,7 @@ def test_instantiate_string():
             Zulu(iso_str)
 
         z = eval(repr_str)
-        assert Zulu.from_ztr(zulu_str) == z
+        assert Zulu.from_stub(zulu_str) == z
         assert Zulu.from_iso(iso_str) == z
 
 
@@ -123,9 +123,9 @@ def test_range():
 
 def test_from_ztr():
     zstr = '20200106T073022u399776Z'
-    z = Zulu.from_ztr(zstr)
+    z = Zulu.from_stub(zstr)
     assert str(z) == zstr
-    assert z.ztr() == zstr
+    assert z.stub() == zstr
 
 
 def test_find_one():
@@ -158,7 +158,7 @@ def test_find_all():
 
 def test_parse_isostr():
     zstr = '20200106T073022u399776Z'
-    z = Zulu.from_ztr(zstr)
+    z = Zulu.from_stub(zstr)
     isostr = '2020-01-06T07:30:22.399776+00:00'
     assert Zulu.is_iso(isostr)
     assert z.iso() == isostr
@@ -184,7 +184,7 @@ def test_zulu_strings():
     assert z.str.second == '00'
     assert z.str.date == '20190505'
     assert z.str.time == '000000'
-    assert z.str.zulu == '20190505T000000u000000Z'
+    assert z.str.stub == '20190505T000000u000000Z'
 
 
 def test_elf():
@@ -209,7 +209,7 @@ def test_elf():
 
     z = Zulu()
     assert Zulu.elf(z.iso()) == z
-    assert Zulu.elf(z.ztr()) == z
+    assert Zulu.elf(z.stub()) == z
 
 
 
@@ -219,12 +219,12 @@ def test_elf():
 def test_zulu_elf_old():
     # Keep old tester for elf (the more the merrier)
     z = Zulu(2020, 5, 23, 11, 22, 33)
-    zstr = z.ztr()
+    zstr = z.stub()
     isostr = z.iso()
     dt = z.to_local()
     dtt = z.to_tz('Pacific/Easter')
 
-    assert str(z) == str(Zulu.from_ztr(zstr))
+    assert str(z) == str(Zulu.from_stub(zstr))
     assert str(z) == str(Zulu.from_iso(isostr))
     assert str(z) == str(Zulu(dt))
     assert str(z) == str(Zulu(dtt))

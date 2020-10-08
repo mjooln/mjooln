@@ -47,49 +47,34 @@ class Atom(Doc):
 
     """
 
-
     @classmethod
-    def check(cls,
-              dic: dict):
-        """ Check if the input dictionary represents a valid atom
-
-        :param dic: Input dictionary
-        :type dic: dict
-        :return: bool
+    def is_stub(cls,
+                stub: str):
         """
-        keys = dic.keys()
-        if len(keys) == 3:
-            if 'key' in keys and 'zulu' in keys and 'identity' in keys:
-                return True
-        return False
+        Check if string is a valid Atom stub
 
-    @classmethod
-    def is_atom(cls,
-                atom: str):
+        :param stub: Possible Atom stub
+        :return: True if stub is valid, False if not
+        :rtype: bool
         """
-        Check if string is a valid Atom
-
-        :param atom:
-        :return:
-        """
-        parts = atom.split(Name.CLASS_SEPARATOR)
+        parts = stub.split(Name.CLASS_SEPARATOR)
         if len(parts) != 3:
             return False
         z, k, i = parts
-        if not Zulu.is_ztr(z) \
-                or not Key.is_key(k) \
-                or not Identity.is_identity(i):
+        if not Zulu.is_stub(z) \
+                or not Key.is_stub(k) \
+                or not Identity.is_stub(i):
             return False
         return True
 
     @classmethod
-    def from_str(cls,
-                 atom_str: str):
-        if not cls.is_atom(atom_str):
-            raise AtomError(f'Invalid atom string: {atom_str}')
-        zulu, key, identity = atom_str.split(Name.CLASS_SEPARATOR)
+    def from_stub(cls,
+                  stub: str):
+        if not cls.is_stub(stub):
+            raise AtomError(f'Invalid atom stub: {stub}')
+        zulu, key, identity = stub.split(Name.CLASS_SEPARATOR)
         return cls(key=Key(key),
-                   zulu=Zulu.from_ztr(zulu),
+                   zulu=Zulu.from_stub(zulu),
                    identity=Identity(identity))
 
     @classmethod
@@ -101,16 +86,19 @@ class Atom(Doc):
             if isinstance(arg, Key):
                 return cls(arg)
             elif isinstance(arg, str):
-                if Key.is_key(arg):
+                if Key.is_stub(arg):
                     return cls(arg)
-                elif cls.is_atom(arg):
-                    return cls.from_str()
-            elif Key.is_key(str(arg)):
-                return cls(str(arg))
+                elif cls.is_stub(arg):
+                    return cls.from_stub()
+                else:
+                    raise AtomError(f'This input string is nowhere near '
+                                    f'what I need to create an Atom: {arg}')
+            elif Key.is_stub(arg):
+                return cls(arg)
             else:
-                AtomError(f'How the fuck am I supposed to create an atom '
-                          f'based on this ridiculous excuse for an '
-                          f'input: {arg} [{type(arg)}]')
+                raise AtomError(f'How the fuck am I supposed to create an atom '
+                                f'based on this ridiculous excuse for an '
+                                f'input: {arg} [{type(arg)}]')
         elif len(args) == 0:
             if 'key' not in kwargs:
                 raise AtomError(f'At the very least, give me a key to work '
@@ -130,9 +118,6 @@ class Atom(Doc):
                         f'mindless junk of input: '
                         f'args={args}; kwargs={kwargs}')
 
-
-
-
     @classmethod
     def default(cls):
         raise AtomError('Atom does not have a default value')
@@ -151,15 +136,13 @@ class Atom(Doc):
         # Initialize Doc class
         super(Atom, self).__init__()
         if isinstance(key, str):
-            if Atom.is_atom(key):
-                tmp = Atom.from_str(key)
-                key = tmp.key
-                zulu = tmp.zulu
-                identity = tmp.identity
-            elif not Key.is_key(key):
-                raise AtomError(f'Invalid key: {key}')
-            else:
+            if Key.is_stub(key):
                 key = Key(key)
+            elif Atom.is_stub(key):
+                raise AtomError(f'Cannot instantiate with Atom stub. '
+                                f'Use Atom.from_stub()')
+            else:
+                raise AtomError(f'Invalid key: {key} [{type(key).__name__}]')
 
         if not isinstance(key, Key):
             raise AtomError(f'Invalid instance of key: {type(key)}')
@@ -191,6 +174,9 @@ class Atom(Doc):
         return f'Atom(key=\'{self.key}\', ' \
                f'zulu={self.zulu.__repr__()}, ' \
                f'identity={self.identity.__repr__()})'
+
+    def stub(self):
+        return str(self)
 
     def to_doc(self,
                ignore_private: bool = True):

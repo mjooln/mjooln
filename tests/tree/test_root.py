@@ -75,7 +75,7 @@ def test_elf(tmp_folder):
     dic = dict()
     dic['key'] = 'other_root'
     dic['identity'] = root._root.atom.identity
-    dic['zulu'] = root._root.atom.zulu
+    dic['zulu'] = root._root.atom.stub
     dic2 = dict()
     dic2['_root'] = dict()
     dic2['_root']['atom'] = dic

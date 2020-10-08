@@ -32,14 +32,14 @@ class Identity(str):
     _REGEX_EXCACT = re.compile(_REGEX_STRING_EXACT)
 
     @classmethod
-    def is_identity(cls,
-                    text: str):
+    def is_stub(cls,
+                stub: str):
         """ Check if input text is an identity
 
-        :type text: str
+        :type stub: str
         :return: bool
         """
-        if cls._REGEX_EXCACT.match(text):
+        if cls._REGEX_EXCACT.match(stub):
             return True
         else:
             return False
@@ -94,6 +94,11 @@ class Identity(str):
             raise IdentityError(f'String is not a valid identity: '
                                 f'{identity_string}')
 
+    @classmethod
+    def from_stub(cls,
+                  stub: str):
+        return cls(stub)
+
     def __new__(cls,
                 identity: str = None):
         if not identity:
@@ -105,6 +110,9 @@ class Identity(str):
 
     def __repr__(self):
         return f'Identity(\'{self}\')'
+
+    def stub(self):
+        return self.__str__()
 
     @classmethod
     def elf(cls, identity):
