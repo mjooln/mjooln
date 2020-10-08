@@ -2,7 +2,7 @@ import shutil
 import zipfile
 import gzip
 
-from mjooln.core.file import File, Folder
+from mjooln.filesystem.file import File
 
 
 class ArchiveError(Exception):

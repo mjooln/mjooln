@@ -209,14 +209,20 @@ class Zulu(datetime.datetime):
         :type text: str
         :return: Zulu
         """
-        res = cls.ZTR_REGEX.search(text)
-        if res:
-            # TODO: Raise exception if multiple hits are found
-            return cls(res.group())
-        else:
+        res = cls.find_all(text)
+        if not res:
             raise ZuluError(f'No zulu found in this text: {text}. '
                             f'Consider using find_all, which will return '
                             f'empty list if no zulu\'s are found.')
+        elif len(res) == 1:
+            return res[0]
+        else:
+            n = len(res)
+            raise ZuluError(f'Found more than one (i.e. {n}) '
+                            f'zulu in text: {text}. '
+                            f'Consider using find_all, which will return '
+                            f'a list of all zulu\'s found.')
+
 
     @classmethod
     def find_all(cls,
@@ -230,8 +236,8 @@ class Zulu(datetime.datetime):
         :type text: str
         :return: [Zulu]
         """
-        ids = re.findall(cls.ZTR_REGEX_STRING, text)
-        return [cls(x) for x in ids]
+        ztrs = re.findall(cls.ZTR_REGEX_STRING, text)
+        return [cls.from_ztr(x) for x in ztrs]
 
     @classmethod
     def is_iso(cls, ts_str):
@@ -532,6 +538,9 @@ class Zulu(datetime.datetime):
               delta=datetime.timedelta(hours=1)):
         """Generate a list of Zulu of fixed intervals
 
+        ..note:: Mainly for dev purposes. There are far better
+            ways of creating a range of timestamps, such as using pandas.
+
         :param start: Start time Zulu, default is *now*
         :type start: Zulu
         :param n: Number of timestamps in range, with default 10
@@ -623,6 +632,19 @@ class Zulu(datetime.datetime):
 
     def ztr(self):
         return str(self)
+
+    def string(self):
+        return str(self)
+
+    @classmethod
+    def from_string(cls, string):
+        if cls.is_ztr(string):
+            return cls.from_ztr(string)
+        elif cls.is_iso(string):
+            return cls.from_iso(string)
+        else:
+            raise ZuluError(f'Unknown string format: {string}; '
+                            f'Use Zulu.parse() to specify format pattern')
 
     def iso(self):
         """Create `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_ string

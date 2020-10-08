@@ -1,13 +1,8 @@
 import os
-import glob
 import logging
-import socket
-import psutil
-from sys import platform
 
-from mjooln.atom.zulu import Zulu
-from mjooln.core.folder import Folder
-from mjooln.core.file import File
+from mjooln.filesystem.folder import Folder
+from mjooln.filesystem.file import File
 
 logger = logging.getLogger(__name__)
 

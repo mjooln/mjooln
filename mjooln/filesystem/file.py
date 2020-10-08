@@ -6,8 +6,8 @@ import hashlib
 
 from mjooln.core.crypt import Crypt
 from mjooln.core.doc import Doc
-from mjooln.core.path import Path
-from mjooln.core.folder import Folder
+from mjooln.filesystem.path import Path
+from mjooln.filesystem.folder import Folder
 
 logger = logging.getLogger(__name__)
 

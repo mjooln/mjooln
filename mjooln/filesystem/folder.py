@@ -3,7 +3,7 @@ import os
 import shutil
 
 
-from mjooln.core.path import Path
+from mjooln.filesystem.path import Path
 
 logger = logging.getLogger(__name__)
 

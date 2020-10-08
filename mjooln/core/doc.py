@@ -181,7 +181,7 @@ class Dic:
               indent=4*' ',
               width=80,
               flatten=False,
-              separator=Name.GROUP_SEPARATOR):
+              separator=Name.ELEMENT_SEPARATOR):
         # TODO: Rename dev_print to print (print goes to terminal inherently)
         """ Pretty print of attributes in terminal meant for development
         purposes
@@ -205,7 +205,7 @@ class Dic:
 
     def print_flat(self,
                    ignore_private=True,
-                   separator=Name.GROUP_SEPARATOR):
+                   separator=Name.ELEMENT_SEPARATOR):
         self.print(ignore_private=ignore_private,
                    separator=separator, flatten=True)
 
@@ -213,7 +213,7 @@ class Dic:
     # TODO: Replace sep with Key sep.
     # TODO: Require var names not to have double underscores
     # TODO: Figure out how to handle __vars__, what is the difference with _vars
-    def flatten(self, sep=Name.GROUP_SEPARATOR, ignore_private=True):
+    def flatten(self, sep=Name.ELEMENT_SEPARATOR, ignore_private=True):
         """
         Flatten dictionary to top level only by combining keys with the
         given separator
@@ -232,7 +232,7 @@ class Dic:
         return flat_dic
 
     def _flatten(self,
-                 flat_dic, parent_key, dic, sep=Name.GROUP_SEPARATOR):
+                 flat_dic, parent_key, dic, sep=Name.ELEMENT_SEPARATOR):
         for key, item in dic.items():
             if isinstance(item, dict):
                 flat_dic = self._flatten(flat_dic=flat_dic, parent_key=key,

@@ -3,7 +3,7 @@ import mjooln as mj
 
 
 def test_append():
-    f = mj.Folder('.')
+    f = mj.Folder('../core')
     assert f.append('a') == str(f) + '/a'
     assert f.append('a', 'b') == str(f) + '/a/b'
     assert f.append('a', 'b', 'c') == str(f) + '/a/b/c'

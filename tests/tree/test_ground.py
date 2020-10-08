@@ -2,7 +2,7 @@ import pytest
 from mjooln import File, NotRootException
 from mjooln.tree.ground import GroundProblem, Ground, NoGround
 from mjooln.tree.root import Root
-from mjooln.core.folder import Folder
+from mjooln.filesystem.folder import Folder
 
 
 def test_settle(tmp_folder):

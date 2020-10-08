@@ -2,6 +2,8 @@ class NameError(Exception):
     pass
 
 
+# Rename to Config?
 class Name:
-    GROUP_SEPARATOR = '__'
+
+    ELEMENT_SEPARATOR = '__'
     CLASS_SEPARATOR = '___'

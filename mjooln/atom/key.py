@@ -109,7 +109,7 @@ class Key(str):
 
         :returns: [str]
         """
-        return self.split(Name.GROUP_SEPARATOR)
+        return self.split(Name.ELEMENT_SEPARATOR)
 
     def with_separator(self,
                        separator: str):
