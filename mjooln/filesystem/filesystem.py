@@ -158,3 +158,14 @@ class FileSystem:
             if include_folders and Path(path).is_folder():
                 res.append(Folder(path))
         return res
+
+    @classmethod
+    # TODO: MOve to filesystem
+    def dev_print_tree(cls, startpath):
+        for root, dirs, files in os.walk(startpath):
+            level = root.replace(startpath, '').count(os.sep)
+            indent = ' ' * 4 * (level)
+            print('{}{}/'.format(indent, os.path.basename(root)))
+            subindent = ' ' * 4 * (level + 1)
+            for f in files:
+                print('{}{}'.format(subindent, f))

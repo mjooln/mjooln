@@ -280,53 +280,8 @@ class Path(str):
         :rtype: list
         """
         parts = str(self).split(self.FOLDER_SEPARATOR)
-        # Remove empty first part if path starts with /
+        # Remove empty first part (if path starts with /)
         if parts[0] == '':
-            return parts[1:]
-        else:
-            return parts
+            parts = parts[1:]
+        return parts
 
-
-    def folders(self,
-                pattern: str = '*',
-                recursive: bool = False):
-        """ List folders in folder
-
-        :raises PathError: If path does not exist, or if path is not a folder
-            (cannot list a file)
-        :param pattern: Wildcard or pattern
-        :param recursive: Recursive flag. When True, all subfolders will be
-            searched
-        :return: All folders in folder matching the pattern
-        :rtype: list
-        """
-        paths = self.glob(pattern=pattern, recursive=recursive)
-        return [Path(x) for x in paths if x.is_folder()]
-
-    def files(self,
-              pattern: str = '*',
-              recursive: bool = False):
-        # TODO: Make this return file objects (same with folders())
-        """ List files in folder
-
-        :raises PathError: If path does not exist, or if path is not a folder
-            (cannot list a file)
-        :param pattern: Wildcard or pattern
-        :param recursive: Recursive flag. When True, all subfolders will be
-            searched
-        :return: All files in folder matching the pattern
-        :rtype: list
-        """
-        paths = self.glob(pattern=pattern, recursive=recursive)
-        return [Path(x) for x in paths if x.is_file()]
-
-    @classmethod
-    # TODO: MOve to filesystem
-    def dev_print_tree(cls, startpath):
-        for root, dirs, files in os.walk(startpath):
-            level = root.replace(startpath, '').count(os.sep)
-            indent = ' ' * 4 * (level)
-            print('{}{}/'.format(indent, os.path.basename(root)))
-            subindent = ' ' * 4 * (level + 1)
-            for f in files:
-                print('{}{}'.format(subindent, f))
