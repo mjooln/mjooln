@@ -121,27 +121,27 @@ def test_range():
     assert r == ra
 
 
-def test_from_ztr():
-    zstr = '20200106T073022u399776Z'
-    z = Zulu.from_stub(zstr)
-    assert str(z) == zstr
-    assert z.stub() == zstr
+def test_from_stub():
+    stub = '20200106T073022u399776Z'
+    z = Zulu.from_stub(stub)
+    assert str(z) == stub
+    assert z.stub() == stub
 
 
 def test_find_one():
     z1 = Zulu(2020, 1, 1)
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
-    text = f'A text {z1} with {z2} more than one {z3} ztr within'
+    text = f'A text {z1} with {z2} more than one {z3} stub within'
     with pytest.raises(ZuluError):
         Zulu.find_one(text)
 
-    text = f'A text with no zulu at all'
+    text = f'A text with no stub at all'
     with pytest.raises(ZuluError):
         Zulu.find_one(text)
 
     for z in [z1, z2, z3]:
-        text = f'A text with {z} one zulus within'
+        text = f'A text with {z} one stub within'
         res = Zulu.find_one(text)
         assert res == z
 
@@ -150,21 +150,21 @@ def test_find_all():
     z1 = Zulu(2020, 1, 1)
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
-    text = f'A text {z1} with {z2} more than one {z3} ztr within'
+    text = f'A text {z1} with {z2} more than one {z3} stub within'
     zs = Zulu.find_all(text)
     assert len(zs) == 3
     assert (z1, z2, z3) == tuple(zs)
 
 
 def test_parse_isostr():
-    zstr = '20200106T073022u399776Z'
-    z = Zulu.from_stub(zstr)
+    stub = '20200106T073022u399776Z'
+    z = Zulu.from_stub(stub)
     isostr = '2020-01-06T07:30:22.399776+00:00'
     assert Zulu.is_iso(isostr)
     assert z.iso() == isostr
     z = Zulu.from_iso(isostr)
     assert z.iso() == isostr
-    assert str(z) == zstr
+    assert str(z) == stub
 
 
 def test_zulu_strings():

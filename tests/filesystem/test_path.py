@@ -168,6 +168,16 @@ def test_list(tmp_folder, paths):
     assert set(check_paths) == set(list_paths)
 
 
+def test_created_and_modified(paths):
+    for f in paths['files'] + paths['folders']:
+        c = f.created()
+        m = f.modified()
+        n = mj.Zulu.now()
+        assert n > c
+        assert n-c < mj.Zulu.delta(seconds=5)
+        assert n > m
+        assert n-m < mj.Zulu.delta(seconds=5)
+
 
 
 

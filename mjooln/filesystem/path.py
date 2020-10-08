@@ -1,13 +1,17 @@
 import os
 import glob
 import logging
-import socket
 import psutil
+import socket
 from sys import platform
 
 from mjooln.atom.zulu import Zulu
 
 logger = logging.getLogger(__name__)
+
+
+class PathError(Exception):
+    pass
 
 
 # TODO: Handle network drives (i.e. not mounted)?
@@ -20,38 +24,43 @@ class Path(str):
     All backslashes are replaced with forward slash.
     """
 
-    _FOLDER_SEPARATOR = '/'
-    _LINUX = 'linux'
-    _WINDOWS = 'windows'
-    _OSX = 'osx'
-    _PLATFORM = {
-        'linux': _LINUX,
-        'linux2': _LINUX,
-        'darwin': _OSX,
-        'win32': _WINDOWS,
+    FOLDER_SEPARATOR = '/'
+    PATH_CHARACTER_LIMIT = 256
+
+    LINUX = 'linux'
+    WINDOWS = 'windows'
+    OSX = 'osx'
+    PLATFORM = {
+        'linux': LINUX,
+        'linux2': LINUX,
+        'darwin': OSX,
+        'win32': WINDOWS,
     }
 
     @classmethod
-    def home(cls, *args, **kwargs):
-        """ Get path to user home folder
+    def platform(cls):
+        """ Get platform name
 
-        Wrapper for ``os.path.expanduser()``
-
-        :return: Path to home folder
-        :rtype: Path
+        :raises PathError: If platform is unknown
+        :return: Platform name (linux/windows/osx)
+        :rtype: str
         """
-        return cls(os.path.expanduser('~'))
+        if platform in cls.PLATFORM:
+            return cls.PLATFORM[platform]
+        else:
+            raise PathError(f'Unknown platform {platform}. '
+                            f'Known platforms are: {cls.PLATFORM.keys()}')
 
     @classmethod
-    def current(cls):
-        """ Get current folder path
+    def host(cls):
+        """ Get host name
 
-        Wrapper for ``os.getcwd()``
+        Wrapper for ``socket.gethostname()``
 
-        :return: Path to current folder
-        :rtype: Path
+        :return: Host name
+        :rtype: str
         """
-        return cls(os.getcwd())
+        return socket.gethostname()
 
     @classmethod
     def join(cls, *args):
@@ -63,7 +72,7 @@ class Path(str):
 
             Path.current()
                 '/Users/zaphod/dev'
-            Path.join('code', 'earth')
+            Path.join('code', 'donald')
                 '/Users/zaphod/dev/code/donald'
 
         :return: Absolute path
@@ -81,7 +90,7 @@ class Path(str):
         :return: Valid mountpoints or drives
         :rtype: list
         """
-        return [x.mountpoint.replace('\\', cls._FOLDER_SEPARATOR)
+        return [x.mountpoint.replace('\\', cls.FOLDER_SEPARATOR)
                 for x in psutil.disk_partitions(all=True)]
 
     @classmethod
@@ -95,68 +104,61 @@ class Path(str):
                     if path_str.startswith(x)]) > 0
 
     @classmethod
-    # TODO: Rename?
-    # TODO: MOve to filesystem
-    def platform(cls):
-        """ Get platform name
-
-        :raises PathError: If platform is unknown
-        :return: Platform name (linux/windows/osx)
-        :rtype: str
-        """
-        if platform in cls._PLATFORM:
-            return cls._PLATFORM[platform]
-        else:
-            raise PathError(f'Unknown platform {platform}. '
-                            f'Known platforms are: {cls._PLATFORM.keys()}')
-
-    # TODO: MOve to filesystem
-    @classmethod
-    def host(cls):
-        """ Get host name
-
-        Wrapper for ``socket.gethostname()``
-
-        :return: Host name
-        :rtype: str
-        """
-        return socket.gethostname()
-
-    @classmethod
     def elf(cls, path, **kwargs):
         if isinstance(path, cls):
             return path
         else:
             return cls(path)
 
-    # TODO: Add class variables regulating behaviour. Can later be put in
-    # TODO: a mjooln config
-    # TODO: Remove args/kwargs? Inheritance should not be encouraged
-    def __new__(cls, path_str, *args, **kwargs):
-        # TODO: Remove? Since inherits string, it should not matter.
-        # if not isinstance(path_str, str):
-        #     raise PathError(f'Input to constructor must be string, '
-        #                     f'use elf() method for a softer approach.')
-        # TODO: Add limitation on path length 260 (256 or 260). Or warning
-        # TODO: Central configuration (exception or warning on this)
-        # TODO: Central config as yml, and in home dir
-        if not os.path.isabs(path_str):
-            path_str = path_str.replace('\\', cls._FOLDER_SEPARATOR)
-            path_str = os.path.abspath(path_str)
-        path_str = path_str.replace('\\', cls._FOLDER_SEPARATOR)
+    def __new__(cls, path: str):
+        if not isinstance(path, str):
+            raise PathError(f'Input to constructor must be of type str')
+        if not os.path.isabs(path):
+            path = path.replace('\\', cls.FOLDER_SEPARATOR)
+            path = os.path.abspath(path)
+        path = path.replace('\\', cls.FOLDER_SEPARATOR)
+        if len(path) > cls.PATH_CHARACTER_LIMIT:
+            logger.warning(f'Path exceeds {cls.PATH_CHARACTER_LIMIT} '
+                           f'characters, which may cause problems on some '
+                           f'platforms')
         # TODO: Add check on valid names/characters
-        instance = super(Path, cls).__new__(cls, path_str)
-        if instance.platform() != cls._WINDOWS and ':' in path_str:
+        self = super(Path, cls).__new__(cls, path)
+        if self.platform() != cls.WINDOWS and ':' in path:
             raise PathError(f'Cannot have colon in path on this '
-                            f'platform: {path_str}')
-        if not cls.has_valid_mountpoint(path_str):
+                            f'platform: {path}')
+        if not cls.has_valid_mountpoint(path):
             raise PathError(f'Path does not have valid mountpoint '
-                            f'for this platform: {path_str}')
-        return instance
+                            f'for this platform: {path}')
+        return self
 
     # Make pandas (and other libraries) recognize Path class as pathlike
     def __fspath__(self):
         return str(self)
+
+    def __repr__(self):
+        return f'Path(\'{self}\')'
+
+    def name(self):
+        """ Get name of folder or file
+
+        Example::
+
+            f = Folder.current()
+            f
+                '/Users/zaphod'
+            f.name()
+                'donald'
+
+            f = f.join('dev', 'code', 'donald')
+            f
+                '/Users/zaphod/dev/code/donald'
+            f.name()
+                'donald'
+
+        :return: Name of folder or file
+        :rtype: str
+        """
+        return os.path.basename(self)
 
     def volume(self):
         """ Return path volume
@@ -171,7 +173,7 @@ class Path(str):
         candidates = [x for x in mountpoints if self.startswith(x)]
         if len(candidates) > 1:
             candidates = [x for x in candidates
-                          if not x == self._FOLDER_SEPARATOR]
+                          if not x == self.FOLDER_SEPARATOR]
         if len(candidates) == 1:
             return Path(candidates[0])
         else:
@@ -260,7 +262,7 @@ class Path(str):
         :return: Timestamp created
         :rtype: Zulu
         """
-        return Zulu.fromtimestamp(os.stat(self).st_ctime)
+        return Zulu.from_epoch(os.stat(self).st_ctime)
 
     def modified(self):
         """
@@ -269,7 +271,7 @@ class Path(str):
         :returns: Timestamp modified
         :rtype: Zulu
         """
-        return Zulu.fromtimestamp(os.stat(self).st_mtime)
+        return Zulu.from_epoch(os.stat(self).st_mtime)
 
     def parts(self):
         """ Get list of parts in path
@@ -277,55 +279,13 @@ class Path(str):
         :returns: String parts of path
         :rtype: list
         """
-        parts = str(self).split(self._FOLDER_SEPARATOR)
+        parts = str(self).split(self.FOLDER_SEPARATOR)
         # Remove empty first part if path starts with /
         if parts[0] == '':
             return parts[1:]
         else:
             return parts
 
-    def glob(self,
-             pattern: str = '*',
-             recursive: bool = False):
-        """ Generator for paths with the given pattern
-
-        Wrapper for ``glob.glob``
-
-        :raises PathError: If path does not exist, or if path is not a folder
-            (cannot list a file)
-        :param pattern: Search pattern
-        :param recursive: Recursive flag (when True, all subfolders will be
-            searched)
-        :type recursive: bool
-        :returns: Generator of paths in folder
-        :rtype: generator
-        """
-        if self.exists():
-            if self.is_folder():
-                if recursive:
-                    paths = glob.glob(os.path.join(self, '**', pattern),
-                                      recursive=recursive)
-                else:
-                    paths = glob.glob(os.path.join(self, pattern))
-                return (Path(x) for x in paths)
-            else:
-                raise PathError(f'Cannot glob/list a file: {self}')
-        else:
-            raise PathError(f'Cannot glob/list a non existent path: {self}')
-
-    def list(self,
-             pattern: str = '*',
-             recursive: bool = False):
-        """ List paths in folder
-
-        :raises PathError: If path does not exist, or if path is not a folder
-            (cannot list a file)
-        :param pattern: Wildcard or pattern
-        :param recursive: Recursive flag (when True, all subfolders will be
-            searched)
-        :return: list
-        """
-        return list(self.glob(pattern=pattern, recursive=recursive))
 
     def folders(self,
                 pattern: str = '*',
@@ -370,8 +330,3 @@ class Path(str):
             subindent = ' ' * 4 * (level + 1)
             for f in files:
                 print('{}{}'.format(subindent, f))
-
-
-class PathError(Exception):
-    """ Convenience class for raising errors """
-    pass

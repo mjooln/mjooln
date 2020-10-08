@@ -14,11 +14,11 @@ def test_atom():
     assert s.key == k
     assert s.zulu == z
     assert s.identity == i
-    ss = Atom(str(s))
+    ss = Atom.from_stub(str(s))
     assert str(ss) == str(s)
 
-    with pytest.raises(TypeError):
-        Atom()
+    with pytest.raises(AtomError):
+        Atom(str(s))
     with pytest.raises(TypeError):
         Atom(zulu=z)
     with pytest.raises(TypeError):

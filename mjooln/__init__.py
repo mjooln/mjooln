@@ -12,6 +12,7 @@ from mjooln.filesystem.path import Path, PathError
 from mjooln.filesystem.archive import Archive, ArchiveError
 from mjooln.filesystem.folder import Folder, FolderError
 from mjooln.filesystem.file import File, FileError
+from mjooln.filesystem.filesystem import FileSystem, FileSystemError
 
 from mjooln.tree.root import Root, RootError, NotRootException
 from mjooln.tree.tree import Tree, TreeError, NotTreeException

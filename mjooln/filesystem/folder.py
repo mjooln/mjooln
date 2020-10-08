@@ -2,10 +2,13 @@ import logging
 import os
 import shutil
 
-
 from mjooln.filesystem.path import Path
 
 logger = logging.getLogger(__name__)
+
+
+class FolderError(Exception):
+    pass
 
 
 # TODO: Allow volume as folder
@@ -16,16 +19,41 @@ class Folder(Path):
         # Purely cosmetic for IDE
         return super().join(*args)
 
-    def __new__(cls, path_str, *args, **kwargs):
-        instance = super(Folder, cls).__new__(cls, path_str)
+    @classmethod
+    def home(cls, *args, **kwargs):
+        """ Get path to user home folder
+
+        Wrapper for ``os.path.expanduser()``
+
+        :return: Path to home folder
+        :rtype: Path
+        """
+        return cls(os.path.expanduser('~'))
+
+    @classmethod
+    def current(cls):
+        """ Get current folder path
+
+        Wrapper for ``os.getcwd()``
+
+        :return: Path to current folder
+        :rtype: Path
+        """
+        return cls(os.getcwd())
+
+    def __new__(cls, path, *args, **kwargs):
+        self = super(Folder, cls).__new__(cls, path)
         # if cls.RESERVED in instance:
         #     raise FolderError(f'Folder path cannot contain \'{cls.RESERVED}\''
         #                       f'but was found here: {cls.RESERVED}')
-        if instance.exists():
-            if instance.is_file():
+        if self.exists():
+            if self.is_file():
                 raise FolderError(f'Path is a file, '
-                                  f'not a folder: {str(instance)}')
-        return instance
+                                  f'not a folder: {self}')
+        return self
+
+    def __repr__(self):
+        return f'Folder(\'{self}\')'
 
     def create(self, error_if_exists=True):
         """ Create new folder, including non existent parent folders
@@ -111,33 +139,23 @@ class Folder(Path):
             raise FolderError(f'Cannot check if non existent folder '
                               f'is empty: {self}')
 
-    def disk_usage(self):
-        """  Recursively determines disk usage of all contents in folder
 
-        :raise FolderError: If folder does not exist
-        :return: Disk usage of folder and subfolders
-        :rtype: int
-        """
-        if self.exists():
-            paths = self.glob(recursive=True)
-            size = 0
-            for path in paths:
-                size += path.size()
-            return size
-        else:
-            raise FolderError(f'Cannot determine disk usage of '
-                              f'non existent folder: {self}')
 
-    def empty(self):
+    def empty(self, name: str):
         """  Recursively deletes all files and subfolders
 
         .. warning:: Be careful using this, as there is no double check
             before all contents is deleted. Recursively
 
+        :param name: Name of folder. Required to verify deleting all
+            contents
         :raise FolderError: If folder does not exist
         :return: Disk usage of folder and subfolders
         :rtype: int
         """
+        if self.name() != name:
+            raise FolderError(f'Name of folder required to verify '
+                              f'deletion: name={self.name()}')
         if self.exists():
             for name in os.listdir(self):
                 path = os.path.join(self, name)
@@ -166,29 +184,3 @@ class Folder(Path):
             if error_if_not_exists:
                 raise FolderError(f'Cannot remove a non existent '
                                   f'folder: {self}')
-
-    def name(self):
-        """ Get name of folder
-
-        Example::
-
-            f = Folder.current()
-            f
-                '/Users/zaphod'
-            f.name()
-                'donald'
-
-            f = f.join('dev', 'code', 'donald')
-            f
-                '/Users/zaphod/dev/code/donald'
-            f.name()
-                'donald'
-
-        :return: Name of folder
-        :rtype: str
-        """
-        return os.path.basename(self)
-
-
-class FolderError(Exception):
-    pass

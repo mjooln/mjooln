@@ -3,6 +3,7 @@ import logging
 import os
 import shutil
 import hashlib
+from pathlib import Path as Path_
 
 from mjooln.core.crypt import Crypt
 from mjooln.core.doc import Doc
@@ -11,7 +12,12 @@ from mjooln.filesystem.folder import Folder
 
 logger = logging.getLogger(__name__)
 
+
 # TODO: Add yaml files
+
+
+class FileError(Exception):
+    pass
 
 
 class File(Path):
@@ -69,6 +75,7 @@ class File(Path):
     #: Files with this extension will convert from JSON to dict when reading
     #: the file, and dict to JSON when writing
     JSON_EXTENSION = 'json'
+    YAML_EXTENSIONS = ['yml', 'yaml']
 
     #: Files with this extension will compress text before writing to file
     #: and decompress after reading
@@ -96,6 +103,7 @@ class File(Path):
     _encrypted = None
     # TODO: Reconsider if json handling should be in file.
     _json = None
+
     # TODO: Add binary flag based on extension (all other than text is binary..)
     # TODO: Facilitate child classes with custom read/write needs
 
@@ -177,23 +185,23 @@ class File(Path):
                 is_binary: bool = False,
                 *args, **kwargs):
         # TODO: Raise exception if reserved extensions are used inappropriately
-        instance = Path.__new__(cls, path)
-        if instance.exists():
-            if instance.is_volume():
+        self = Path.__new__(cls, path)
+        if self.exists():
+            if self.is_volume():
                 raise FileError(f'Path is volume, not file: {path}')
-            elif instance.is_folder():
+            elif self.is_folder():
                 raise FileError(f'Path is existing folder, '
                                 f'not file: {path}')
-        instance._hidden = instance.name().startswith(cls.HIDDEN_STARTSWITH)
-        instance._compressed = cls.COMPRESSED_EXTENSION \
-                               in instance.extensions()
-        instance._encrypted = cls.CRYPT_EXTENSION \
-                              in instance.extensions()
-        instance._json = cls.JSON_EXTENSION \
-                         in instance.extensions()
-        return instance
+        self._hidden = self.name().startswith(cls.HIDDEN_STARTSWITH)
+        # TODO: Fix to follow convention (only one extension)
+        self._compressed = cls.COMPRESSED_EXTENSION in self.extensions()
+        self._encrypted = cls.CRYPT_EXTENSION in self.extensions()
+        self._json = cls.JSON_EXTENSION in self.extensions()
+        return self
 
     # TODO: Add touch (and untouch?)
+    def __repr__(self):
+        return f'File(\'{self}\')'
 
     def parts(self):
         """
@@ -205,6 +213,9 @@ class File(Path):
         if self.is_hidden():
             parts = parts[1:]
         return parts
+
+    def touch(self):
+        Path_(self).touch()
 
     def extensions(self):
         """
@@ -716,7 +727,3 @@ class File(Path):
         """
         paths = self.folder().glob(pattern=pattern, recursive=recursive)
         return (File(x) for x in paths if x.is_file())
-
-
-class FileError(Exception):
-    pass
