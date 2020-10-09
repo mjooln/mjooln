@@ -15,8 +15,6 @@ class AtomError(Exception):
 
 
 class Atom(Doc):
-    # TODO: Why doesnt Atom have DicDoc? Should have a deserializer and serializer
-    # Perhaps easier with from_dict and to_dict
     """ Unique identifier intended for objects and data sets alike
 
     The timestamp (zulu) defines start time (t0) of data set, or the time of

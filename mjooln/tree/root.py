@@ -1,6 +1,6 @@
 import logging
 
-from mjooln import Dic, Doc, File, Folder, Atom, FileError, Path
+from mjooln import Dic, Doc, File, FileName, Folder, Atom, FileError, Path
 
 logger = logging.getLogger(__name__)
 
@@ -47,8 +47,10 @@ class Root(Doc):
     #: Current class species (this is Root)
     SPECIES = ROOT
 
-    _FILE_WILDCARD = f'{File.HIDDEN_STARTSWITH}*' \
-                     f'{File.EXTENSION_SEPARATOR}{File.JSON_EXTENSION}'
+    # TODO: Fix hack
+    _FILE_WILDCARD = '.*.json'
+    # _FILE_WILDCARD = f'{FileName.HIDDEN_STARTSWITH}*' \
+    #                  f'{FileName.EXTENSION_SEPARATOR}{FileName.JSON_EXTENSION}'
 
     class RootDic(Dic):
         """

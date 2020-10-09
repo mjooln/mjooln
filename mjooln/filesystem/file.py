@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path as Path_
 
 from mjooln.core.crypt import Crypt
-from mjooln.core.doc import Doc
+from mjooln.core.doc import Doc, JSON, YAML
 from mjooln.filesystem.path import Path
 from mjooln.filesystem.folder import Folder
 
@@ -27,15 +27,21 @@ class FileName(str):
 
     TYPES = [JSON, YAML, TEXT]
 
+    MODE_TEXT = 't'
+    MODE_BINARY = 'b'
+
     TYPE = {
         'json': {
-            'extensions': ['json']
+            'extensions': ['json'],
+            'mode': MODE_TEXT,
         },
         'yaml': {
-            'extensions': ['yml', 'yaml']
+            'extensions': ['yml', 'yaml'],
+            'mode': MODE_TEXT,
         },
         'text': {
-            'extensions': ['log', 'txt']
+            'extensions': ['log', 'txt'],
+            'mode': MODE_TEXT,
         }
     }
 
@@ -48,9 +54,9 @@ class FileName(str):
     #: crypt_key
     ENCRYPTED_EXTENSION = 'aes'
 
-    #: Extensions reserved for compression and encryption
-    RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
-                           ENCRYPTED_EXTENSION]
+    # #: Extensions reserved for compression and encryption
+    # RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
+    #                        ENCRYPTED_EXTENSION]
 
     #: File names starting with this character will be tagged as hidden
     HIDDEN_STARTSWITH = '.'
@@ -110,6 +116,8 @@ class FileName(str):
         if self.hidden:
             name = name[1:]
         parts = name.split('.')
+        while not parts[0]:
+            parts = parts[1:]
         self.stub = parts[0]
         self.extensions = parts[1:]
         self.encrypted = self.extensions \
@@ -124,9 +132,11 @@ class FileName(str):
         if len(self.extensions) == 1:
             self.extension = self.extensions[0]
         self.type = None
+        self.mode = None
         if self.extension:
             self.type = cls.get_type(self.extension)
-
+        if self.type:
+            self.mode = cls.TYPE[self.type]['mode']
         return self
 
     def __repr__(self):
@@ -189,38 +199,8 @@ class File(Path):
     .. warning:: \'123\' is not a real password
 
     """
-
-    #: Files with this extension will convert from JSON to dict when reading
-    #: the file, and dict to JSON when writing
-    JSON_EXTENSION = 'json'
-    YAML_EXTENSIONS = ['yml', 'yaml']
-
-    #: Files with this extension will compress text before writing to file
-    #: and decompress after reading
-    COMPRESSED_EXTENSION = 'gz'
-
-    #: Files with this extension will encrypt before writing to file, and
-    #: decrypt after reading. The read/write methods therefore require a
-    #: crypt_key
-    CRYPT_EXTENSION = 'aes'
-
-    #: Extensions reserved for compression and encryption
-    RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
-                           CRYPT_EXTENSION]
-
-    #: File names starting with this character will be tagged as hidden
-    HIDDEN_STARTSWITH = '.'
-
-    #: Extension separator. Period
-    EXTENSION_SEPARATOR = '.'
-
     _salt = b'O89ogfFYLGUts3BM1dat4vcQ'
 
-    _hidden = None
-    _compressed = None
-    _encrypted = None
-    # TODO: Reconsider if json handling should be in file.
-    _json = None
 
     # TODO: Add binary flag based on extension (all other than text is binary..)
     # TODO: Facilitate child classes with custom read/write needs
@@ -259,45 +239,6 @@ class File(Path):
         else:
             return Crypt.key_from_password(cls._salt, password)
 
-    @classmethod
-    def make_file_name(cls,
-                       stub: str,
-                       extension: str,
-                       is_hidden: bool = False,
-                       is_compressed: bool = False,
-                       is_encrypted: bool = False):
-        """
-        Create file name from stub and attributes
-
-        :param stub: File stub, barring extensions and hidden startswith
-        :param extension: File extension
-        :param is_hidden: True tags file name as hidden
-        :param is_compressed: True tags file name as compressed, adding the
-            necessary extra extension
-        :param is_encrypted:
-        :return:
-        """
-        if stub.startswith(cls.HIDDEN_STARTSWITH):
-            raise FileError(f'Stub cannot start with the hidden flag. '
-                            f'Keep stub clean, and set is_hidden=True')
-        if cls.EXTENSION_SEPARATOR in stub:
-            raise FileError(f'Cannot add stub with extension '
-                            f'separator in it: {stub}. '
-                            f'Need a clean string for this')
-        if cls.EXTENSION_SEPARATOR in extension:
-            raise FileError(f'Cannot add extension with extension '
-                            f'separator in it: {extension}. '
-                            f'Need a clean string for this')
-        new_names = [stub, extension]
-        if is_compressed:
-            new_names += [cls.COMPRESSED_EXTENSION]
-        if is_encrypted:
-            new_names += [cls.CRYPT_EXTENSION]
-        new_name = cls.EXTENSION_SEPARATOR.join(new_names)
-        if is_hidden:
-            new_name = cls.HIDDEN_STARTSWITH + new_name
-        return new_name
-
     def __new__(cls,
                 path: str,
                 is_binary: bool = False,
@@ -310,11 +251,8 @@ class File(Path):
             elif self.is_folder():
                 raise FileError(f'Path is existing folder, '
                                 f'not file: {path}')
-        self._hidden = self.name().startswith(cls.HIDDEN_STARTSWITH)
-        # TODO: Fix to follow convention (only one extension)
-        self._compressed = cls.COMPRESSED_EXTENSION in self.extensions()
-        self._encrypted = cls.CRYPT_EXTENSION in self.extensions()
-        self._json = cls.JSON_EXTENSION in self.extensions()
+
+        self._name = FileName(self.name())
         return self
 
     # TODO: Add touch (and untouch?)
@@ -327,10 +265,7 @@ class File(Path):
 
         :return: list
         """
-        parts = self.name().split(self.EXTENSION_SEPARATOR)
-        if self.is_hidden():
-            parts = parts[1:]
-        return parts
+        return self._name.parts
 
     def touch(self):
         Path_(self).touch()
@@ -342,7 +277,7 @@ class File(Path):
         :return: List of file extensions
         :rtype: list
         """
-        return self.parts()[1:]
+        return self._name.extensions
 
     def is_hidden(self):
         """
@@ -351,7 +286,7 @@ class File(Path):
         :return: True if hidden, False if not
         :rtype: bool
         """
-        return self._hidden
+        return self._name.hidden
 
     def is_encrypted(self):
         """
@@ -360,7 +295,7 @@ class File(Path):
         :return: True if encrypted, False if not
         :rtype: bool
         """
-        return self._encrypted
+        return self._name.encrypted
 
     def is_compressed(self):
         """
@@ -369,7 +304,7 @@ class File(Path):
         :return: True if compressed, False if not
         :rtype: bool
         """
-        return self._compressed
+        return self._name.compressed
 
     def stub(self):
         """
@@ -378,7 +313,7 @@ class File(Path):
         :return: File stub
         :rtype: str
         """
-        return self.parts()[0]
+        return self._name.stub
 
     def extension(self):
         """
@@ -390,19 +325,19 @@ class File(Path):
         :return: File extension
         :rtype: str
         """
-        extensions = self.extensions()
-        extensions = [x for x in extensions
-                      if x not in self.RESERVED_EXTENSIONS]
-        if len(extensions) == 1:
-            return extensions[0]
-        elif len(extensions) == 0:
-            return None
-        else:
-            # TODO: Move this check to instantiation
-            raise FileError(f'File has more than one '
-                            f'not reserved ({self.RESERVED_EXTENSIONS}) '
-                            f'extensions ({extensions}). '
-                            f'Cannot determine a single extension: {self}')
+        return self._name.extension
+
+    def type(self):
+        return self._name.type
+
+    def mode(self):
+        return self._name.mode
+
+    def set_mode_binary(self):
+        self._name.mode = self._name.MODE_BINARY
+
+    def set_mode_text(self):
+        self._name.mode = self._name.MODE_TEXT
 
     def md5_checksum(self):
         """
@@ -439,15 +374,6 @@ class File(Path):
             raise FileError(f'Tried to delete file '
                             f'that doesn\'t exist: {self}')
 
-    def name(self):
-        """
-        Get file name
-
-        :return: File name
-        :rtype: str
-        """
-        return os.path.basename(self)
-
     def write(self, data, mode='w',
               crypt_key: bytes = None,
               password: str = None,
@@ -476,21 +402,28 @@ class File(Path):
         :type human_readable: bool
         """
         # TODO: Require compression if file is encrypted?
-        if self._encrypted:
+        if self.is_encrypted():
             crypt_key = self._crypt_key(crypt_key, password)
         elif crypt_key or password:
             raise FileError(f'File does not have crypt extension '
-                            f'({self.CRYPT_EXTENSION}), but a crypt_key '
+                            f'({self._name.ENCRYPTED_EXTENSION}), '
+                            f'but a crypt_key '
                             f'or password was sent as input to write.')
-        if self._json:
-            # TODO: Add YAML. Also, require input to be Doc class (otherwise
-            # cannot convert). Although can try.
-            data = Doc.dic_to_doc(data, human_readable=human_readable)
+        if self.is_json():
+            if isinstance(data, Doc):
+                data = data.to_json(human_readable=human_readable)
+            elif isinstance(data, dict):
+                data = JSON.dumps(data)
+        elif self.is_yaml():
+            if isinstance(data, Doc):
+                data = data.to_yaml()
+            elif isinstance(data, dict):
+                data = YAML.dump(data)
 
         self.folder().touch()
-        if self._compressed:
+        if self.is_compressed():
             self._write_compressed(data)
-            if self._encrypted:
+            if self.is_encrypted():
                 if self.size() > 100000:
                     logger.warning('On the fly encrypt/compress not '
                                    'implemented. There is an extra read/write '
@@ -503,12 +436,14 @@ class File(Path):
                 self.delete()
                 self._write(data, mode='wb')
         else:
-            if self._encrypted:
+            if self.is_encrypted():
                 if not isinstance(data, bytes):
                     data = data.encode()
                 data = Crypt.encrypt(data, crypt_key)
                 self._write(data, mode='wb')
             else:
+                if mode and self.mode():
+                    mode = mode + self.mode()
                 self._write(data, mode=mode)
 
     def _write(self, data, mode='w'):
@@ -523,6 +458,15 @@ class File(Path):
 
     def open(self, mode='r'):
         return open(self, mode=mode)
+
+    def is_text(self):
+        return self._name.type == self._name.TEXT
+
+    def is_json(self):
+        return self._name.type == self._name.JSON
+
+    def is_yaml(self):
+        return self._name.type == self._name.YAML
 
     def read(self, mode='r',
              crypt_key: bytes = None,
@@ -552,14 +496,15 @@ class File(Path):
         if not self.exists():
             raise FileError(f'Cannot read from file '
                             f'that does not exist: {self}')
-        if self._encrypted:
+        if self.is_encrypted():
             crypt_key = self._crypt_key(crypt_key, password)
         elif crypt_key or password:
             raise FileError(f'File does not have crypt extension '
-                            f'({self.CRYPT_EXTENSION}), but a crypt_key '
+                            f'({self._name.ENCRYPTED_EXTENSION}), '
+                            f'but a crypt_key '
                             f'or password was sent as input to write.')
-        if self._compressed:
-            if self._encrypted:
+        if self.is_compressed():
+            if self.is_encrypted():
                 logger.warning('On the fly encrypt/compress not implemented. '
                                'There is an extra read/write from/to disk. '
                                'In other words, this is a hack.')
@@ -571,7 +516,7 @@ class File(Path):
             else:
                 data = self._read_compressed(mode=mode, num_lines=num_lines)
         else:
-            if self._encrypted:
+            if self.is_encrypted():
                 if num_lines is not None:
                     raise FileError(f'Read lines from encrypted file not '
                                     f'supported')
@@ -580,13 +525,19 @@ class File(Path):
                 if 'b' not in mode:
                     data = data.decode()
             else:
+                mode = mode + self.mode()
                 data = self._read(mode=mode,
                                   num_lines=num_lines)
 
-        if self._json:
+        if self.is_json():
             if num_lines is not None:
                 raise FileError(f'Cannot read lines from a json file: {self}')
-            data = Doc.doc_to_dic(data)
+            data = JSON.loads(data)
+        elif self.is_yaml():
+            if num_lines is not None:
+                raise FileError(f'Cannot read lines from a yaml file: {self}')
+            data = YAML.load(data)
+
         return data
 
     def _read(self,
@@ -730,7 +681,7 @@ class File(Path):
 
         logger.debug(f'Compress file: {self}')
         old_size = self.size()
-        new_file = File(self + '.' + self.COMPRESSED_EXTENSION)
+        new_file = File(f'{self}.gz')
         if new_file.exists():
             logger.warning(f'Overwrite existing gz-file: {new_file}')
         with open(self, 'rb') as f_in:
@@ -763,7 +714,7 @@ class File(Path):
             raise FileError(f'Cannot decompress encrypted file: {self}. '
                             f'Decrypt file first.')
         logger.debug(f'Decompress file: {self}')
-        new_file = File(str(self).replace('.' + self.COMPRESSED_EXTENSION, ''))
+        new_file = File(str(self).replace('.' + self._name.COMPRESSED_EXTENSION, ''))
         if new_file.exists():
             if replace_if_exists:
                 logger.debug('Overwrite existing file: {}'.format(new_file))
@@ -792,10 +743,10 @@ class File(Path):
         :return: Encrypted file
         :rtype: File
         """
-        if self._encrypted:
+        if self.is_encrypted():
             raise FileError(f'File is already encrypted: {self}')
         logger.debug(f'Encrypt file: {self}')
-        encrypted_file = File(self + '.' + self.CRYPT_EXTENSION)
+        encrypted_file = File(self + '.' + self._name.ENCRYPTED_EXTENSION)
         data = self._read(mode='rb')
         encrypted = Crypt.encrypt(data, crypt_key)
         encrypted_file._write(encrypted, mode='wb')
@@ -816,32 +767,14 @@ class File(Path):
         :return: Decrypted file
         :rtype: File
         """
-        if not self._encrypted:
+        if not self.is_encrypted():
             raise FileError(f'File is not encrypted: {self}')
 
         logger.debug(f'Decrypt file: {self}')
-        decrypted_file = File(self.replace('.' + self.CRYPT_EXTENSION, ''))
+        decrypted_file = File(self.replace('.' + self._name.ENCRYPTED_EXTENSION, ''))
         data = self._read(mode='rb')
         decrypted = Crypt.decrypt(data, crypt_key)
         decrypted_file._write(decrypted, mode='wb')
         if delete_original:
             self.delete()
         return decrypted_file
-
-    def glob(self,
-             pattern: str = '*',
-             recursive: bool = False):
-        """
-        Generator for files in containing folder
-
-        :raises PathError: If path does not exist
-        :param pattern: Search pattern
-        :type pattern: str
-        :param recursive: Recursive flag (when True, all subfolders will be
-            searched)
-        :type recursive: bool
-        :returns: Generator of files in folder
-        :rtype: generator of File
-        """
-        paths = self.folder().glob(pattern=pattern, recursive=recursive)
-        return (File(x) for x in paths if x.is_file())
