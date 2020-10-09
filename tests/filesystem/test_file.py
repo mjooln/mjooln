@@ -1,6 +1,6 @@
 import pytest
 import mjooln as mj
-
+from mjooln import FileSystem as fs
 
 def test_volume():
     assert mj.Path('/').is_volume()
@@ -11,16 +11,16 @@ def test_folder(tmp_folder, tmp_files):
     with pytest.raises(mj.FolderError):
         mj.Folder(str(tmp_files[0]))
     folder = mj.Folder.join(tmp_folder, 'new_folder')
-    assert len(tmp_folder.list()) == _num_test_files
+    assert len(fs.list_files(tmp_folder)) == _num_test_files
     folder.create()
-    assert len(folder.list()) == 0
-    assert len(tmp_folder.list()) == _num_test_files + 1
-    assert len(tmp_folder.files()) == _num_test_files
-    assert len(tmp_folder.folders()) == 1
+    assert len(fs.list_files(folder)) == 0
+    assert len(fs.list(tmp_folder)) == _num_test_files + 1
+    assert len(fs.list_files(tmp_folder)) == _num_test_files
+    assert len(fs.list_folders(tmp_folder)) == 1
     folder.remove()
-    assert len(tmp_folder.list()) == _num_test_files
-    assert len(tmp_folder.files()) == _num_test_files
-    assert len(tmp_folder.folders()) == 0
+    assert len(fs.list(tmp_folder)) == _num_test_files
+    assert len(fs.list_files(tmp_folder)) == _num_test_files
+    assert len(fs.list_folders(tmp_folder)) == 0
 
 
 def test_file_error(tmp_folder):

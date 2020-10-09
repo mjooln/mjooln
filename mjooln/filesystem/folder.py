@@ -1,6 +1,7 @@
 import logging
 import os
 import shutil
+import glob
 
 from mjooln.filesystem.path import Path
 
@@ -139,8 +140,6 @@ class Folder(Path):
             raise FolderError(f'Cannot check if non existent folder '
                               f'is empty: {self}')
 
-
-
     def empty(self, name: str):
         """  Recursively deletes all files and subfolders
 
@@ -184,3 +183,16 @@ class Folder(Path):
             if error_if_not_exists:
                 raise FolderError(f'Cannot remove a non existent '
                                   f'folder: {self}')
+
+    def list(self,
+             pattern: str = '*',
+             recursive: bool = False):
+        if not self.exists():
+            raise FolderError(f'Cannot list non existent folder: {self}')
+
+        if recursive:
+            paths = glob.glob(self.append('**', pattern),
+                              recursive=recursive)
+        else:
+            paths = glob.glob(self.append(pattern))
+        return [Path(x) for x in paths]

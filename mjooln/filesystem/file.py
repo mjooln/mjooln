@@ -20,6 +20,124 @@ class FileError(Exception):
     pass
 
 
+class FileName(str):
+    JSON = 'json'
+    YAML = 'yaml'
+    TEXT = 'text'
+
+    TYPES = [JSON, YAML, TEXT]
+
+    TYPE = {
+        'json': {
+            'extensions': ['json']
+        },
+        'yaml': {
+            'extensions': ['yml', 'yaml']
+        },
+        'text': {
+            'extensions': ['log', 'txt']
+        }
+    }
+
+    #: Files with this extension will compress text before writing to file
+    #: and decompress after reading
+    COMPRESSED_EXTENSION = 'gz'
+
+    #: Files with this extension will encrypt before writing to file, and
+    #: decrypt after reading. The read/write methods therefore require a
+    #: crypt_key
+    ENCRYPTED_EXTENSION = 'aes'
+
+    #: Extensions reserved for compression and encryption
+    RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
+                           ENCRYPTED_EXTENSION]
+
+    #: File names starting with this character will be tagged as hidden
+    HIDDEN_STARTSWITH = '.'
+
+    #: Extension separator. Period
+    EXTENSION_SEPARATOR = '.'
+
+    @classmethod
+    def get_type(cls, extension):
+        for key, item in cls.TYPE.items():
+            if extension in item['extensions']:
+                return key
+        return None
+
+    @classmethod
+    def make(cls,
+             stub: str,
+             extension: str,
+             is_hidden: bool = False,
+             is_compressed: bool = False,
+             is_encrypted: bool = False):
+        """
+        Create file name from stub and attributes
+
+        :param stub: File stub, barring extensions and hidden startswith
+        :param extension: File extension
+        :param is_hidden: True tags file name as hidden
+        :param is_compressed: True tags file name as compressed, adding the
+            necessary extra extension
+        :param is_encrypted:
+        :return:
+        """
+        if stub.startswith(cls.HIDDEN_STARTSWITH):
+            raise FileError(f'Stub cannot start with the hidden flag. '
+                            f'Keep stub clean, and set is_hidden=True')
+        if cls.EXTENSION_SEPARATOR in stub:
+            raise FileError(f'Cannot add stub with extension '
+                            f'separator in it: {stub}. '
+                            f'Need a clean string for this')
+        if cls.EXTENSION_SEPARATOR in extension:
+            raise FileError(f'Cannot add extension with extension '
+                            f'separator in it: {extension}. '
+                            f'Need a clean string for this')
+        names = [stub, extension]
+        if is_compressed:
+            names += [cls.COMPRESSED_EXTENSION]
+        if is_encrypted:
+            names += [cls.ENCRYPTED_EXTENSION]
+        name = cls.EXTENSION_SEPARATOR.join(names)
+        if is_hidden:
+            name = cls.HIDDEN_STARTSWITH + name
+        return cls(name)
+
+    def __new__(cls, name):
+        self = super(FileName, cls).__new__(cls, name)
+        self.hidden = name.startswith(self.HIDDEN_STARTSWITH)
+        if self.hidden:
+            name = name[1:]
+        parts = name.split('.')
+        self.stub = parts[0]
+        self.extensions = parts[1:]
+        self.encrypted = self.extensions \
+                         and self.extensions[-1] == cls.ENCRYPTED_EXTENSION
+        if self.encrypted:
+            self.extensions = self.extensions[:-1]
+        self.compressed = self.extensions \
+                          and self.extensions[-1] == cls.COMPRESSED_EXTENSION
+        if self.compressed:
+            self.extensions = self.extensions[:-1]
+        self.extension = None
+        if len(self.extensions) == 1:
+            self.extension = self.extensions[0]
+        self.type = None
+        if self.extension:
+            self.type = cls.get_type(self.extension)
+
+        return self
+
+    def __repr__(self):
+        return f'FileName(\'{self}\')'
+
+    # def __init__(self, name: str):
+    #     super(FileName, self).__init__(name)
+
+    # def parts(self):
+
+
 class File(Path):
     """
     Convenience class for file handling

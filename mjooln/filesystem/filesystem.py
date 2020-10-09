@@ -26,18 +26,19 @@ class FileSystem:
     def file(cls, *args):
         return File.join(*args)
 
-    @classmethod
-    def _walk(cls,
-             folder: Folder,
-             folder_handler=None,
-             file_handler=None):
-        for root, fos, fis in os.walk(folder):
-            if folder_handler:
-                for fo in (cls.folder(root, x) for x in fos):
-                    folder_handler(fo)
-            if file_handler:
-                for fi in (cls.file(root, x) for x in fis):
-                    file_handler(fi)
+    # @classmethod
+    # def _walk(cls,
+    #          folder: Folder,
+    #          folder_handler=None,
+    #          file_handler=None):
+    #     for root, fos, fis in os.walk(folder):
+    #         if folder_handler:
+    #             for fo in (cls.folder(root, x) for x in fos):
+    #                 folder_handler(fo)
+    #         if file_handler:
+    #             for fi in (cls.file(root, x) for x in fis):
+    #                 file_handler(fi)
+
     @classmethod
     def walk(cls,
              folder: Folder,
@@ -73,7 +74,7 @@ class FileSystem:
     @classmethod
     def list_folders(cls,
                      folder: Folder):
-        return cls.folders(folder=folder)
+        return list(cls.folders(folder=folder))
 
     @classmethod
     def home(cls):
@@ -84,15 +85,28 @@ class FileSystem:
         return Folder.current()
 
     @classmethod
-    def human_size(cls, size):
+    def human_size(cls, size_bytes: int):
         # 2**10 = 1024
         power = 2 ** 10
         n = 0
+        size = size_bytes
         power_labels = {0: '', 1: 'k', 2: 'M', 3: 'G', 4: 'T'}
         while size > power:
             size /= power
             n += 1
         return size, power_labels[n] + 'B'
+
+    @classmethod
+    def bytes_to_human(cls,
+                       size_bytes: int,
+                       min_precision=5):
+        value, unit = cls.human_size(size_bytes=size_bytes)
+        len_int = len(str(int(value)))
+        if len_int >= min_precision or unit == 'B':
+            len_dec = 0
+        else:
+            len_dec = min_precision - len_int
+        return f'{value:.{len_dec}f} {unit}'
 
     @classmethod
     def disk_usage(cls,
@@ -143,29 +157,22 @@ class FileSystem:
         :returns: Generator of files and folders in folder
         :rtype: generator
         """
-        if not folder.exists():
-            raise FileSystemError(f'Cannot glob/list a non existent '
-                                  f'folder: {folder}')
-        if recursive:
-            paths = glob.glob(folder.append('**', pattern),
-                              recursive=recursive)
-        else:
-            paths = glob.glob(folder.append(pattern))
+        paths = folder.list(pattern=pattern,
+                            recursive=recursive)
         res = []
         for path in paths:
             if include_files and Path(path).is_file():
                 res.append(File(path))
-            if include_folders and Path(path).is_folder():
+            elif include_folders and Path(path).is_folder():
                 res.append(Folder(path))
         return res
 
-    @classmethod
-    # TODO: MOve to filesystem
-    def dev_print_tree(cls, startpath):
-        for root, dirs, files in os.walk(startpath):
-            level = root.replace(startpath, '').count(os.sep)
-            indent = ' ' * 4 * (level)
-            print('{}{}/'.format(indent, os.path.basename(root)))
-            subindent = ' ' * 4 * (level + 1)
-            for f in files:
-                print('{}{}'.format(subindent, f))
+    # @classmethod
+    # def print_tree(cls, folder: Folder):
+    #     for root, dirs, files in os.walk(folder):
+    #         level = root.replace(folder, '').count(os.sep)
+    #         indent = ' ' * 4 * (level)
+    #         print('{}{}/'.format(indent, os.path.basename(root)))
+    #         subindent = ' ' * 4 * (level + 1)
+    #         for f in files:
+    #             print('{}{}'.format(subindent, f))

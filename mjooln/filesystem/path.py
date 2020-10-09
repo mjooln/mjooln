@@ -284,4 +284,3 @@ class Path(str):
         if parts[0] == '':
             parts = parts[1:]
         return parts
-
