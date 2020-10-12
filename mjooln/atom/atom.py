@@ -261,7 +261,7 @@ class Atom(Doc):
             keys = [str(self.key)]
         else:
             # TODO: Use key sep. At least as default
-            keys = make(self.key.parts(), key_level, sep=Name.ELEMENT_SEPARATOR)
+            keys = make(self.key.elements(), key_level, sep=Name.ELEMENT_SEPARATOR)
 
         zs = self.zulu.str
         if date_level is None:
