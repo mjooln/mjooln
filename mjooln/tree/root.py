@@ -1,6 +1,6 @@
 import logging
 
-from mjooln import Dic, Doc, File, FileName, Folder, Atom, FileError, Path
+from mjooln import Dic, Doc, File, Key, FileName, Folder, Atom, FileError, Path
 
 logger = logging.getLogger(__name__)
 
@@ -49,25 +49,39 @@ class Root(Doc):
 
     # TODO: Fix hack
     _FILE_WILDCARD = '.*.json'
+
     # _FILE_WILDCARD = f'{FileName.HIDDEN_STARTSWITH}*' \
     #                  f'{FileName.EXTENSION_SEPARATOR}{FileName.JSON_EXTENSION}'
 
-    class RootDic(Dic):
-        """
-        Container for root specific variables:
-
-        - :class:`.Atom`
-        - ``species``
-        """
-
-        @classmethod
-        def new(cls, key, species):
-            return cls(Atom(key=key), species)
-
-        def __init__(self, atom, species):
-            self.atom = atom
-            self.species = species
-
+    # class RootDoc(Doc):
+    #     """
+    #     Container for root specific variables:
+    #
+    #     - :class:`.Atom`
+    #     - ``species``
+    #     """
+    #
+    #     @classmethod
+    #     def new(cls,
+    #             key: Key,
+    #             species: Key):
+    #         return cls(Atom(key), species)
+    #
+    #     def __init__(self,
+    #                  atom: Atom,
+    #                  species: Key):
+    #         self.atom = atom
+    #         self.species = species
+    #
+    #     def __repr__(self):
+    #         return f'RootDoc(atom={self.atom.__repr__()}, ' \
+    #                f'species={self.species.__repr__()})'
+    #
+    #     @classmethod
+    #     def from_doc(cls, doc: dict):
+    #         atom = Atom.from_doc(doc['atom'])
+    #         species = Key(doc['species'])
+    #         return cls(atom, species)
 
     @classmethod
     def is_root(cls, folder):
@@ -117,7 +131,10 @@ class Root(Doc):
         return roots
 
     @classmethod
-    def plant(cls, folder, key, **kwargs):
+    def plant(cls,
+              folder: Folder,
+              key: Key,
+              **kwargs):
         """
         Create a new root in folder, with given key and kwargs
 
@@ -129,29 +146,42 @@ class Root(Doc):
         :return: Created root
         :rtype: Root
         """
-        root_folder = Folder.elf(folder).append(key)
+        if not folder.exists():
+            raise RootError(f'Folder does not exist: {folder}; '
+                            f'Cannot plant root in non existent folder. '
+                            f'Use Folder.create() first')
+        root_folder = folder.append(key)
         if root_folder.exists():
             raise RootError(f'Cannot plant root in existing folder: '
                             f'{root_folder}. '
                             f'Empty and remove folder first. '
                             f'Or use a different key.')
         root_folder.create()
-        file = cls._get_file(root_folder)
-        file.write(cls._dic(root_folder, **kwargs))
+        file = cls._file(root_folder)
+        root = cls()
+        root._atom = Atom(key)
+        root._species = cls.SPECIES
+        root._folder = folder
+        if kwargs:
+            if '_atom' in kwargs or '_species' in kwargs or '_folder' in kwargs:
+                raise RootError(f'Invalid item(s) in kwargs: {kwargs}')
+            root.add_only_existing(kwargs)
+        doc = root.to_yaml(ignore_private=False)
+        file.write(doc)
         return cls(root_folder)
 
     @classmethod
-    def _file_name(cls, folder):
-        return cls._FILE_WILDCARD.replace('*', folder.name())
-
-    @classmethod
-    def _get_file(cls, folder):
-        return File.join(folder, cls._file_name(folder))
+    def _file(cls,
+              folder: Folder):
+        file_name = FileName.make(stub=Key(folder.name()),
+                                  extension=FileName.YAML,
+                                  is_hidden=True)
+        return File.join(folder, file_name)
 
     @classmethod
     def _dic(cls, folder, **kwargs):
         dic = Dic()
-        dic._root = cls.RootDic.new(folder.name(), cls.SPECIES)
+        dic._root = cls.RootDoc.new(folder.name(), cls.SPECIES)
         dic.add(kwargs)
         return dic.to_dict(ignore_private=False)
 
@@ -205,22 +235,73 @@ class Root(Doc):
 
         return cls(folder)
 
-    def __init__(self, folder):
-        self._root = None
-        self._folder = Folder.elf(folder)
-        if not self._folder.exists():
-            raise NotRootException(f'Folder does not exists: {self._folder}')
-        self._file = File.join(self._folder,
-                               self._file_name(self._folder))
-        if not self._file.exists():
-            raise NotRootException(f'Description file does '
-                                   f'not exist: {self._file}')
-        self.read()
-        if self.key() != self._folder.name():
-            raise NotRootException(f'Key/folder mismatch. '
-                                   f'key={self._root.key}, '
-                                   f'folder={self._folder}, '
-                                   f'file={self._file}')
+    @classmethod
+    def from_doc(cls, doc: dict):
+        if '_atom' not in doc \
+                or '_species' not in doc \
+                or 'folder' not in doc:
+            raise RootError(f'Invalid root document. Use Root(folder) to '
+                            f'open existing Root, and Root.plant(folder, key) '
+                            f'to create new Root first')
+        doc['_atom'] = Atom.from_doc(doc['_atom'])
+        doc['_species'] = Key(doc['_species'])
+        return cls.from_dict(doc)
+
+    def __init__(self,
+                 folder: Folder = None,
+                 **kwargs):
+        self._atom = None
+        self._species = None
+        self._folder = None
+        if folder and not kwargs:
+            # Load Root from existing folder and file
+            self._folder = folder
+            if not self._folder.exists():
+                raise NotRootException(f'Root folder does not exist: '
+                                       f'{self._folder}')
+            file = self._file(self._folder)
+            if not file.exists():
+                raise NotRootException(f'Root file does '
+                                       f'not exist: {file}')
+            doc = file.read()
+            if 'folder' in doc or '_folder' in doc:
+                raise NotRootException(f'Root file contains folder data')
+            doc['folder'] = folder
+            root = self.from_doc(doc)
+            if root._species != self.SPECIES:
+                raise NotRootException(f'Invalid species for this root. '
+                                       f'Class species: {self.SPECIES}; '
+                                       f'Object species: {root._species}')
+            if root.key() != root._folder.name():
+                raise NotRootException(f'Key/folder mismatch. '
+                                       f'key={self._atom.key}, '
+                                       f'folder={self._folder}, '
+                                       f'file={self._file(self._folder)}')
+            return root
+        elif folder and kwargs:
+            # Instantiate full Root object
+            self.add(kwargs, ignore_private=False)
+            self._folder = folder
+            if self._folder.name() != self._atom.key:
+                raise RootError(f'Folder/Key mismatch. '
+                                f'Input folder: {folder};'
+                                f'Internal key: {self._atom.key}')
+        elif not folder and not kwargs:
+            # Return default object
+            pass
+        else:
+            raise RootError(f'Cannot instantiate Root from kwargs, '
+                            f'use Root(folder)')
+
+    def to_doc(self,
+               ignore_private: bool = True):
+        doc = super().to_doc(ignore_private=ignore_private)
+        if '_atom' not in doc or '_species' not in doc:
+            doc['_atom'] = Atom.to_doc(self._atom)
+            doc['_species'] = str(self._species)
+        if '_folder' in doc:
+            doc.pop('_folder')
+        return doc
 
     def write(self):
         """
@@ -232,16 +313,16 @@ class Root(Doc):
                             f'Should be same as folder name: '
                             f'{self._folder.name()}, '
                             f'but is: {self.key()}')
-        dic = self.to_dict()
-        dic['_root'] = self._root
+        file = self._file
         self._file.write(dic)
 
     def read(self):
         """
         Read all root attributes from file
         """
+        doc = self._file(self._folder).read()
         self._add_dic(self._file.read(), ignore_private=False)
-        self._root = self.RootDic(**self._root)
+        self._root = self.RootDoc(**self._root)
         self.verify()
 
     def verify(self):
@@ -262,7 +343,7 @@ class Root(Doc):
         :return: Root key
         :rtype: Key
         """
-        return self._root.atom.key
+        return self._atom.key
 
     def zulu(self):
         """
@@ -271,7 +352,7 @@ class Root(Doc):
         :return: Root zulu
         :rtype: Zulu
         """
-        return self._root.atom.stub
+        return self._atom.zulu
 
     def identity(self):
         """
@@ -280,7 +361,7 @@ class Root(Doc):
         :return: Root identity
         :rtype: Identity
         """
-        return self._root.atom.identity
+        return self._atom.identity
 
     def species(self):
         """
@@ -289,7 +370,7 @@ class Root(Doc):
         :return: Root species
         :rtype: str
         """
-        return self._root.species
+        return self._species
 
     def folder(self):
         """
