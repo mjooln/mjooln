@@ -143,7 +143,7 @@ def test_prune(error, tmp_folder, several_atom_files):
     # TODO: Add negative levels, and None, and 0 to double check.
     num_files = len(several_atom_files)
     atom = mj.Atom(several_atom_files[0].stub())
-    if not len(atom.key.parts()) > 1:
+    if not len(atom.key.elements()) > 1:
         raise error(f'This test requires minimum two parts in key: {atom.key}')
     assert len(tmp_folder.list()) == num_files
     tree = mj.Tree.plant(tmp_folder, 'my_second_tree')

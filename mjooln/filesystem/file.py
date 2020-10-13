@@ -600,20 +600,20 @@ class File(Path):
         """
         return Folder(os.path.dirname(self))
 
-    def files(self,
-              pattern: str = '*',
-              recursive: bool = False):
-        """
-        Get a list of all files in folder containing the file
-
-        :param pattern: Wildcard or pattern
-        :param recursive: Recursive flag. When True, all subfolders will be
-            searched
-        :return: List of files
-        :rtype: list of File
-        """
-        files = self.folder().files(pattern='*', recursive=False)
-        return [File(x) for x in files]
+    # def files(self,
+    #           pattern: str = '*',
+    #           recursive: bool = False):
+    #     """
+    #     Get a list of all files in folder containing the file
+    #
+    #     :param pattern: Wildcard or pattern
+    #     :param recursive: Recursive flag. When True, all subfolders will be
+    #         searched
+    #     :return: List of files
+    #     :rtype: list of File
+    #     """
+    #     files = self.folder().list(pattern='*', recursive=False)
+    #     return [File(x) for x in files if x.is_file()]
 
     def move(self,
              new_folder: Folder,
@@ -771,7 +771,8 @@ class File(Path):
             raise FileError(f'File is not encrypted: {self}')
 
         logger.debug(f'Decrypt file: {self}')
-        decrypted_file = File(self.replace('.' + self._name.ENCRYPTED_EXTENSION, ''))
+        decrypted_file = File(self.replace('.' +
+                                           self._name.ENCRYPTED_EXTENSION, ''))
         data = self._read(mode='rb')
         decrypted = Crypt.decrypt(data, crypt_key)
         decrypted_file._write(decrypted, mode='wb')
