@@ -1,7 +1,7 @@
 import logging
 
 from mjooln import Dic, Doc, File, Key, FileName, Folder, Atom, FileError, \
-    Element, Path, FileSystem
+    Element, Path, FileSystem, Identity
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +16,7 @@ class NotRootException(RootError):
 
 class ErraticWakeSleep(RootError):
     pass
+
 
 # TODO: Cleanup name Root in exceptions to reflect actual class name
 class Root:
@@ -60,7 +61,6 @@ class Root:
         def __init__(self, **kwargs):
             self.add(kwargs)
 
-
     @classmethod
     def is_root(cls, folder):
         """
@@ -81,6 +81,23 @@ class Root:
     def _append_if_root(cls, roots, folder):
         if cls.is_root(folder):
             roots.append(cls(folder))
+
+    @classmethod
+    def walk_roots(cls, folder):
+        for fo in FileSystem.walk(folder,
+                                  include_folders=True,
+                                  include_files=False):
+            if cls.is_root(fo):
+                yield cls(fo)
+
+    @classmethod
+    def list_roots(cls,
+                   folder: Folder,
+                   pattern: str = '*',
+                   recursive: bool = False):
+        return [cls(x) for x in
+                folder.list(pattern=pattern, recursive=recursive)
+                if x.is_folder() and cls.is_root(x)]
 
     @classmethod
     def find_all(cls, folder):
@@ -151,7 +168,6 @@ class Root:
             'trunk': trunk.to_doc(),
         }
         file.write(doc)
-
 
     @classmethod
     def _get_file(cls,
@@ -367,7 +383,10 @@ class Root:
     #     return self._folder
 
     # TODO: Add choice to remove root, but leave contents?
-    def uproot(self, with_force=False, key=None, identity=None):
+    def uproot(self,
+               with_force: bool = False,
+               key: Key = None,
+               identity: Identity = None):
         """
         Remove root. If root has contents, use ``with_force=True`` and
         ``key=<root key>`` and ``identity=<root identity>`` to force this
@@ -378,21 +397,22 @@ class Root:
             and folders recursively
         :param key: Add key to verify forced uproot
         """
-        self.sleep()
         if len(self._folder.list()) > 1:
             if with_force:
-                if identity == self.atom.identity:
+                if key == self.atom.key and identity == self.atom.identity:
+                    self.sleep()
                     self._folder.empty(name=key)
                 else:
                     raise RootError(f'Root folder ({self}) is not empty. '
-                                    f'Enter root key as input to '
-                                    f'uproot with force: '
-                                    f'key={self.key()}')
+                                    f'Enter root key and identity with '
+                                    f'uproot_with_force=True: '
+                                    f'key={self.atom.key}, '
+                                    f'identity={self.atom.identity}')
             else:
                 raise RootError(f'Root folder ({self}) is not empty. '
                                 f'Uproot with force to empty it: '
                                 f'with_force=True')
         if self._file.exists():
+            self.sleep()
             self._file.delete()
         self._folder.remove()
-

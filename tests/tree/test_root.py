@@ -152,6 +152,7 @@ def test_list(tmp_folder, tmp_files):
     rfiles = root.list()
     assert len(rfiles) == num_files
 
+
 def test_walk(tmp_folder, tmp_files):
     num_files = len(tmp_files)
     root = Root.plant(tmp_folder, Key('my_root'))
@@ -181,42 +182,72 @@ def test_walk(tmp_folder, tmp_files):
     #     Root.elf(folder)
 
 
-def test_uproot(tmp_folder):
-    root = Root.plant(tmp_folder, 'my_root')
+def test_uproot(tmp_folder, tmp_files):
+    root = Root.plant(tmp_folder, Key('my_root'))
     root.uproot()
-    root = Root.plant(tmp_folder, 'my_root')
-    f = root.folder()
-    file = File.join(f, 'one_file.txt')
-    file.write('Some contents')
-    ff = f.append('one_folder')
-    file2 = File.join(ff, 'two_file.txt')
-    file2.write('Some other contents')
+    root = Root.plant(tmp_folder, Key('my_root'))
+    for file in tmp_files:
+        file.move(root._folder)
     with pytest.raises(RootError):
         root.uproot()
     with pytest.raises(RootError):
         root.uproot(with_force=True)
-    root.uproot(with_force=True, key=root.key())
-    Root.plant(tmp_folder, 'my_root')
+    with pytest.raises(RootError):
+        root.uproot(with_force=True, key=root.atom.key)
+    root.uproot(with_force=True,
+                key=root.atom.key,
+                identity=root.atom.identity)
+    root = Root.plant(tmp_folder, Key('my_root'))
+    assert root.atom.key == 'my_root'
     root = Root(tmp_folder.append('my_root'))
-    assert root.key() == 'my_root'
+    assert root.atom.key == 'my_root'
 
 
-def test_find_all(tmp_folder):
-    root_names = [f'root_{x}' for x in range(10)]
+def test_list_roots(tmp_folder):
+    root_key = [Key(f'root_{x}') for x in range(10)]
     subfolder1 = tmp_folder.append('sub1')
+    subfolder1.touch()
     subfolder2 = subfolder1.append('sub2')
+    subfolder2.touch()
 
-    for root_name in root_names:
+    for root_name in root_key:
         Root.plant(tmp_folder, root_name)
         Root.plant(subfolder1, root_name)
         Root.plant(subfolder2, root_name)
 
-    roots = Root.find_all(tmp_folder)
-    assert  3 * len(root_names) == len(roots)
-    roots = Root.find_all((subfolder1))
-    assert 2 * len(root_names) == len(roots)
-    roots = Root.find_all((subfolder2))
-    assert len(root_names) == len(roots)
+    roots = Root.list_roots(tmp_folder, recursive=False)
+    assert len(root_key) == len(roots)
+    roots = Root.list_roots(tmp_folder, recursive=True)
+    assert 3 * len(root_key) == len(roots)
+
+    roots = Root.list_roots(subfolder1, recursive=False)
+    assert len(root_key) == len(roots)
+    roots = Root.list_roots(subfolder1, recursive=True)
+    assert 2 * len(root_key) == len(roots)
+
+    roots = Root.list_roots(subfolder2, recursive=False)
+    assert len(root_key) == len(roots)
+    roots = Root.list_roots(subfolder2, recursive=True)
+    assert len(root_key) == len(roots)
 
 
+def test_walk_roots(tmp_folder):
+    root_key = [Key(f'root_{x}') for x in range(10)]
+    subfolder1 = tmp_folder.append('sub1')
+    subfolder1.touch()
+    subfolder2 = subfolder1.append('sub2')
+    subfolder2.touch()
 
+    for root_name in root_key:
+        Root.plant(tmp_folder, root_name)
+        Root.plant(subfolder1, root_name)
+        Root.plant(subfolder2, root_name)
+
+    roots = list(Root.walk_roots(tmp_folder))
+    assert 3 * len(root_key) == len(roots)
+
+    roots = list(Root.walk_roots(subfolder1))
+    assert 2 * len(root_key) == len(roots)
+
+    roots = list(Root.walk_roots(subfolder2))
+    assert len(root_key) == len(roots)
