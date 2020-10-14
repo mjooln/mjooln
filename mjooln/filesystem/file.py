@@ -536,7 +536,7 @@ class File(Path):
         elif self.is_yaml():
             if num_lines is not None:
                 raise FileError(f'Cannot read lines from a yaml file: {self}')
-            data = YAML.load(data)
+            data = YAML.safe_load(data)
 
         return data
 

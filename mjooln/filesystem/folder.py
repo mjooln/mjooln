@@ -140,6 +140,7 @@ class Folder(Path):
             raise FolderError(f'Cannot check if non existent folder '
                               f'is empty: {self}')
 
+    # TODO: Add test for empty, with missing name
     def empty(self, name: str):
         """  Recursively deletes all files and subfolders
 
