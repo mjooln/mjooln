@@ -1,4 +1,5 @@
-from mjooln import Name, Path, Folder, Key
+from mjooln import Name, Path, Folder, Key, Element, Atom, FileName, File, \
+    FileSystem
 from mjooln.tree.root import Root
 
 
@@ -11,8 +12,6 @@ class NoGround(Exception):
 
 
 class Ground(Folder):
-    # TODO: Revise after ground can be used to tag drives
-    # TODO: Revise to remove Folder inheritance. Or make sure cannot be misused
     """
     Custom hidden folder marking a specific folder as ``Ground``.
 
@@ -23,28 +22,44 @@ class Ground(Folder):
     under ``ground``.
     """
 
-    _CAVE = 'cave'
-    _GROUND_KEY = 'ground_key'
-    STARTSWITH = f'.ground{Name.CLASS_SEPARATOR}'
+    CAVE = Element('cave')
+    GROUND_PREFIX = f'.ground{Name.CLASS_SEPARATOR}'
+    CAVE_FOLDER_NAME = CAVE
+    CAVE_FILE_NAME = FileName.make(CAVE,
+                                   is_hidden=True,
+                                   extension=FileName.YAML)
+
+    # @classmethod
+    # def _ground_folder(cls, path, key):
+    #     name = ''.join([cls.GROUND_PREFIX, key])
+    #     return Folder.join(path, name)
 
     @classmethod
-    def _ground_folder(cls, path, key):
-        name = ''.join([cls.STARTSWITH, key])
-        return Folder.join(path, name)
+    def _key_from_folder(cls, folder):
+        return Key(folder.name().replace(cls.GROUND_PREFIX, ''))
 
     @classmethod
-    def _key_from_ground_folder(cls, folder):
-        return folder.name().replace(cls.STARTSWITH, '')
+    def _ground_folder(cls, folder, key):
+        return folder.append(cls.GROUND_PREFIX + key)
 
     @classmethod
-    def _find_ground(cls, folder):
-        paths = folder.list(cls.STARTSWITH + '*')
-        if len(paths) > 1:
-            raise GroundProblem(f'Found multiple grounds: {paths}')
-        elif len(paths) == 0:
+    def _cave_and_file(cls, ground_folder, key):
+        cave = Folder.join(ground_folder, cls.CAVE_FOLDER_NAME)
+        cave_file = File.join(ground_folder, cls.CAVE_FILE_NAME)
+        return cave, cave_file
+
+    @classmethod
+    def _get_key(cls, folder):
+        ground_folders = FileSystem.list_folders(folder,
+                                                 pattern=cls.GROUND_PREFIX +
+                                                         '*')
+        keys = [cls._key_from_folder(x) for x in ground_folders]
+        if len(keys) > 1:
+            raise GroundProblem(f'Found multiple grounds in folder: {folder}; '
+                                f'Keys: {keys}')
+        elif len(keys) == 0:
             raise NoGround(f'No ground found in folder: {folder}')
-        ground_folder = Folder.elf(paths[0])
-        return cls._key_from_ground_folder(ground_folder)
+        return keys[0]
 
     @classmethod
     def is_in(cls,
@@ -59,7 +74,7 @@ class Ground(Folder):
         :return: True if folder contains ground, False if not
         :rtype: bool
         """
-        num_paths = len(folder.list(cls.STARTSWITH + '*'))
+        num_paths = len(folder.list(cls.GROUND_PREFIX + '*'))
         if num_paths == 0:
             return False
         elif num_paths == 1:
@@ -68,7 +83,9 @@ class Ground(Folder):
             raise GroundProblem(f'Folder has multiple grounds: {folder}')
 
     @classmethod
-    def settle(cls, folder, key):
+    def settle(cls,
+               folder: Folder,
+               key: Key):
         """
         Create new ground in the specified folder path, with the given key.
 
@@ -79,59 +96,78 @@ class Ground(Folder):
         :return: Settled ground
         :rtype: Ground
         """
-        folder = Folder.elf(folder)
         if not folder.exists():
             raise GroundProblem(f'Cannot settle ground in non existent '
                                 f'path: {folder}')
+
         if cls.is_in(folder):
             raise GroundProblem(f'This folder has already been '
                                 f'settled: {folder}; '
-                                f'Key: {cls(folder).key}')
+                                f'Key: {cls(folder).atom.key}; '
+                                f'Use Ground(folder), not settle()')
 
-        key = Key.elf(key)
         ground_folder = cls._ground_folder(folder, key)
         ground_folder.create()
-        Root.plant(ground_folder, 'cave', ground_key=key)
+        atom = Atom(key)
+        cave, cave_file = cls._cave_and_file(ground_folder, key)
+        cave.create()
+        cave_file.write(atom)
         return cls(folder)
 
     def __init__(self, folder):
         super(Ground, self).__init__()
-        key = self._find_ground(folder)
-        ground_folder = self._ground_folder(self, key)
-        cave_folder = Folder.join(ground_folder, self._CAVE)
-        cave = Root(cave_folder)
-        if not cave.key() == self._CAVE:
-            raise NoGround(f'Invalid key in cave: {cave.key()}')
-        try:
-            ground_key = cave.to_dict()[self._GROUND_KEY]
-            if not ground_key == key:
-                raise NoGround(f'Ground key mismatch. '
-                               f'Expected from folder name: {key}. '
-                               f'Found in cave: {ground_key}')
-            self.key = Key.elf(ground_key)
-        except KeyError:
-            raise NoGround(f'Ground key not found in cave')
-        self.zulu = cave.zulu()
-        self.identity = cave.identity()
-        self.cave = cave.folder()
+        self.atom = None
+        self.cave = None
+        key = self._get_key(folder)
+        ground_folder = self._ground_folder(folder, key)
+        self.cave, cave_file = self._cave_and_file(ground_folder, key)
+        if not self.cave.exists():
+            raise GroundProblem(f'Missing cave folder: {self.cave}')
+        if not cave_file.exists():
+            raise GroundProblem(f'Missing cave file: {cave_file}')
+        self.atom = Atom.from_doc(cave_file.read())
+        if self.atom.key != key:
+            raise GroundProblem(f'Ground key mismatch. '
+                                f'Key in ground folder: {key}; '
+                                f'Key in cave file: {self.atom.key};'
+                                f'Cave file: {cave_file}')
 
-    def glob(self, pattern='*', recursive=False):
-        ground_folder = self._ground_folder(self, self.key)
-        return (x for x in super().glob(pattern=pattern, recursive=recursive)
-                if not x.startswith(ground_folder))
+    def __repr__(self):
+        return f'Ground(\'{self}\')'
+
+    def list(self, pattern='*', recursive=False):
+        ground_folder = self._ground_folder(self, self.atom.key)
+        return [x for x in super().list(pattern=pattern, recursive=recursive)
+                if not x.startswith(ground_folder)]
+
+    def walk(self,
+             include_folders: bool = True,
+             include_files: bool = True):
+        ground_folder = self._ground_folder(self, self.atom.key)
+        for x in FileSystem.walk(self,
+                                 include_folders=include_folders,
+                                 include_files=include_files):
+            if not x.startswith(ground_folder):
+                yield x
 
     @classmethod
-    def join(cls, *args):
-        return Folder.join(*args)
+    def _roots(cls, folder, depth=0, max_depth=1):
+        for fo in FileSystem.list_folders(folder):
+            if Root.is_root(fo):
+                yield Root(fo)
+            elif depth < max_depth:
+                for root in \
+                        cls._roots(fo, depth=depth + 1, max_depth=max_depth):
+                    yield root
 
-    def roots(self):
-        # TODO: Add max depth of search
-        # TODO: Add specific folders option (if implemented)
+    def roots(self, max_depth=1):
         """
         Find all roots recursively from ground folder
 
         :return: List of all roots
         :rtype: [Root]
         """
-        roots = Root.find_all(Folder(str(self)))
-        return [x for x in roots if x.key != self._CAVE]
+        roots = []
+        for r in self._roots(self, depth=1, max_depth=max_depth):
+            roots.append(r)
+        return roots

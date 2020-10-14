@@ -110,7 +110,7 @@ class Root:
         :rtype: [Root]
         """
         path = Path.elf(folder)
-        paths = path.glob(cls._FILE_WILDCARD, recursive=True)
+        paths = path.list(cls._FILE_WILDCARD, recursive=True)
         roots = []
         for path in paths:
             if path.is_file():
@@ -284,6 +284,12 @@ class Root:
                                    f'This is not a valid {self._name()}')
         self.wake()
         self.validate()
+
+    def __str__(self):
+        return self._folder.__str__()
+
+    def __repr__(self):
+        return f'Root(\'{self}\')'
 
     def validate(self):
         """

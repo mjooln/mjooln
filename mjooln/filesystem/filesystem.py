@@ -61,8 +61,11 @@ class FileSystem:
 
     @classmethod
     def list_files(cls,
-                   folder: Folder):
-        return list(cls.files(folder=folder))
+                   folder: Folder,
+                   pattern='*',
+                   recursive=False):
+        paths = folder.list(pattern=pattern, recursive=recursive)
+        return [File(x) for x in paths if x.is_file()]
 
     @classmethod
     def folders(cls,
@@ -73,8 +76,11 @@ class FileSystem:
 
     @classmethod
     def list_folders(cls,
-                     folder: Folder):
-        return list(cls.folders(folder=folder))
+                     folder: Folder,
+                     pattern='*',
+                     recursive=False):
+        paths = folder.list(pattern=pattern, recursive=recursive)
+        return [Folder(x) for x in paths if x.is_folder()]
 
     @classmethod
     def home(cls):
