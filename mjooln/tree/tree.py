@@ -1,6 +1,7 @@
 import logging
 
-from mjooln import CryptError, Folder, File, Atom, AtomError
+from mjooln import CryptError, Folder, File, Doc, Atom, AtomError, Element, \
+    FileSystem, Zulu, FileName
 from mjooln.tree.root import Root, NotRootException
 from mjooln.tree.leaf import Leaf, LeafError
 
@@ -44,10 +45,28 @@ class Tree(Root):
     """
 
     #: Tree class identifier
-    TREE = 'tree'
+    TREE = Element('tree')
 
     #: Current class identifier (this is a Tree)
     SPECIES = TREE
+
+    class Trunk(Doc):
+
+        def __init__(self,
+                     extension='csv',
+                     compress_all=False,
+                     encrypt_all=False,
+                     key_level=None,
+                     date_level=0,
+                     time_level=0):
+            self.extension = extension
+            self.compress_all = compress_all
+            self.encrypt_all = encrypt_all
+            self.key_level = key_level
+            self.date_level = date_level
+            self.time_level = time_level
+
+    TRUNK = Trunk
 
     @classmethod
     def is_tree(cls, folder):
@@ -65,72 +84,59 @@ class Tree(Root):
         except NotRootException:
             return False
 
-    @classmethod
-    def plant(cls, folder, key,
-              extension='csv',
-              compress_all=False,
-              encrypt_all=False,
-              key_level=None,
-              date_level=0,
-              time_level=0,
-              encryption_key=None,
-              **kwargs):
-        # TODO: Add warning for long keys that may result in long path names
-        # zulu: 23, id: 36, seps: 2 x 3, max_path:??
-        """
-        Creates a new tree
+    #
+    # @classmethod
+    # def plant(cls,
+    #           folder: Folder,
+    #           key: Key,
+    #           trunk: Trunk = Trunk()):
+    #     return super(Tree, cls).plant(folder=folder,
+    #                                   key=key,
+    #                                   trunk=trunk)
 
-        Folder specifies where the tree should be planted, while key will
-        be the name of the tree folder
-
-        :param folder: Folder to plant the tree in
-        :type folder: Folder
-        :param key: Tree name or key
-        :type key: Key
-        :param extension: File extension for all files/leaves in tree
-        :type extension: str
-        :param compress_all: Flags compression of all files/leaves in tree
-        :type compress_all: bool
-        :param encrypt_all: Flags encryption of all files/leaves in tree
-        :type encrypt_all: bool
-        :param key_level: Key levels for folder structure
-        :type key_level: int/None
-        :param date_level: Date levels for folder structure
-        :type date_level: int/None
-        :param time_level: Time levels for folder structure
-        :type time_level: int/None
-        :param encryption_key: (*optional*) Encryption key used for
-            encryption/decription of files/leaves in tree
-        :type encryption_key: bytes
-        :param kwargs: Additional attributes of tree
-        :return: New tree
-        :rtype: Tree
-        """
-        tree = super(Tree, cls).plant(folder, key,
-                                      extension=extension,
-                                      compress_all=compress_all,
-                                      encrypt_all=encrypt_all,
-                                      key_level=key_level,
-                                      date_level=date_level,
-                                      time_level=time_level,
-                                      **kwargs)
-        if encryption_key:
-            tree.add_encryption_key(encryption_key)
-        return tree
+    #     # TODO: Add warning for long keys that may result in long path names
+    #     # zulu: 23, id: 36, seps: 2 x 3, max_path:??
+    #     """
+    #     Creates a new tree
+    #
+    #     Folder specifies where the tree should be planted, while key will
+    #     be the name of the tree folder
+    #
+    #     :param folder: Folder to plant the tree in
+    #     :type folder: Folder
+    #     :param key: Tree name or key
+    #     :type key: Key
+    #     :param extension: File extension for all files/leaves in tree
+    #     :type extension: str
+    #     :param compress_all: Flags compression of all files/leaves in tree
+    #     :type compress_all: bool
+    #     :param encrypt_all: Flags encryption of all files/leaves in tree
+    #     :type encrypt_all: bool
+    #     :param key_level: Key levels for folder structure
+    #     :type key_level: int/None
+    #     :param date_level: Date levels for folder structure
+    #     :type date_level: int/None
+    #     :param time_level: Time levels for folder structure
+    #     :type time_level: int/None
+    #     :param encryption_key: (*optional*) Encryption key used for
+    #         encryption/decription of files/leaves in tree
+    #     :type encryption_key: bytes
+    #     :param kwargs: Additional attributes of tree
+    #     :return: New tree
+    #     :rtype: Tree
+    #     """
+    #     return = super(Tree, cls).plant(folder, key, trunk)
+    #     if trunk._encryption_key:
+    #         tree.add_encryption_key(encryption_key)
+    #     return tree
 
     def __init__(self, folder, encryption_key=None):
-        self.extension = 'csv'
-        self.compress_all = False
-        self.encrypt_all = False
-        self.key_level = None
-        self.date_level = 0
-        self.time_level = 0
-        self._encryption_key = None
         super(Tree, self).__init__(folder)
-        if self.species() != self.SPECIES:
+        self._encryption_key = None
+        if self.species != self.SPECIES:
             raise NotTreeException(f'Species mismatch. '
                                    f'Expected: {self.SPECIES}, '
-                                   f'Found: {self.species()}')
+                                   f'Found: {self.species}')
         if encryption_key:
             self.add_encryption_key(encryption_key)
 
@@ -145,7 +151,7 @@ class Tree(Root):
         :param encryption_key: Encryption key as defined by :class:`.Crypt`
         :type encryption_key: bytes
         """
-        if self.encrypt_all and encryption_key is None:
+        if self.trunk.encrypt_all and encryption_key is None:
             raise TreeError(f'Tree is encrypt_all, but no encryption_key '
                             f'supplied in constructor. Check Crypt class on '
                             f'how to make one, or disable encryption')
@@ -160,9 +166,9 @@ class Tree(Root):
         :return: Folder where a leaf with the input atom would be
         :rtype: Folder
         """
-        levels = atom.levels(key_level=self.key_level,
-                             date_level=self.date_level,
-                             time_level=self.time_level)
+        levels = atom.levels(key_level=self.trunk.key_level,
+                             date_level=self.trunk.date_level,
+                             time_level=self.trunk.time_level)
         return self._folder.append(levels)
 
     def grow(self,
@@ -198,11 +204,11 @@ class Tree(Root):
             raise TreeError(f'Leaves must have one extension, this native '
                             f'has none or multiple: {native.extensions()}. '
                             f'Use force_extension to set it to '
-                            f'tree inherent: \'{self.extension}\'')
+                            f'tree inherent: \'{self.trunk.extension}\'')
 
         if not atom:
             try:
-                atom = Atom(native.stub())
+                atom = Atom.from_stub(native.stub())
             except AtomError as se:
                 raise TreeError(f'File name is not a valid '
                                 f'atom: {native.name()}. '
@@ -210,14 +216,14 @@ class Tree(Root):
                                 f'file name.') from se
 
         if force_extension:
-            extension = self.extension
+            extension = self.trunk.extension
         else:
             extension = native.extension()
 
-        new_name = File.make_file_name(str(atom),
-                                       extension,
-                                       is_compressed=native.is_compressed(),
-                                       is_encrypted=native.is_encrypted())
+        new_name = FileName.make(str(atom),
+                                 extension,
+                                 is_compressed=native.is_compressed(),
+                                 is_encrypted=native.is_encrypted())
 
         if native.name() == new_name:
             new_name = None
@@ -243,29 +249,30 @@ class Tree(Root):
         """
         atom = Atom.elf(atom)
         folder = self._branch(atom)
-        file_name = File.make_file_name(str(atom),
-                                        self.extension,
-                                        is_compressed=self.compress_all,
-                                        is_encrypted=self.encrypt_all)
+        file_name = FileName.make(str(atom),
+                                  self.trunk.extension,
+                                  is_compressed=self.trunk.compress_all,
+                                  is_encrypted=self.trunk.encrypt_all)
         file = File.join(folder, file_name)
         return Leaf(file)
 
-    def leaves(self):
+    def leaves(self, ignore_weeds: bool = False):
+        # TODO: Rewrite to use FileSystem.walk()
         """
-        Get a list of all leaves in tree
+        Walk through all leaves in tree
 
-        :return: List of leaves in tree
-        :rtype: [Leaf]
+        :return: Generator of leaves in tree
+        :rtype: (Leaf)
         """
-        files = self._folder.files(recursive=True)
-        leaves = []
-        for file in files:
+
+        for file in self.files():
             try:
-                leaves.append(Leaf(file))
+                yield Leaf(file)
             except (LeafError, AtomError, ValueError) as e:
-                logger.warning(f'File is not leaf: {e}. '
-                               f'Pruning is recommended')
-        return leaves
+                if not ignore_weeds:
+                    raise TreeError(f'File is not leaf: {e}; '
+                                    f'Use prune() to remove weeds (not leaf), '
+                                    f'or set ignore_weeds=True')
 
     def _shape(self, leaf):
         """
@@ -278,17 +285,17 @@ class Tree(Root):
         :rtype: Leaf
         """
         try:
-            if not leaf.is_compressed() and self.compress_all:
+            if not leaf.is_compressed() and self.trunk.compress_all:
                 if leaf.is_encrypted():
                     leaf = leaf.decrypt(self._encryption_key)
                 leaf = leaf.compress()
-            elif leaf.is_compressed() and not self.compress_all:
+            elif leaf.is_compressed() and not self.trunk.compress_all:
                 if leaf.is_encrypted():
                     leaf = leaf.decrypt(self._encryption_key)
                 leaf = leaf.decompress()
-            if not leaf.is_encrypted() and self.encrypt_all:
+            if not leaf.is_encrypted() and self.trunk.encrypt_all:
                 leaf = leaf.encrypt(self._encryption_key)
-            elif leaf.is_encrypted() and not self.encrypt_all:
+            elif leaf.is_encrypted() and not self.trunk.encrypt_all:
                 leaf = leaf.decrypt(self._encryption_key)
         except CryptError as ce:
             raise TreeError(f'Invalid or missing encryption key while '
@@ -323,8 +330,8 @@ class Tree(Root):
             if 'key' in kwargs:
                 raise TreeError('Cannot change the key of a tree with '
                                 'reshape')
-            self.add(kwargs)
-            self.write()
+            self.trunk.add(kwargs)
+            self.touch()
             self.prune()
 
     def _prune_leaf(self, leaf):
@@ -341,8 +348,7 @@ class Tree(Root):
         :param delete_not_leaf: Whether to delete files that are not leaf
         :type delete_not_leaf: bool
         """
-        files = self._files()
-        for file in files:
+        for file in self.files():
             try:
                 leaf = Leaf(file)
                 tmp = self._prune_leaf(leaf)
@@ -352,20 +358,11 @@ class Tree(Root):
                     logger.warning(f'Delete file that is not leaf: {file}')
                     file.delete()
 
-        folders = self._folders()
-        levels_and_folders = [(len(x.parts()), x) for x in folders]
+        levels_and_folders = [(len(x.parts()), x) for x in self.folders()]
         levels_and_folders.sort(reverse=True)
         for _, folder in levels_and_folders:
             if folder.is_empty():
                 folder.remove()
-
-    def _folders(self, pattern='*', recursive=True):
-        paths = self._folder.folders(pattern=pattern, recursive=recursive)
-        return [Folder(x) for x in paths]
-
-    def _files(self, pattern='*', recursive=True):
-        paths = self._folder.files(pattern=pattern, recursive=recursive)
-        return [File(x) for x in paths]
 
     def weeds(self):
         """
@@ -375,18 +372,19 @@ class Tree(Root):
         :rtype: dict
         """
         # TODO: Move weeds output to a custom class
-        leaves = self.leaves()
-        files = self._files()
+        # TODO: Refactor to use walk, so that it can handle large trees, and
+        # TODO: can be restarted
+        leaves = list(self.leaves(ignore_weeds=True))
+        files = list(self.files())
         not_leaves = len(files) - len(leaves)
         compression_mismatch = 0
         encryption_mismatch = 0
         for leaf in leaves:
-            if leaf.is_compressed() != self.compress_all:
+            if leaf.is_compressed() != self.trunk.compress_all:
                 compression_mismatch += 1
-            if leaf.is_encrypted() != self.encrypt_all:
+            if leaf.is_encrypted() != self.trunk.encrypt_all:
                 encryption_mismatch += 1
-        folders = self._folders()
-        empty_folders = sum([x.is_empty() for x in folders])
+        empty_folders = sum([x.is_empty() for x in self.folders()])
         return {
             'not_leaves': not_leaves,
             'compression_mismatch': compression_mismatch,

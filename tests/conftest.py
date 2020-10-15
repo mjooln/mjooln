@@ -38,11 +38,11 @@ def dev_create_test_files(files, num_chars=1000):
 
 @pytest.fixture()
 def tmp_folder():
-    folder = mj.Folder.home().append('.mjooln_tmp_test_2SgTkk')
+    folder = mj.FileSystem.home().append('.mjooln_tmp_test_2SgTkk')
     folder.touch()
-    folder.empty()
+    folder.empty(name=folder.name())
     yield folder
-    folder.empty()
+    folder.empty(name=folder.name())
     folder.remove()
 
 

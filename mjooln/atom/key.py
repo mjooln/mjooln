@@ -2,11 +2,15 @@ import logging
 import string
 import re
 
+from mjooln.core.name import Name
+from mjooln.atom.element import Element, ElementError
+
 logger = logging.getLogger(__name__)
 
 
 class Key(str):
-    """ Defines key string with limitations
+    """
+    Defines key string with limitations
 
     - Minimum length is 3
     - Allowed characters are
@@ -40,70 +44,66 @@ class Key(str):
     REGEX_STRING = r'[a-z][a-z_]*[a-z]'
     RE = re.compile(REGEX_STRING)
 
-    #: Separates key from other keys or elements, such as identity and zulu
-    #: in Atom
-    OUTER_SEPARATOR = '___'
-
-    #: Separates groups in key
-    SEPARATOR = '__'
+    # #: Separates key from other keys or elements, such as identity and zulu
+    # #: in Atom
+    # OUTER_SEPARATOR = '___'
+    #
+    # #: Separates groups in key
+    # SEPARATOR = '__'
 
     def __new__(cls,
                 key: str):
         # TODO: Add list as input, creating key with separator
-        cls._verify_key(key)
+        cls.verify_key(key)
         instance = super(Key, cls).__new__(cls, key)
         return instance
 
-    @classmethod
-    def _verify_key(cls, key: str):
-        if not len(key) >= cls.MINIMUM_ALLOWED_LENGTH:
-            raise InvalidKey(f'Key too short. Key \'{key}\' has length '
-                                 f'{len(key)}, while minimum length is '
-                                 f'{cls.MINIMUM_ALLOWED_LENGTH}')
-        if not key[0] in cls.ALLOWED_STARTSWITH:
-            raise InvalidKey(f'Invalid startswith. Key \'{key}\' cannot '
-                                 f'start with \'{key[0]}\'. Allowed startswith '
-                                 f'characters are: '
-                                 f'{cls.ALLOWED_STARTSWITH}')
-        if not key[-1] in cls.ALLOWED_ENDSWITH:
-            raise InvalidKey(f'Invalid endswith. Key \'{key}\' cannot '
-                                 f'end with \'{key[-1]}\'. Allowed endswith '
-                                 f'characters are: '
-                                 f'{cls.ALLOWED_ENDSWITH}')
-        invalid_characters = [x for x in key if x not in
-                              cls.ALLOWED_CHARACTERS]
-        if len(invalid_characters) > 0:
-            raise InvalidKey(f'Invalid character(s). Key \'{key}\' cannot '
-                                 f'contain any of {invalid_characters}. '
-                                 f'Allowed characters are: '
-                                 f'{cls.ALLOWED_CHARACTERS}')
-        if cls.OUTER_SEPARATOR in key:
-            raise InvalidKey(f'Key contains element reserved as outer '
-                                 f'separator. '
-                                 f'Key \'{key}\' cannot contain '
-                                 f'\'{cls.OUTER_SEPARATOR}\'')
+    def __repr__(self):
+        return f'Key(\'{self}\')'
+
+    def stub(self):
+        return self.__str__()
 
     @classmethod
-    def is_key(cls,
-               key: str):
+    def verify_key(cls, key: str):
+        if not len(key) >= cls.MINIMUM_ALLOWED_LENGTH:
+            raise InvalidKey(f'Key too short. Key \'{key}\' has length '
+                             f'{len(key)}, while minimum length is '
+                             f'{cls.MINIMUM_ALLOWED_LENGTH}')
+        if Name.CLASS_SEPARATOR in key:
+            raise InvalidKey(f'Key contains element reserved as class '
+                             f'separator. '
+                             f'Key \'{key}\' cannot contain '
+                             f'\'{Name.CLASS_SEPARATOR}\'')
+        elements = key.split(Name.ELEMENT_SEPARATOR)
+        for element in elements:
+            try:
+                Element.verify_element(element)
+            except ElementError as ee:
+                raise InvalidKey(f'Error with element \'{element}\': {ee}') \
+                    from ee
+
+    @classmethod
+    def is_stub(cls,
+                key: str):
         try:
-            cls._verify_key(key)
+            cls.verify_key(key)
             return True
         except InvalidKey:
             return False
 
-    def parts(self):
+    def elements(self):
         """ Returns key parts as defined by separator (double underscore)
 
         Example::
 
-            key = Key('some_key__with_two__no_three_parts')
-            key.parts()
-                ['some_key', 'with_two', 'three_parts']
+            key = Key('some_key__with_two__no_three_elements')
+            key.elements()
+                ['some_key', 'with_two', 'three_elements']
 
         :returns: [str]
         """
-        return self.split(self.SEPARATOR)
+        return [Element(x) for x in self.split(Name.ELEMENT_SEPARATOR)]
 
     def with_separator(self,
                        separator: str):
@@ -119,7 +119,7 @@ class Key(str):
         :type separator: str
         :return: str
         """
-        return separator.join(self.parts())
+        return separator.join(self.elements())
 
     @classmethod
     def elf(cls, key):

@@ -47,7 +47,7 @@ def paths(tmp_folder):
 def test_slashes():
     assert mj.Path('/') == '/'
     assert mj.Path('\\') == '/'
-    if mj.Path.platform() == mj.Path._WINDOWS:
+    if mj.Path.platform() == mj.Path.WINDOWS:
         assert mj.Path('C:\\dev\\dummy') == 'C:/dev/dummy'
         assert mj.Path('C:/dev\\dummy') == 'C:/dev/dummy'
     else:
@@ -56,7 +56,7 @@ def test_slashes():
 
 
 def test_drives():
-    if mj.Path.platform() == mj.Path._WINDOWS:
+    if mj.Path.platform() == mj.Path.WINDOWS:
         assert mj.Path('C:/dev/dummy').mountpoint() == 'C:'
     else:
         with pytest.raises(mj.PathError):
@@ -66,17 +66,28 @@ def test_drives():
     # assert mj.Path('dev/dummy').drive() == ''
 
 
+def test_name():
+    assert mj.Path('this/is/a/path.txt').name() == 'path.txt'
+    assert mj.Path('another/path/here').name() == 'here'
+
+
 def test_parts():
-    if mj.Path.platform() == mj.Path._WINDOWS:
+    if mj.Path.platform() == mj.Path.WINDOWS:
         assert mj.Path('C:/dev/dummy').parts() == ['C:', 'dev', 'dummy']
     assert mj.Path('/how/to/do/this').parts() == ['how', 'to', 'do', 'this']
     assert mj.Path('/and\\odd/slashes').parts() == ['and', 'odd', 'slashes']
 
 
 # def test_ending():
-#     assert mj.Path('def.txt').endings() == ['txt']
-#     assert mj.Path('/help/me/something.txt.gz').endings() == ['txt', 'gz']
-
+#     assert mj.Path('def.txt').extensions() == ['txt']
+#     assert mj.Path('/help/me/something.txt.gz').extensions() == ['txt', 'gz']
+#     with pytest.raises(mj.PathError):
+#         mj.Path('file_with_odd_extensions.csv.odd.gz').extension()
+#
+#     assert mj.Path('csvfile.csv').extension() == 'csv'
+#     assert mj.Path('csvfile.csv.gz').extension() == 'csv'
+#     assert mj.Path('csvfile.csv.aes').extension() == 'csv'
+#     assert mj.Path('csvfile.csv.gz.aes').extension() == 'csv'
 
 # def test_clean(mj.Paths):
 #     assert len(glob.glob(os.mj.Path.join(cfg.TESTDIR, '*'))) > 0
@@ -142,31 +153,15 @@ def test_exists_and_is_type(paths):
         assert p.is_folder()
 
 
-def test_list(tmp_folder, paths):
-    path_list = []
-    for key in paths:
-        path_list += paths[key]
-
-    check_paths = [mj.Path(x) for x in path_list]
-    check_paths = [str(x) for x in check_paths if x.exists()]
-    list_paths = mj.Path(tmp_folder).list('*', recursive=True)
-    assert set(list_paths) == set(check_paths)
-
-    check_paths = [mj.Path(x) for x in path_list if x.endswith('.txt')]
-    check_paths = [str(x) for x in check_paths if x.exists()]
-    list_paths = mj.Path(tmp_folder).list('*.txt', recursive=True)
-    assert set(list_paths) == set(check_paths)
-
-    path_list = paths['files'] + paths['folders']
-    check_paths = [mj.Path(x) for x in path_list]
-    check_paths = [str(x) for x in check_paths if x.exists()]
-    list_paths = mj.Path(tmp_folder).list('*')
-    assert set(check_paths) == set(list_paths)
-
-    check_paths = [x for x in check_paths if x.endswith('.txt')]
-    list_paths = mj.Path(tmp_folder).list('*.txt')
-    assert set(check_paths) == set(list_paths)
-
+def test_created_and_modified(paths):
+    for f in paths['files'] + paths['folders']:
+        c = f.created()
+        m = f.modified()
+        n = mj.Zulu.now()
+        assert n > c
+        assert n-c < mj.Zulu.delta(seconds=5)
+        assert n > m
+        assert n-m < mj.Zulu.delta(seconds=5)
 
 
 
