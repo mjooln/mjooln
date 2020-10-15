@@ -4,11 +4,14 @@ from mjooln.tree.ground import GroundProblem, Ground, NoGround
 from mjooln.tree.root import Root
 from mjooln.filesystem.folder import Folder
 
+# TODO: Add tests for list/walk files and folders. With some files and folders
+
 
 def test_settle(tmp_folder):
     ground = Ground.settle(tmp_folder, Key('test_ground'))
     assert ground.atom.key == 'test_ground'
     assert ground.list() == []
+    assert len(list(ground.walk())) == 0
     assert len(ground.cave.list()) == 0
     ground = Ground(tmp_folder)
     assert ground.atom.key == 'test_ground'
@@ -55,7 +58,6 @@ def test_cave(tmp_folder, tmp_files):
     assert len(ground.cave.list()) == len(tmp_files)
 
 
-# TODO: Finish
 def test_roots(tmp_folder, tmp_files):
     ground = Ground.settle(tmp_folder, Key('test_ground'))
     r1 = Root.plant(ground, Key('root_1'))

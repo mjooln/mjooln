@@ -53,13 +53,12 @@ class Root:
     #: Current class species (this is Root)
     SPECIES = ROOT
 
-    # TODO: Fix hack
-    _FILE_WILDCARD = '.*.json'
+    # # TODO: Fix hack
+    # _FILE_WILDCARD = '.*.json'
 
-    class Trunk(Doc):
-
-        def __init__(self, **kwargs):
-            self.add(kwargs)
+    # TODO: Make docfile that will update file when a variable is changed or
+    # TODO: added
+    TRUNK = Doc
 
     @classmethod
     def is_root(cls, folder):
@@ -99,34 +98,55 @@ class Root:
                 folder.list(pattern=pattern, recursive=recursive)
                 if x.is_folder() and cls.is_root(x)]
 
-    @classmethod
-    def find_all(cls, folder):
-        """
-        Find all roots in folder
-
-        :param folder: Folder to search
-        :type folder: Folder
-        :return: List of roots found in folder
-        :rtype: [Root]
-        """
-        path = Path.elf(folder)
-        paths = path.list(cls._FILE_WILDCARD, recursive=True)
-        roots = []
-        for path in paths:
-            if path.is_file():
-                file = File.elf(path)
-                folder = file.folder()
-                if file.stub() == folder.name():
-                    if cls.is_root(folder):
-                        cls._append_if_root(roots, folder)
-
-        return roots
+    # @classmethod
+    # def find_all(cls, folder):
+    #     """
+    #     Find all roots in folder
+    # 
+    #     :param folder: Folder to search
+    #     :type folder: Folder
+    #     :return: List of roots found in folder
+    #     :rtype: [Root]
+    #     """
+    #     path = Path.elf(folder)
+    #     paths = path.list(cls._FILE_WILDCARD, recursive=True)
+    #     roots = []
+    #     for path in paths:
+    #         if path.is_file():
+    #             file = File.elf(path)
+    #             folder = file.folder()
+    #             if file.stub() == folder.name():
+    #                 if cls.is_root(folder):
+    #                     cls._append_if_root(roots, folder)
+    # 
+    #     return roots    # @classmethod
+    # def find_all(cls, folder):
+    #     """
+    #     Find all roots in folder
+    # 
+    #     :param folder: Folder to search
+    #     :type folder: Folder
+    #     :return: List of roots found in folder
+    #     :rtype: [Root]
+    #     """
+    #     path = Path.elf(folder)
+    #     paths = path.list(cls._FILE_WILDCARD, recursive=True)
+    #     roots = []
+    #     for path in paths:
+    #         if path.is_file():
+    #             file = File.elf(path)
+    #             folder = file.folder()
+    #             if file.stub() == folder.name():
+    #                 if cls.is_root(folder):
+    #                     cls._append_if_root(roots, folder)
+    # 
+    #     return roots
 
     @classmethod
     def plant(cls,
               folder: Folder,
               key: Key,
-              trunk: Trunk = Trunk()):
+              trunk: TRUNK = TRUNK()):
         """
         Create a new root in folder, with given key and kwargs
 
@@ -157,7 +177,7 @@ class Root:
     def _make_file(cls,
                    root_folder: Folder,
                    key: Key,
-                   trunk: Trunk()):
+                   trunk: TRUNK = TRUNK()):
         file = cls._get_file(root_folder)
         if file.exists():
             raise RootError(f'Cannot make existing {cls._name()} file: '
@@ -219,38 +239,10 @@ class Root:
         file = cls._get_file(folder)
 
         if not file.exists():
-            cls._make_file(folder, key, trunk=cls.Trunk())
+            cls._make_file(folder, key, trunk=cls.TRUNK())
             # return cls(folder)
 
         return cls(folder)
-
-        # try:
-        #     dic = file.read()
-        #     if isinstance(dic['_root'], Atom):
-        #         key = dic['_root'].key
-        #         if key == folder.name():
-        #             raise RootError(f'This seems to be a valid root, but '
-        #                             f'is_root said otherwise. Contact '
-        #                             f'the rather incompetent developer of '
-        #                             f'this module.')
-        #         else:
-        #                 raise RootError(f'Root file already exists, but has '
-        #                                 f'the wrong key. '
-        #                                 f'Expected: key={folder.name()}, '
-        #                                 f'Found: key={key}')
-        #         else:
-        #             raise RootError(f'Root file already exists, but has '
-        #                             f'invalid format. Should be atom, but '
-        #                             f'contents is instead: {dic}')
-        #     except FileError as fe:
-        #         raise RootError(f'Root file exists, does not seem to be a '
-        #                         f'valid JSON file. '
-        #                         f'Original error from read: {fe}')
-        # else:
-        #     folder.touch()
-        #     file.write(cls._dic(folder, **kwargs))
-        #
-        # return cls(folder)
 
     @classmethod
     def _name(cls):
@@ -314,7 +306,7 @@ class Root:
                                    f'file: {self._file}')
         atom = Atom.from_doc(doc['atom'])
         species = Key(doc['species'])
-        trunk = self.Trunk.from_doc(doc['trunk'])
+        trunk = self.TRUNK.from_doc(doc['trunk'])
         if species != self.SPECIES:
             raise NotRootException(f'Species mismatch. '
                                    f'Species asleep: {species};'

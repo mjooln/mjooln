@@ -42,8 +42,8 @@ class FileSystem:
     @classmethod
     def walk(cls,
              folder: Folder,
-             include_folders: bool = True,
-             include_files: bool = True):
+             include_files: bool = True,
+             include_folders: bool = True):
         for root, fos, fis in os.walk(folder):
             if include_folders:
                 for fo in (cls.folder(root, x) for x in fos):
@@ -60,14 +60,6 @@ class FileSystem:
                         include_folders=False)
 
     @classmethod
-    def list_files(cls,
-                   folder: Folder,
-                   pattern='*',
-                   recursive=False):
-        paths = folder.list(pattern=pattern, recursive=recursive)
-        return [File(x) for x in paths if x.is_file()]
-
-    @classmethod
     def folders(cls,
                 folder: Folder):
         return cls.walk(folder,
@@ -75,12 +67,36 @@ class FileSystem:
                         include_folders=True)
 
     @classmethod
+    def list(cls,
+             folder: Folder,
+             pattern='*',
+             recursive=False):
+        paths = folder.list(pattern=pattern, recursive=recursive)
+        for i, path in enumerate(paths):
+            if path.is_file():
+                paths[i] = File(path)
+            elif path.is_folder():
+                paths[i] = Folder(path)
+            else:
+                raise FileSystemError(f'Path is neither file nor folder: '
+                                      f'{path}')
+        return paths
+
+    @classmethod
+    def list_files(cls,
+                   folder: Folder,
+                   pattern='*',
+                   recursive=False):
+        paths = cls.list(folder, pattern=pattern, recursive=recursive)
+        return [x for x in paths if isinstance(x, File)]
+
+    @classmethod
     def list_folders(cls,
                      folder: Folder,
                      pattern='*',
                      recursive=False):
-        paths = folder.list(pattern=pattern, recursive=recursive)
-        return [Folder(x) for x in paths if x.is_folder()]
+        paths = cls.list(folder, pattern=pattern, recursive=recursive)
+        return [x for x in paths if isinstance(x, Folder)]
 
     @classmethod
     def home(cls):
@@ -143,42 +159,19 @@ class FileSystem:
         return size
 
     @classmethod
-    def list(cls,
-             folder: Folder,
-             pattern: str = '*',
-             recursive: bool = False,
-             include_files: bool = True,
-             include_folders: bool = True):
-        """ Filter paths in folder with given pattern
+    def print(cls,
+              folder: Folder,
+              indent: int = 2,
+              include_files: bool = True,
+              include_folders: bool = True):
+        # TODO: Redo with sequential walkthrough, and max_depth
+        for path in cls.walk(folder,
+                             include_files=include_files,
+                             include_folders=include_folders):
+            level = path.replace(folder, '').count('/')
+            path_indent = ' ' * indent * level
+            path_tag = ''
+            if path.is_folder():
+                path_tag = '/'
+            print(f'{path_indent}{path.name()}{path_tag}')
 
-        Wrapper for ``glob.glob``, with conversion to File and Folder
-        objects.
-
-        :raises PathError: If path does not exist, or if path is not a folder
-            (cannot list a file)
-        :param pattern: Search pattern
-        :param recursive: Recursive flag (when True, all subfolders will be
-            searched)
-        :type recursive: bool
-        :returns: Generator of files and folders in folder
-        :rtype: generator
-        """
-        paths = folder.list(pattern=pattern,
-                            recursive=recursive)
-        res = []
-        for path in paths:
-            if include_files and Path(path).is_file():
-                res.append(File(path))
-            elif include_folders and Path(path).is_folder():
-                res.append(Folder(path))
-        return res
-
-    # @classmethod
-    # def print_tree(cls, folder: Folder):
-    #     for root, dirs, files in os.walk(folder):
-    #         level = root.replace(folder, '').count(os.sep)
-    #         indent = ' ' * 4 * (level)
-    #         print('{}{}/'.format(indent, os.path.basename(root)))
-    #         subindent = ' ' * 4 * (level + 1)
-    #         for f in files:
-    #             print('{}{}'.format(subindent, f))

@@ -42,6 +42,11 @@ def test_sleep_wake(tmp_folder):
     root = Root.plant(tmp_folder, Key('my_root'))
     assert root.awake()
     assert not root.asleep()
+    assert root.awake()
+    assert not root.asleep()
+    assert root.atom
+    assert root.species
+    assert root.trunk
 
     root.sleep()
     assert not root.awake()

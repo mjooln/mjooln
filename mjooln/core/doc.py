@@ -57,7 +57,9 @@ class Dic:
     @classmethod
     def from_dict(cls,
                   data: dict):
-        return cls(**data)
+        doc = cls()
+        doc.add(data)
+        return doc
 
     @classmethod
     def default(cls):

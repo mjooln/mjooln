@@ -167,7 +167,7 @@ class Folder(Path):
             raise FolderError(f'Cannot empty a non existent folder: {self}')
 
     def remove(self,
-               error_if_not_exists: bool=True):
+               error_if_not_exists: bool = True):
         """ Remove folder
 
         Will raise an error if not empty
