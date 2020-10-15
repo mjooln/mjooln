@@ -155,7 +155,7 @@ class Ground(Folder):
     def walk(self,
              include_files: bool = True,
              include_folders: bool = True):
-        for x in FileSystem.walk(self._ground_folder,
+        for x in FileSystem.walk(Folder(self),
                                  include_files=include_files,
                                  include_folders=include_folders):
             if not x.startswith(self._ground_folder):
@@ -170,7 +170,7 @@ class Ground(Folder):
                          include_folders=True)
 
     def list(self, pattern='*', recursive=False):
-        paths = FileSystem.list(self._ground_folder,
+        paths = FileSystem.list(Folder(self),
                                 pattern=pattern,
                                 recursive=recursive)
         return [x for x in paths if not x.startswith(self._ground_folder)]

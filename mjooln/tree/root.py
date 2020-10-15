@@ -95,52 +95,10 @@ class Root:
                    pattern: str = '*',
                    recursive: bool = False):
         return [cls(x) for x in
-                folder.list(pattern=pattern, recursive=recursive)
-                if x.is_folder() and cls.is_root(x)]
-
-    # @classmethod
-    # def find_all(cls, folder):
-    #     """
-    #     Find all roots in folder
-    # 
-    #     :param folder: Folder to search
-    #     :type folder: Folder
-    #     :return: List of roots found in folder
-    #     :rtype: [Root]
-    #     """
-    #     path = Path.elf(folder)
-    #     paths = path.list(cls._FILE_WILDCARD, recursive=True)
-    #     roots = []
-    #     for path in paths:
-    #         if path.is_file():
-    #             file = File.elf(path)
-    #             folder = file.folder()
-    #             if file.stub() == folder.name():
-    #                 if cls.is_root(folder):
-    #                     cls._append_if_root(roots, folder)
-    # 
-    #     return roots    # @classmethod
-    # def find_all(cls, folder):
-    #     """
-    #     Find all roots in folder
-    # 
-    #     :param folder: Folder to search
-    #     :type folder: Folder
-    #     :return: List of roots found in folder
-    #     :rtype: [Root]
-    #     """
-    #     path = Path.elf(folder)
-    #     paths = path.list(cls._FILE_WILDCARD, recursive=True)
-    #     roots = []
-    #     for path in paths:
-    #         if path.is_file():
-    #             file = File.elf(path)
-    #             folder = file.folder()
-    #             if file.stub() == folder.name():
-    #                 if cls.is_root(folder):
-    #                     cls._append_if_root(roots, folder)
-    # 
-    #     return roots
+                FileSystem.list_folders(folder,
+                                        pattern=pattern,
+                                        recursive=recursive)
+                if cls.is_root(x)]
 
     @classmethod
     def plant(cls,
@@ -355,12 +313,6 @@ class Root:
         self.species = None
         self.trunk = None
 
-    def list(self,
-             pattern: str = '*',
-             recursive: bool = False):
-        return [x for x in
-                self._folder.list(pattern=pattern, recursive=recursive)
-                if x != self._file]
 
     def walk(self,
              include_folders: bool = True,
@@ -371,14 +323,28 @@ class Root:
             if x != self._file:
                 yield x
 
-    # def folder(self):
-    #     """
-    #     Get root folder
-    #
-    #     :return: Root folder
-    #     :rtype: Folder
-    #     """
-    #     return self._folder
+    def files(self):
+        return self.walk(include_files=True,
+                         include_folders=False)
+
+    def folders(self):
+        return self.walk(include_files=False,
+                         include_folders=True)
+
+    def list(self,
+             pattern: str = '*',
+             recursive: bool = False):
+        return [x for x in
+                self._folder.list(pattern=pattern, recursive=recursive)
+                if x != self._file]
+
+    def list_files(self, pattern='*', recursive=False):
+        paths = self.list(pattern=pattern, recursive=recursive)
+        return [x for x in paths if isinstance(x, File)]
+
+    def list_folders(self, pattern='*', recursive=False):
+        paths = self.list(pattern=pattern, recursive=recursive)
+        return [x for x in paths if isinstance(x, Folder)]
 
     # TODO: Add choice to remove root, but leave contents?
     def uproot(self,
