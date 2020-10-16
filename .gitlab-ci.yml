@@ -45,7 +45,6 @@ testpypi deploy:
     stage: testpypi deploy
     image: python:3
     only:
-        - develop
         - master
     variables:
         TWINE_USERNAME: __token__
@@ -65,7 +64,7 @@ testpypi install:
     before_script:
         - echo "Remove local repository"
         - ls
-        - rmdir mjooln
+        - rm -rf mjooln
         - ls
         - echo "Install requirements from testpypi"
         - pip install --index-url https://test.pypi.org/simple/ mjooln
