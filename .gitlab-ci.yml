@@ -1,5 +1,5 @@
 stages:
-    - test
+#    - test
     - testpypi deploy
     - testpypi install
     - deploy
@@ -38,7 +38,7 @@ test python 3.8:
         - pip3 install --upgrade pip
         - pip3 install -r requirements-test.txt
     script:
-        - echo "Testing commit $CI_COMMIT_SHORT_SHA"
+        - echo "Test commit $CI_COMMIT_SHORT_SHA"
         - pytest
 
 testpypi deploy:
@@ -63,14 +63,12 @@ testpypi install:
         - master
     before_script:
         - echo "Remove local repository"
-        - ls
         - rm -rf mjooln
-        - ls
         - echo "Install requirements from testpypi"
         - pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple mjooln
         - pip install pytest
     script:
-        - echo "Testing commit $CI_COMMIT_SHORT_SHA"
+        - echo "Test downloaded package"
         - pytest
 
 pypi deploy:
