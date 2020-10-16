@@ -153,7 +153,6 @@ class Atom(Doc):
         self.zulu = zulu
         self.key = key
         self.identity = identity
-        raise AtomError('Testing pipeline test fail..')
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):
