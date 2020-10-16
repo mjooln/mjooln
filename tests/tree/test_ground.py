@@ -3,8 +3,7 @@ from mjooln import File, NotRootException, Key, Atom
 from mjooln.tree.ground import GroundProblem, Ground, NoGround
 from mjooln.tree.root import Root
 from mjooln.filesystem.folder import Folder
-
-# TODO: Add tests for list/walk files and folders. With some files and folders
+from mjooln.filesystem.filesystem import FileSystem as fs
 
 
 def test_settle(tmp_folder):
@@ -80,3 +79,39 @@ def test_roots(tmp_folder, tmp_files):
 
     roots = ground.roots(max_depth=3)
     assert len(roots) == 3
+
+
+def test_list_and_walk(tmp_folder, random_string):
+    fi_count = 0
+    fo_count = 0
+    fi_size = 0
+    for i in range(10):
+        fo = tmp_folder.append(f'folder_{fo_count}')
+        fo.touch()
+        fo_count += 1
+        for j in range(7):
+            fi = fs.file(fo, f'file_{fi_count}')
+            fi.touch()
+            fi_count += 1
+            fi.write(random_string)
+            fi_size += fi.size()
+        for k in range(11):
+            foo = fo.append(f'folder_{fo_count}')
+            foo.touch()
+            fo_count += 1
+            for ll in range(12):
+                fii = fs.file(foo, f'file_{fi_count}')
+                fii.touch()
+                fi_count += 1
+                fii.write(random_string)
+                fi_size += fii.size()
+
+    ground = Ground.settle(tmp_folder, Key('test_ground'))
+
+    walk_all = list(ground.walk(include_files=True,
+                                include_folders=True))
+    assert len(walk_all) == fi_count + fo_count
+    assert len(list(ground.files())) == fi_count
+    assert len(list(ground.folders())) == fo_count
+
+    assert len(ground.list(recursive=True)) == fi_count + fo_count

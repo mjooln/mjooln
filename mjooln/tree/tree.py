@@ -140,6 +140,9 @@ class Tree(Root):
         if encryption_key:
             self.add_encryption_key(encryption_key)
 
+    def __repr__(self):
+        return f'Tree(\'{self._folder}\')'
+
     def add_encryption_key(self, encryption_key=None):
         """
         Adds encryption key to trees with encryption activated. Encryption key

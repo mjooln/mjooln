@@ -335,7 +335,9 @@ class Root:
              pattern: str = '*',
              recursive: bool = False):
         return [x for x in
-                self._folder.list(pattern=pattern, recursive=recursive)
+                FileSystem.list(self._folder,
+                                pattern=pattern,
+                                recursive=recursive)
                 if x != self._file]
 
     def list_files(self, pattern='*', recursive=False):
@@ -361,7 +363,8 @@ class Root:
             and folders recursively
         :param key: Add key to verify forced uproot
         """
-        if len(self._folder.list()) > 1:
+        # TODO: Handle hidden files..
+        if len(self.list()) > 0:
             if with_force:
                 if key == self.atom.key and identity == self.atom.identity:
                     self.sleep()
