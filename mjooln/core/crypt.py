@@ -35,7 +35,9 @@ class Crypt:
         return base64.urlsafe_b64encode(os.urandom(18))
 
     @classmethod
-    def key_from_password(cls, salt, password):
+    def key_from_password(cls,
+                          salt: bytes,
+                          password: str):
         """ Generates URL-safe base64-encoded random string with length 44
 
         :type salt: bytes
@@ -54,32 +56,32 @@ class Crypt:
         return base64.urlsafe_b64encode(kdf.derive(password))
 
     @classmethod
-    def encrypt(cls, data, key):
+    def encrypt(cls,
+                data: bytes,
+                key: bytes):
         """ Encrypts input data with the given key
 
         :type data: bytes
         :type key: bytes
         :return: bytes
         """
-        if not type(data) == bytes:
-            raise CryptError('Cannot encrypt data. Data is not bytes')
-        if not type(key) == bytes:
-            raise CryptError('Cannot encrypt data. Key is not bytes')
+        if key is None:
+            raise CryptError(f'Encryption key missing, cannot encrypt')
         fernet = Fernet(key)
         return fernet.encrypt(data)
 
     @classmethod
-    def decrypt(cls, data, key):
+    def decrypt(cls,
+                data: bytes,
+                key: bytes):
         """ Decrypts input data with the given key
 
         :type data: bytes
         :type key: bytes
         :return: bytes
         """
-        if not type(data) == bytes:
-            raise CryptError('Cannot decrypt data. Data is not bytes')
-        if not type(key) == bytes:
-            raise CryptError('Cannot decrypt data. Key is not bytes')
+        if key is None:
+            raise CryptError(f'Encryption key missing, cannot encrypt')
         fernet = Fernet(key)
         try:
             return fernet.decrypt(data)

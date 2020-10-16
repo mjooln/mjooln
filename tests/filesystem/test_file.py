@@ -1,9 +1,14 @@
 import pytest
 import mjooln as mj
+from mjooln import FileSystem as fs
 
 
 def test_volume():
     assert mj.Path('/').is_volume()
+
+
+def test_extensions():
+    pass
 
 
 def test_folder(tmp_folder, tmp_files):
@@ -11,16 +16,16 @@ def test_folder(tmp_folder, tmp_files):
     with pytest.raises(mj.FolderError):
         mj.Folder(str(tmp_files[0]))
     folder = mj.Folder.join(tmp_folder, 'new_folder')
-    assert len(tmp_folder.list()) == _num_test_files
+    assert len(fs.list_files(tmp_folder)) == _num_test_files
     folder.create()
-    assert len(folder.list()) == 0
-    assert len(tmp_folder.list()) == _num_test_files + 1
-    assert len(tmp_folder.files()) == _num_test_files
-    assert len(tmp_folder.folders()) == 1
+    assert len(fs.list_files(folder)) == 0
+    assert len(fs.list(tmp_folder)) == _num_test_files + 1
+    assert len(fs.list_files(tmp_folder)) == _num_test_files
+    assert len(fs.list_folders(tmp_folder)) == 1
     folder.remove()
-    assert len(tmp_folder.list()) == _num_test_files
-    assert len(tmp_folder.files()) == _num_test_files
-    assert len(tmp_folder.folders()) == 0
+    assert len(fs.list(tmp_folder)) == _num_test_files
+    assert len(fs.list_files(tmp_folder)) == _num_test_files
+    assert len(fs.list_folders(tmp_folder)) == 0
 
 
 def test_file_error(tmp_folder):
@@ -62,16 +67,67 @@ def test_hidden():
 def test_stub():
     stub = 'something'
     variations = [
-        stub,
-        '.' + stub,
-        stub + '.txt',
-        stub + '.txt.gz',
-        '.' + stub + '.txt',
-        '.' + stub + '.txt.gz'
+        f'{stub}',
+        f'.{stub}',
+        f'{stub}.txt',
+        f'{stub}.txt.gz',
+        f'{stub}.txt.gz.aes',
+        f'.{stub}',
+        f'.{stub}.txt',
+        f'.{stub}.txt.gz',
+        f'.{stub}.txt.gz.aes',
+        f'..{stub}.txt.gz',
+        f'...{stub}.txt.gz',
+        f'..{stub}.very.odd.filename',
     ]
     for v in variations:
         f = mj.File(v)
         assert f.stub() == stub
+
+
+def test_extension():
+    stub = 'something'
+    variations = [
+        {
+            'file_name': f'.{stub}',
+            'extension': None,
+            'type': None,
+        },
+        {
+            'file_name': f'{stub}',
+            'extension': None,
+            'type': None,
+        },
+        {
+            'file_name': f'{stub}.gz',
+            'extension': None,
+            'type': None,
+        },
+        {
+            'file_name': f'{stub}.gz.aes',
+            'extension': None,
+            'type': None,
+        },
+        {
+            'file_name': f'{stub}.txt',
+            'extension': 'txt',
+            'type': 'text',
+        },
+        {
+            'file_name': f'{stub}.txt.gz',
+            'extension': 'txt',
+            'type': 'text'
+        },
+        {
+            'file_name': f'{stub}.txt.gz.aes',
+            'extension': 'txt',
+            'type': 'text'
+        },
+    ]
+    for v in variations:
+        f = mj.File(v['file_name'])
+        assert f.extension() == v['extension']
+        assert f.type() == v['type']
 
 
 def test_compression(tmp_folder, tmp_files):
@@ -223,20 +279,26 @@ def test_read_write_encrypted(tmp_folder):
 def test_json_file(tmp_folder, dic):
     f = mj.File.join(tmp_folder, 'some_text.json')
     dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
     f.write(dic1)
     dic2 = f.read()
+    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
     f = mj.File.join(tmp_folder, 'some_text.json.gz')
     dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
     f.write(dic1)
     dic2 = f.read()
+    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
     f = mj.File.join(tmp_folder, 'some_text.json.gz.aes')
     dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
     f.write(dic1, password='test')
     dic2 = f.read(password='test')
+    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
 
@@ -251,6 +313,11 @@ def test_read_lines(tmp_folder, tmp_files):
     lines = file.read(num_lines=2)
     assert lines[0] == 'line1'
     assert lines[1] == 'line2'
+    assert len(lines) == 2
+
+    lines = file.read(num_lines=1)
+    assert isinstance(lines, str)
+    assert lines == 'line1'
 
     file = file.compress()
     lines = file.read(num_lines=2)

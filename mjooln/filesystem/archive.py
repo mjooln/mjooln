@@ -2,7 +2,7 @@ import shutil
 import zipfile
 import gzip
 
-from mjooln.core.file import File, Folder
+from mjooln.filesystem.file import File
 
 
 class ArchiveError(Exception):
@@ -14,12 +14,17 @@ class Archive:
     # TODO: Add handling of multiple files and folders in archive
 
     @classmethod
+    def is_zip(cls,
+               file: File):
+        extensions = file.extensions()
+        return len(extensions) > 0 and extensions[-1] == 'zip'
+
+    @classmethod
     def zip_to_gz(cls,
                   file: File,
                   delete_source_file: bool = True):
-        extensions = file.extensions()
 
-        if len(extensions) == 0 or extensions[-1] != 'zip':
+        if not cls.is_zip(file):
             raise ArchiveError(f'File is not zip-file: {file}')
 
         with zipfile.ZipFile(file, 'r') as zr:

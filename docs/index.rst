@@ -5,8 +5,8 @@
 
 Introduction
 ============
-.. note:: Documentation incomplete. Missing overview and examples.
-          API/technical fairly complete
+.. warning:: Documentation incomplete. Missing overview and examples.
+             Also, API/technical not updated to reflect refactoring to v0.5
 
 File tree structure with convenience classes for file read/write/move/copy,
 encryption, UTC timestamps, UUID etc.

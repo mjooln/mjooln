@@ -38,11 +38,11 @@ def dev_create_test_files(files, num_chars=1000):
 
 @pytest.fixture()
 def tmp_folder():
-    folder = mj.Folder.home().append('.mjooln_tmp_test_2SgTkk')
+    folder = mj.FileSystem.home().append('.mjooln_tmp_test_2SgTkk')
     folder.touch()
-    folder.empty()
+    folder.empty(name=folder.name())
     yield folder
-    folder.empty()
+    folder.empty(name=folder.name())
     folder.remove()
 
 
@@ -79,3 +79,26 @@ def several_atom_files(tmp_folder):
     yield files
     for file in files:
         file.delete(missing_ok=True)
+
+
+@pytest.fixture()
+def medium_tree(tmp_folder):
+    zulus = mj.Zulu.range(n=5000)
+    atom = [mj.Atom(key='test_files__heaps', zulu=x) for x in zulus]
+    files = [mj.File.join(tmp_folder, f'{s}.txt') for s in atom]
+    for file in files:
+        file.touch()
+    # dev_create_test_files(files)
+    trunk = mj.Tree.Trunk(extension='txt',
+                          key_level=2,
+                          date_level=3)
+    tree = mj.Tree.plant(tmp_folder, mj.Key('file_heap'), trunk)
+    for file in files:
+        tree.grow(file)
+    for file in files:
+        new_name = file.name().replace('test_files__heaps', 'test_files__many')
+        file = file.rename(new_name)
+        tree.grow(file, delete_native=True)
+    yield tree
+    tree.uproot(with_force=True, key=tree.atom.key, identity=tree.atom.identity)
+    tmp_folder.empty(name=tmp_folder.name())

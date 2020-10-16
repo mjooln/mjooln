@@ -1,46 +1,91 @@
 import pytest
 
-from mjooln import Atom, AtomError, Zulu, Key, Identity
+from mjooln import Atom, AtomError, Zulu, Key, Identity, Name
 
 
 def test_atom():
     k = Key('some_key')
     z = Zulu()
     i = Identity()
-    s = Atom(z, k, i)
-    assert str(s) == f'{z}{Atom.SEPARATOR}{k}{Atom.SEPARATOR}{i}'
-    assert Atom.is_atom(str(s))
+    s = Atom(k, zulu=z, identity=i)
+    assert str(s) == f'{str(z)}{Name.CLASS_SEPARATOR}{str(k)}' \
+                     f'{Name.CLASS_SEPARATOR}{str(i)}'
+    assert Atom.is_stub(str(s))
     assert s.key == k
     assert s.zulu == z
     assert s.identity == i
-    ss = Atom(str(s))
+    ss = Atom.from_stub(str(s))
     assert str(ss) == str(s)
 
     with pytest.raises(AtomError):
-        Atom()
-    with pytest.raises(AtomError):
+        Atom(str(s))
+    with pytest.raises(TypeError):
         Atom(zulu=z)
-    with pytest.raises(AtomError):
+    with pytest.raises(TypeError):
         Atom(zulu=z, identity=i)
 
     with pytest.raises(AtomError):
-        Atom(f'{z}{k}{Atom.SEPARATOR}{i}')
+        Atom(f'{z}{k}{Name.CLASS_SEPARATOR}{i}')
 
     with pytest.raises(AtomError):
-        Atom(f'{z}{Atom.SEPARATOR}{k}{i}')
+        Atom(f'{z}{Name.CLASS_SEPARATOR}{k}{i}')
 
     with pytest.raises(AtomError):
-        Atom('This is not a segment')
+        Atom('This is not at all an atom')
+
+
+def test_atom_doc():
+    a = Atom('test_me')
+    dic = a.to_dict()
+    doc = a.to_doc()
+    assert dic['identity'] == doc['identity']
+    assert dic['zulu'] == a.zulu
+    assert dic['key'] == a.key
+    assert doc['zulu'] == a.zulu.iso()
+    assert doc['key'] == str(a.key)
+    assert doc['identity'] == str(a.identity)
+
+    b = Atom.from_doc(doc)
+    assert a == b
+    c = Atom(**dic)
+    assert a == c
+
+    a = Atom('test_yaml')
+    ay = a.to_yaml()
+    b = Atom.from_yaml(ay)
+    assert a == b
+
+    a = Atom('test_json')
+    aj = a.to_json()
+    b = Atom.from_json(aj)
+    assert a == b
+
+
+def test_default():
+    with pytest.raises(AtomError):
+        Atom.default()
 
 
 def test_is_atom():
-    astr = '20200824T114429u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53'
-    assert Atom.is_atom(astr)
-    not_astr = '20200824T114429u214542Z___test___12B6F00_7D40_4EEB_B688_3389AB95AC53'
-    assert not Atom.is_atom(not_astr)
-    not_astr = '20200824T11442u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53___test'
-    assert not Atom.is_atom(not_astr)
-    not_astr = '20200824T114429u214542Z__test___12B6F700_7D40_4EEB_B688_3389AB95AC53'
-    assert not Atom.is_atom(not_astr)
-    not_astr = '20200824T114429u214542Z___test__12B6F700_7D40_4EEB_B688_3389AB95AC53'
-    assert not Atom.is_atom(not_astr)
+    astr = '20200824T114429u214542Z___test___' \
+           '12B6F700_7D40_4EEB_B688_3389AB95AC53'
+    assert Atom.is_stub(astr)
+    not_astr = '20200824T114429u214542Z___test___' \
+               '12B6F00_7D40_4EEB_B688_3389AB95AC53'
+    assert not Atom.is_stub(not_astr)
+    not_astr = '20200824T11442u214542Z___test___' \
+               '12B6F700_7D40_4EEB_B688_3389AB95AC53___test'
+    assert not Atom.is_stub(not_astr)
+    not_astr = '20200824T114429u214542Z__test___' \
+               '12B6F700_7D40_4EEB_B688_3389AB95AC53'
+    assert not Atom.is_stub(not_astr)
+    not_astr = '20200824T114429u214542Z___test__' \
+               '12B6F700_7D40_4EEB_B688_3389AB95AC53'
+    assert not Atom.is_stub(not_astr)
+
+    not_astr = '20200824T114429u214542Z'
+    assert not Atom.is_stub(not_astr)
+    not_astr = 'test'
+    assert not Atom.is_stub(not_astr)
+    not_astr = '12B6F700_7D40_4EEB_B688_3389AB95AC53'
+    assert not Atom.is_stub(not_astr)

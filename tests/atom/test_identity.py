@@ -10,9 +10,7 @@ def test_identity():
     id1 = Identity()
     id2 = Identity()
     id3 = Identity()
-    with pytest.raises(IdentityError):
-        Identity(id1)
-    assert Identity.elf(id1) == id1
+    assert Identity(id1) == id1
     idstr = f'Some {id1} thing with {id2} identities {id3} spread in between'
     assert Identity.find_all(idstr) == [id1, id2, id3]
     with pytest.raises(IdentityError):
@@ -23,18 +21,18 @@ def test_identity():
 
 def test_is_identity():
     id_str = 'B92F736B_C59F_487C_861B_92A788CC385A'
-    assert Identity.is_identity(id_str)
-    assert not Identity.is_identity('No identity here')
+    assert Identity.is_stub(id_str)
+    assert not Identity.is_stub('No identity here')
     not_id_str = 'B92F7_6B_C59F_487C_861B_92A788CC385A'
-    assert not Identity.is_identity(not_id_str)
+    assert not Identity.is_stub(not_id_str)
     not_id_str = 'B92F736B_C59F_487C_861B_92A788CC385AA'
-    assert not Identity.is_identity(not_id_str)
+    assert not Identity.is_stub(not_id_str)
     not_id_str = 'B92F736B_C59F_487C_861B_92A788cC385A'
-    assert not Identity.is_identity(not_id_str)
+    assert not Identity.is_stub(not_id_str)
     not_id_str = 'B9F736B_C59F_487C_861B_92A788CC385A'
-    assert not Identity.is_identity(not_id_str)
+    assert not Identity.is_stub(not_id_str)
     not_id_str = 'B92F736B_C59F_487C861B_92A788CC385A'
-    assert not Identity.is_identity(not_id_str)
+    assert not Identity.is_stub(not_id_str)
 #
 # def test_identity():
 #     ids = [Identity._make_string() for x in range(3)]
