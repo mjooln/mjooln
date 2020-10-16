@@ -1,5 +1,7 @@
 stages:
     - test
+    - testpypi deploy
+    - testpypi install
     - deploy
 
 test python 3.6:
@@ -35,6 +37,36 @@ test python 3.8:
         - echo "Install requirements"
         - pip3 install --upgrade pip
         - pip3 install -r requirements-test.txt
+    script:
+        - echo "Testing commit $CI_COMMIT_SHORT_SHA"
+        - pytest
+
+testpypi deploy:
+    stage: testpypi deploy
+    image: python:3
+    only:
+        - master
+    variables:
+        TWINE_USERNAME: __token__
+        TWINE_PASSWORD: $TESTPYPI_TOKEN
+    script:
+        - python --version
+        - pip install twine
+        - python setup.py sdist
+        - twine upload --repository testpypi dist/*
+
+testpypi install:
+    stage: testpypi install
+    image: python:3
+    only:
+        - master
+    before_script:
+        - echo "Remove local repository"
+        - ls
+        - rmdir mjooln
+        - ls
+        - echo "Install requirements from testpypi"
+        - pip install --index-url https://test.pypi.org/simple/ mjooln
     script:
         - echo "Testing commit $CI_COMMIT_SHORT_SHA"
         - pytest

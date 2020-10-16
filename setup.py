@@ -12,7 +12,7 @@ setup(
               'mjooln.core',
               'mjooln.filesystem',
               'mjooln.tree'],
-    version='0.5.0.3',
+    version='0.5.0.5',
     license='MIT',
     description='Environmentally Friendly File Handling',
     long_description=long_description,
