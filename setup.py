@@ -3,8 +3,6 @@ from distutils.core import setup
 with open('README') as f:
     long_description = f.read()
 
-# TODO: Add test script for publish to pypi and download to avoid future
-# TODO: package errors
 setup(
     name='mjooln',
     packages=['mjooln',
@@ -12,7 +10,7 @@ setup(
               'mjooln.core',
               'mjooln.filesystem',
               'mjooln.tree'],
-    version='0.5.0.3',
+    version='0.5.0.6',
     license='MIT',
     description='Environmentally Friendly File Handling',
     long_description=long_description,
