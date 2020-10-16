@@ -3,8 +3,6 @@ from distutils.core import setup
 with open('README') as f:
     long_description = f.read()
 
-# TODO: Add test script for publish to pypi and download to avoid future
-# TODO: package errors
 setup(
     name='mjooln',
     packages=['mjooln',
