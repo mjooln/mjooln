@@ -45,6 +45,7 @@ testpypi deploy:
     stage: testpypi deploy
     image: python:3
     only:
+        - develop
         - master
     variables:
         TWINE_USERNAME: __token__
@@ -59,6 +60,7 @@ testpypi install:
     stage: testpypi install
     image: python:3
     only:
+        - develop
         - master
     before_script:
         - echo "Remove local repository"
