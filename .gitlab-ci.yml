@@ -68,6 +68,7 @@ testpypi install:
         - ls
         - echo "Install requirements from testpypi"
         - pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple mjooln
+        - pip install pytest
     script:
         - echo "Testing commit $CI_COMMIT_SHORT_SHA"
         - pytest
