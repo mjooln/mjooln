@@ -21,7 +21,7 @@ class Folder(Path):
         return super().join(*args)
 
     @classmethod
-    def home(cls, *args, **kwargs):
+    def home(cls):
         """ Get path to user home folder
 
         Wrapper for ``os.path.expanduser()``
@@ -194,6 +194,8 @@ class Folder(Path):
         if recursive:
             paths = glob.glob(self.append('**', pattern),
                               recursive=recursive)
+        elif pattern is None:
+            paths = os.listdir(self)
         else:
             paths = glob.glob(self.append(pattern))
         return [Path(x) for x in paths]
