@@ -36,7 +36,6 @@ class Element(str):
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
     ALLOWED_STARTSWITH = string.ascii_lowercase
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
-    MINIMUM_ALLOWED_LENGTH = 3
 
     def __new__(cls,
                 element: str):
@@ -57,10 +56,10 @@ class Element(str):
 
     @classmethod
     def verify_element(cls, element: str):
-        if not len(element) >= cls.MINIMUM_ALLOWED_LENGTH:
+        if not len(element) >= Name.MINIMUM_ELEMENT_LENGTH:
             raise ElementError(f'Element too short. Element \'{element}\' has '
                                f'length {len(element)}, while minimum length '
-                               f'is {cls.MINIMUM_ALLOWED_LENGTH}')
+                               f'is {Name.MINIMUM_ELEMENT_LENGTH}')
         if not element[0] in cls.ALLOWED_STARTSWITH:
             raise ElementError(f'Invalid startswith. Element \'{element}\' '
                                f'cannot start with \'{element[0]}\'. '
