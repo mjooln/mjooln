@@ -15,6 +15,8 @@ class PathError(Exception):
 
 
 # TODO: Handle network drives (i.e. not mounted)?
+# TODO: Add the lack of speed in documentation. Not meant to be used for
+# TODO: for large folders (thats the whole point)
 class Path(str):
     """ Absolute paths as a string with convenience functions
 

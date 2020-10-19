@@ -1,6 +1,7 @@
 from mjooln import Name, Path, Folder, Key, Element, Atom, FileName, File, \
     FileSystem
 from mjooln.tree.root import Root
+from mjooln.tree.tree import Tree
 
 
 class GroundProblem(Exception):
@@ -131,6 +132,15 @@ class Ground(Folder):
         cave_file.write(atom)
         return cls(folder)
 
+    @classmethod
+    def settle_home(cls):
+        return cls.settle(Folder.home(), key=Key('home'))
+
+    @classmethod
+    def home(cls):
+        return cls(Folder.home())
+
+
     def __init__(self, folder):
         super(Ground, self).__init__()
         self.atom = None
@@ -194,6 +204,7 @@ class Ground(Folder):
                     yield root
 
     def roots(self, max_depth=1):
+        # TODO: Rewrite to handle any species of root
         """
         Find all roots recursively from ground folder
 
@@ -204,3 +215,26 @@ class Ground(Folder):
         for r in self._roots(self, depth=1, max_depth=max_depth):
             roots.append(r)
         return roots
+
+    @classmethod
+    def _trees(cls, folder, depth=0, max_depth=1):
+        for fo in FileSystem.list_folders(folder):
+            if Tree.is_tree(fo):
+                yield Tree(fo)
+            elif depth < max_depth:
+                for tree in \
+                        cls._trees(fo, depth=depth + 1, max_depth=max_depth):
+                    yield tree
+
+    def trees(self, max_depth=1):
+        # TODO: Somehow merge roots and trees
+        """
+        Find all roots recursively from ground folder
+
+        :return: List of all roots
+        :rtype: [Root]
+        """
+        trees = []
+        for r in self._trees(self, depth=1, max_depth=max_depth):
+            trees.append(r)
+        return trees
