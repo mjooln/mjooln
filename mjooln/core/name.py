@@ -3,6 +3,7 @@ class NameError(Exception):
 
 
 class Name:
+    MINIMUM_ELEMENT_LENGTH = 2
     ELEMENT_SEPARATOR = '__'
     CLASS_SEPARATOR = '___'
 

@@ -31,7 +31,7 @@ def test_is_key():
     assert not Key.is_stub('2invalid_key__at_all')
     assert not Key.is_stub('invalid key__at_all')
     assert Key.is_stub('valid__key__no2')
-    assert not Key.is_stub('ab__at_all')
+    assert not Key.is_stub('a__at_all')
     assert Key.is_stub('abc__at_all')
     assert not Key.is_stub('_ab__at_all')
     assert Key.is_stub('a_b__at_all')
