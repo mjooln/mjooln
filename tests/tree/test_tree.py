@@ -169,7 +169,7 @@ def test_prune(error, tmp_folder, several_atom_files):
     assert weeds['total_weeds'] == 0
     assert len(tree._folder.list()) == num_files
 
-    tree.reshape(key_level=2, date_level=3, time_level=3)
+    tree.reshape(key_level=0, date_level=3, time_level=0)
     leaves = list(tree.leaves())
     assert len(leaves) == num_files
     weeds = tree.weeds()

@@ -6,7 +6,7 @@ from mjooln.core.name import Name
 logger = logging.getLogger(__name__)
 
 
-class ElementError(Exception):
+class InvalidElement(Exception):
     pass
 
 
@@ -34,7 +34,7 @@ class Element(str):
     """
 
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
-    ALLOWED_STARTSWITH = string.ascii_lowercase
+    ALLOWED_STARTSWITH = string.ascii_lowercase + string.digits
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
     def __new__(cls,
@@ -57,32 +57,34 @@ class Element(str):
     @classmethod
     def verify_element(cls, element: str):
         if not len(element) >= Name.MINIMUM_ELEMENT_LENGTH:
-            raise ElementError(f'Element too short. Element \'{element}\' has '
-                               f'length {len(element)}, while minimum length '
-                               f'is {Name.MINIMUM_ELEMENT_LENGTH}')
+            raise InvalidElement(
+                f'Element too short. Element \'{element}\' has '
+                f'length {len(element)}, while minimum length '
+                f'is {Name.MINIMUM_ELEMENT_LENGTH}')
         if not element[0] in cls.ALLOWED_STARTSWITH:
-            raise ElementError(f'Invalid startswith. Element \'{element}\' '
-                               f'cannot start with \'{element[0]}\'. '
-                               f'Allowed startswith characters are: '
-                               f'{cls.ALLOWED_STARTSWITH}')
+            raise InvalidElement(f'Invalid startswith. Element \'{element}\' '
+                                 f'cannot start with \'{element[0]}\'. '
+                                 f'Allowed startswith characters are: '
+                                 f'{cls.ALLOWED_STARTSWITH}')
         if not element[-1] in cls.ALLOWED_ENDSWITH:
-            raise ElementError(f'Invalid endswith. Element \'{element}\' '
-                               f'cannot end with \'{element[-1]}\'. '
-                               f'Allowed endswith characters are: '
-                               f'{cls.ALLOWED_ENDSWITH}')
+            raise InvalidElement(f'Invalid endswith. Element \'{element}\' '
+                                 f'cannot end with \'{element[-1]}\'. '
+                                 f'Allowed endswith characters are: '
+                                 f'{cls.ALLOWED_ENDSWITH}')
         invalid_characters = [x for x in element if x not in
                               cls.ALLOWED_CHARACTERS]
         if len(invalid_characters) > 0:
-            raise ElementError(
+            raise InvalidElement(
                 f'Invalid character(s). Element \'{element}\' cannot '
                 f'contain any of {invalid_characters}. '
                 f'Allowed characters are: '
                 f'{cls.ALLOWED_CHARACTERS}')
         if Name.ELEMENT_SEPARATOR in element:
-            raise ElementError(f'Element contains element separator, which is '
-                               f'reserved for separating Elements in a Key.'
-                               f'Element \'{element}\' cannot contain '
-                               f'\'{Name.CLASS_SEPARATOR}\'')
+            raise InvalidElement(
+                f'Element contains element separator, which is '
+                f'reserved for separating Elements in a Key.'
+                f'Element \'{element}\' cannot contain '
+                f'\'{Name.CLASS_SEPARATOR}\'')
 
     @classmethod
     def is_stub(cls,
@@ -90,7 +92,7 @@ class Element(str):
         try:
             cls.verify_element(element)
             return True
-        except ElementError:
+        except InvalidElement:
             return False
 
     @classmethod
