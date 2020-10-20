@@ -5,7 +5,7 @@ from mjooln.core.crypt import Crypt, CryptError
 
 from mjooln.atom.identity import Identity, IdentityError
 from mjooln.atom.zulu import Zulu, ZuluError
-from mjooln.atom.element import Element, ElementError
+from mjooln.atom.element import Element, InvalidElement
 from mjooln.atom.key import Key, InvalidKey
 from mjooln.atom.atom import Atom, AtomError
 

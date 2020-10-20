@@ -138,6 +138,9 @@ class Ground(Folder):
 
     @classmethod
     def home(cls):
+        home = Folder.home()
+        if not Ground.is_in(home):
+            return cls.settle(home, key=Key('home'))
         return cls(Folder.home())
 
 

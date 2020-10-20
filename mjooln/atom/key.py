@@ -3,16 +3,16 @@ import string
 import re
 
 from mjooln.core.name import Name
-from mjooln.atom.element import Element, ElementError
+from mjooln.atom.element import Element, InvalidElement
 
 logger = logging.getLogger(__name__)
 
 
 class Key(str):
-    """
+    f"""
     Defines key string with limitations
 
-    - Minimum length is 3
+    - Minimum length is {Name.MINIMUM_ELEMENT_LENGTH}
     - Allowed characters are
         - Lower case ascii (a-z)
         - Digits (0-9)
@@ -28,18 +28,17 @@ class Key(str):
 
         'simple'
         'with_longer_name'
-        'group_one__group_two__group_three'
+        'element_one__element_two__element_three'
         'digit1'
         'longer_digit2'
-        'group1__group2__group3'
-        'group_1__group_2__group_3'
+        'element1__element2__element3'
+        'element_1__element_2__element_3'
 
     """
 
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
     ALLOWED_STARTSWITH = string.ascii_lowercase
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
-    MINIMUM_ALLOWED_LENGTH = 3
 
     REGEX_STRING = r'[a-z][a-z_]*[a-z]'
     RE = re.compile(REGEX_STRING)
@@ -66,20 +65,26 @@ class Key(str):
 
     @classmethod
     def verify_key(cls, key: str):
-        if not len(key) >= cls.MINIMUM_ALLOWED_LENGTH:
+        if not len(key) >= Name.MINIMUM_ELEMENT_LENGTH:
             raise InvalidKey(f'Key too short. Key \'{key}\' has length '
                              f'{len(key)}, while minimum length is '
-                             f'{cls.MINIMUM_ALLOWED_LENGTH}')
+                             f'{Name.MINIMUM_ELEMENT_LENGTH}')
         if Name.CLASS_SEPARATOR in key:
             raise InvalidKey(f'Key contains element reserved as class '
                              f'separator. '
                              f'Key \'{key}\' cannot contain '
                              f'\'{Name.CLASS_SEPARATOR}\'')
+        if not key[0] in cls.ALLOWED_STARTSWITH:
+            raise InvalidKey(f'Invalid startswith. Key \'{key}\' '
+                             f'cannot start with \'{key[0]}\'. '
+                             f'Allowed startswith characters are: '
+                             f'{cls.ALLOWED_STARTSWITH}')
+
         elements = key.split(Name.ELEMENT_SEPARATOR)
         for element in elements:
             try:
                 Element.verify_element(element)
-            except ElementError as ee:
+            except InvalidElement as ee:
                 raise InvalidKey(f'Error with element \'{element}\': {ee}') \
                     from ee
 

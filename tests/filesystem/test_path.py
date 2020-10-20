@@ -58,9 +58,6 @@ def test_slashes():
 def test_drives():
     if mj.Path.platform() == mj.Path.WINDOWS:
         assert mj.Path('C:/dev/dummy').mountpoint() == 'C:'
-    else:
-        with pytest.raises(mj.PathError):
-            mj.Path('C:/dev/dummy')
     # TODO: Add these tests if changing drive handling
     # assert mj.Path('/dev/dummy').drive() == ''
     # assert mj.Path('dev/dummy').drive() == ''
