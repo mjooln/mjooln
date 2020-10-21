@@ -12,38 +12,29 @@ mjooln.core.crypt module
    :undoc-members:
    :show-inheritance:
 
-mjooln.core.dic\_doc module
----------------------------
+mjooln.core.dic module
+----------------------
 
-.. automodule:: mjooln.core.dic_doc
+.. automodule:: mjooln.core.dic
    :members:
    :undoc-members:
    :show-inheritance:
 
-mjooln.core.file module
+mjooln.core.doc module
+----------------------
+
+.. automodule:: mjooln.core.doc
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+mjooln.core.name module
 -----------------------
 
-.. automodule:: mjooln.core.file
+.. automodule:: mjooln.core.name
    :members:
    :undoc-members:
    :show-inheritance:
-
-mjooln.core.folder module
--------------------------
-
-.. automodule:: mjooln.core.folder
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-mjooln.core.path module
------------------------
-
-.. automodule:: mjooln.core.path
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 
 Module contents
 ---------------

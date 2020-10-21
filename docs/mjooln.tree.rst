@@ -4,6 +4,14 @@ mjooln.tree package
 Submodules
 ----------
 
+mjooln.tree.ground module
+-------------------------
+
+.. automodule:: mjooln.tree.ground
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 mjooln.tree.leaf module
 -----------------------
 
@@ -27,7 +35,6 @@ mjooln.tree.tree module
    :members:
    :undoc-members:
    :show-inheritance:
-
 
 Module contents
 ---------------
