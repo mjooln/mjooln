@@ -33,6 +33,9 @@ test python 3.7:
 test python 3.8:
     stage: test
     image: python:3.8
+    only:
+        - master
+        - develop
     before_script:
         - echo "Install requirements"
         - pip3 install --upgrade pip
