@@ -12,6 +12,14 @@ mjooln.atom.atom module
    :undoc-members:
    :show-inheritance:
 
+mjooln.atom.element module
+--------------------------
+
+.. automodule:: mjooln.atom.element
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 mjooln.atom.identity module
 ---------------------------
 
@@ -35,7 +43,6 @@ mjooln.atom.zulu module
    :members:
    :undoc-members:
    :show-inheritance:
-
 
 Module contents
 ---------------
