@@ -34,6 +34,42 @@ def test_atom():
         Atom('This is not at all an atom')
 
 
+def test_hashable():
+    atom = Atom('test')
+    assert hash(atom)
+
+    dic = {
+        atom: 'test'
+    }
+    assert dic[atom] == 'test'
+
+
+def test_sort():
+    a1 = Atom('test', zulu=Zulu(2020, 1, 1))
+    a2 = Atom('test', zulu=Zulu(2020, 1, 2))
+    a3 = Atom('test', zulu=Zulu(2020, 1, 3))
+
+    ordered = [a1, a2, a3]
+    unordered = [a3, a1, a2]
+
+    assert ordered != unordered
+    sorted = unordered
+    sorted.sort()
+    assert ordered == sorted
+
+    a1 = Atom('test_a')
+    a2 = Atom('test_b')
+    a3 = Atom('test_c')
+
+    ordered = [a1, a2, a3]
+    unordered = [a3, a1, a2]
+
+    assert ordered != unordered
+    sorted = unordered
+    sorted.sort()
+    assert ordered == sorted
+
+
 def test_atom_doc():
     a = Atom('test_me')
     dic = a.to_dict()

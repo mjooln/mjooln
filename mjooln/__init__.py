@@ -20,4 +20,4 @@ from mjooln.tree.ground import Ground, GroundProblem, NoGround
 from mjooln.tree.leaf import Leaf, LeafError
 from mjooln.tree.tree import Tree, TreeError, NotTreeException
 
-from mjooln.ant.ant import Ant
+# from mjooln.ant.ant import Ant

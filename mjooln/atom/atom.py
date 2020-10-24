@@ -120,6 +120,7 @@ class Atom(Doc):
     def default(cls):
         raise AtomError('Atom does not have a default value')
 
+    # TODO: Make key, identity, zulu private, with getters (keep hashable)
     def __init__(self,
                  key,
                  zulu: Zulu = None,
@@ -172,6 +173,17 @@ class Atom(Doc):
         return f'Atom(key=\'{self.key}\', ' \
                f'zulu={self.zulu.__repr__()}, ' \
                f'identity={self.identity.__repr__()})'
+
+    def __hash__(self):
+        return hash((self.zulu, self.key, self.identity))
+
+    def __lt__(self, other):
+        return (self.zulu, self.key, self.identity) < \
+               (other.zulu, other.key, other.identity)
+
+    def __gt__(self, other):
+        return (self.zulu, self.key, self.identity) > \
+               (other.zulu, other.key, other.identity)
 
     def stub(self):
         return str(self)
