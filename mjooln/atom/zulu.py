@@ -745,4 +745,4 @@ class Zulu(datetime.datetime):
                            seconds=seconds,
                            microseconds=microseconds,
                            weeks=weeks)
-        return Zulu(self + delta)
+        return self + delta

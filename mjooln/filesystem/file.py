@@ -132,7 +132,7 @@ class FileName(str):
         if len(self.extensions) == 1:
             self.extension = self.extensions[0]
         self.type = None
-        self.mode = None
+        self.mode = ''
         if self.extension:
             self.type = cls.get_type(self.extension)
         if self.type:
@@ -269,6 +269,15 @@ class File(Path):
 
     def touch(self):
         Path_(self).touch()
+
+    def untouch(self, ignore_if_not_empty=False):
+        if self.exists():
+            if self.size() == 0:
+                self.delete()
+            else:
+                if not ignore_if_not_empty:
+                    raise FileError(f'Cannot untouch file '
+                                    f'that is not empty: {self}')
 
     def extensions(self):
         """

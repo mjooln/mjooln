@@ -1,9 +1,5 @@
-import logging
-
-from mjooln import Dic, Doc, File, Key, FileName, Folder, Atom, FileError, \
-    Element, Path, FileSystem, Identity
-
-logger = logging.getLogger(__name__)
+from mjooln import Doc, File, Key, FileName, Folder, Atom, \
+    Element, FileSystem, Identity
 
 
 class RootError(Exception):
@@ -288,7 +284,7 @@ class Root:
         return not self.asleep()
 
     def wake(self):
-        if not self.asleep():
+        if self.awake():
             raise RootError(f'Already awake. Use touch()')
         self.atom, self.species, self.trunk = self._read()
 

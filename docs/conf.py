@@ -13,6 +13,7 @@
 import os
 import sys
 sys.path.insert(0, os.path.abspath('..'))
+from setup import VERSION
 
 # -- Project information -----------------------------------------------------
 
@@ -21,7 +22,7 @@ copyright = '2020, Vemund Halmø Aarstrand'
 author = 'Vemund Halmø Aarstrand'
 
 # The full version, including alpha/beta/rc tags
-release = 'alpha 0.36'
+release = f'alpha {VERSION}'
 master_doc = 'index'
 
 # -- General configuration ---------------------------------------------------
