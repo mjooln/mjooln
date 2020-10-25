@@ -121,7 +121,7 @@ class Ground(Folder):
         if cls.is_in(folder):
             raise GroundProblem(f'This folder has already been '
                                 f'settled: {folder}; '
-                                f'Key: {cls(folder).atom.key}; '
+                                f'Key: {cls(folder).atom.__key}; '
                                 f'Use Ground(folder), not settle()')
 
         ground_folder = cls._get_ground_folder(folder, key)
@@ -156,10 +156,10 @@ class Ground(Folder):
         if not cave_file.exists():
             raise GroundProblem(f'Missing cave file: {cave_file}')
         self.atom = Atom.from_doc(cave_file.read())
-        if self.atom.key != key:
+        if self.atom.__key != key:
             raise GroundProblem(f'Ground key mismatch. '
                                 f'Key in ground folder: {key}; '
-                                f'Key in cave file: {self.atom.key};'
+                                f'Key in cave file: {self.atom.__key};'
                                 f'Cave file: {cave_file}')
 
     def __repr__(self):

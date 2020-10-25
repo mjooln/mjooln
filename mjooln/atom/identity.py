@@ -1,12 +1,14 @@
 import uuid
 import re
 
+from mjooln.core.docstr import DocStr
+
 
 class IdentityError(Exception):
     pass
 
 
-class Identity(str):
+class Identity(str, DocStr):
     """ UUID string generator with convenience functions
 
     Inherits str, and is therefore an immutable string, with a fixed format
@@ -26,20 +28,20 @@ class Identity(str):
     """
 
     _REGEX_STRING = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
-                   r'\_[0-9A-F]{12}'
+                    r'\_[0-9A-F]{12}'
     _REGEX_STRING_EXACT = r'^' + _REGEX_STRING + r'$'
     _REGEX = re.compile(_REGEX_STRING)
     _REGEX_EXCACT = re.compile(_REGEX_STRING_EXACT)
 
     @classmethod
-    def is_stub(cls,
-                stub: str):
+    def is_docstring(cls,
+                     str_: str):
         """ Check if input text is an identity
 
         :type stub: str
         :return: bool
         """
-        if cls._REGEX_EXCACT.match(stub):
+        if cls._REGEX_EXCACT.match(str_):
             return True
         else:
             return False
@@ -111,9 +113,6 @@ class Identity(str):
     def __repr__(self):
         return f'Identity(\'{self}\')'
 
-    def stub(self):
-        return self.__str__()
-
     @classmethod
     def elf(cls, identity):
         """ Returns new or existing identity
@@ -128,4 +127,3 @@ class Identity(str):
             return identity
         else:
             return cls(identity)
-

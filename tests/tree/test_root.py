@@ -6,11 +6,11 @@ from mjooln import Root, RootError, NotRootException, ErraticWakeSleep, \
 def test_plant(tmp_folder):
     root = Root.plant(tmp_folder, Key('my_root'))
     assert root._key == 'my_root'
-    assert root.atom.key == 'my_root'
+    assert root.atom.__key == 'my_root'
     file = root._file
     dic = file.read()
     atom = Atom.from_doc(dic['atom'])
-    assert atom.key == 'my_root'
+    assert atom.__key == 'my_root'
     assert file.folder().name() == 'my_root'
     assert root._folder.name() == 'my_root'
 
@@ -87,19 +87,19 @@ def test_wake_sleep_error(tmp_folder):
 
     root = Root.plant(tmp_folder, Key('my_root2'))
     root.touch()
-    root.atom.key = Key('donald')
+    root.atom.__key = Key('donald')
     with pytest.raises(ErraticWakeSleep):
         root.touch()
 
     root = Root.plant(tmp_folder, Key('my_root3'))
     root.touch()
-    root.atom.zulu = Zulu()
+    root.atom.__zulu = Zulu()
     with pytest.raises(ErraticWakeSleep):
         root.touch()
 
     root = Root.plant(tmp_folder, Key('my_root4'))
     root.touch()
-    root.atom.identity = Identity()
+    root.atom.__identity = Identity()
     with pytest.raises(ErraticWakeSleep):
         root.touch()
 
@@ -119,26 +119,26 @@ def test_trunk(tmp_folder):
     root.trunk.test = 'trunk_test'
     root.trunk.number = 34.55
     z = Zulu()
-    root.trunk.zulu = z.stub()
+    root.trunk.__zulu = z.stub()
     root.touch()
     assert root.trunk.test == 'trunk_test'
 
     root = Root(tmp_folder.append('my_root2'))
     assert root.trunk.test == 'trunk_test'
     assert root.trunk.number == 34.55
-    assert root.trunk.zulu == z.stub()
+    assert root.trunk.__zulu == z.stub()
 
 
 def test_elf(tmp_folder):
     folder = tmp_folder.append('not_root_yet')
     folder.create()
     root = Root.elf(folder)
-    assert root.atom.key == 'not_root_yet'
+    assert root.atom.__key == 'not_root_yet'
     assert root.species == root.SPECIES
 
     folder = tmp_folder.append('not_root_yet2')
     root = Root.elf(folder)
-    assert root.atom.key == 'not_root_yet2'
+    assert root.atom.__key == 'not_root_yet2'
     assert root.species == root.SPECIES
 
     folder = tmp_folder.append('not_root_yet3')
@@ -198,14 +198,14 @@ def test_uproot(tmp_folder, tmp_files):
     with pytest.raises(RootError):
         root.uproot(with_force=True)
     with pytest.raises(RootError):
-        root.uproot(with_force=True, key=root.atom.key)
+        root.uproot(with_force=True, key=root.atom.__key)
     root.uproot(with_force=True,
-                key=root.atom.key,
-                identity=root.atom.identity)
+                key=root.atom.__key,
+                identity=root.atom.__identity)
     root = Root.plant(tmp_folder, Key('my_root'))
-    assert root.atom.key == 'my_root'
+    assert root.atom.__key == 'my_root'
     root = Root(tmp_folder.append('my_root'))
-    assert root.atom.key == 'my_root'
+    assert root.atom.__key == 'my_root'
 
 
 def test_list_roots(tmp_folder):

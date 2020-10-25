@@ -13,7 +13,7 @@ class Scent(Doc):
 
     def __init__(self,
                  atom: Atom):
-        if atom.key != KEY:
+        if atom.key() != KEY:
             raise BadScent(f'Cannot make scent if atom is not ant: '
                            f'{atom.stub()}')
         self.atom = atom

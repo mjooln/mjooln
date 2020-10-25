@@ -28,6 +28,9 @@ class StubError(Exception):
 
 
 class Stub:
+    # TODO: Rename to avoid confusion with file.stub() and instantiation
+    # Instantiation cannot be done with file.stub()...
+    # Rename to string? StringRep?
 
     @classmethod
     def from_stub(cls, stub: str):

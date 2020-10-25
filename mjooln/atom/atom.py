@@ -120,6 +120,16 @@ class Atom(Doc):
     def default(cls):
         raise AtomError('Atom does not have a default value')
 
+    @classmethod
+    def from_dict(cls,
+                  data: dict):
+        zulu = data.pop('zulu')
+        key = data.pop('key')
+        identity = data.pop('identity')
+        atom = cls(key=key, zulu=zulu, identity=identity)
+        atom.add(data)
+        return atom
+
     # TODO: Make key, identity, zulu private, with getters (keep hashable)
     def __init__(self,
                  key,
@@ -151,9 +161,9 @@ class Atom(Doc):
         if not identity:
             identity = Identity()
 
-        self.zulu = zulu
-        self.key = key
-        self.identity = identity
+        self.__zulu = zulu
+        self.__key = key
+        self.__identity = identity
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):
@@ -165,35 +175,53 @@ class Atom(Doc):
         return not self.__eq__(other)
 
     def __str__(self):
-        return Name.CLASS_SEPARATOR.join([str(self.zulu),
-                                          str(self.key),
-                                          str(self.identity)])
+        return Name.CLASS_SEPARATOR.join([str(self.__zulu),
+                                          str(self.__key),
+                                          str(self.__identity)])
 
     def __repr__(self):
-        return f'Atom(key=\'{self.key}\', ' \
-               f'zulu={self.zulu.__repr__()}, ' \
-               f'identity={self.identity.__repr__()})'
+        return f'Atom(key=\'{self.__key}\', ' \
+               f'zulu={self.__zulu.__repr__()}, ' \
+               f'identity={self.__identity.__repr__()})'
 
     def __hash__(self):
-        return hash((self.zulu, self.key, self.identity))
+        return hash((self.__zulu, self.__key, self.__identity))
 
     def __lt__(self, other):
-        return (self.zulu, self.key, self.identity) < \
-               (other.zulu, other.key, other.identity)
+        return (self.__zulu, self.__key, self.__identity) < \
+               (other.__zulu, other.__key, other.__identity)
 
     def __gt__(self, other):
-        return (self.zulu, self.key, self.identity) > \
-               (other.zulu, other.key, other.identity)
+        return (self.__zulu, self.__key, self.__identity) > \
+               (other.__zulu, other.__key, other.__identity)
+
+    def key(self):
+        return self.__key
+
+    def zulu(self):
+        return self.__zulu
+
+    def identity(self):
+        return self.__identity
 
     def stub(self):
         return str(self)
 
+    def to_dict(self,
+                ignore_private: bool = True):
+        return {
+            'zulu': self.__zulu,
+            'key': self.__key,
+            'identity': self.__identity,
+        }
+
     def to_doc(self,
                ignore_private: bool = True):
+        # TODO: Replace stub with to_doc/from_doc (from Doc)
         return {
-            'zulu': self.zulu.iso(),
-            'key': str(self.key),
-            'identity': str(self.identity),
+            'zulu': self.__zulu.iso(),
+            'key': self.__key.stub(),
+            'identity': self.__identity.stub(),
         }
 
     @classmethod
@@ -270,12 +298,12 @@ class Atom(Doc):
                 return [sep.join(parts[:-level])]
 
         if key_level is None:
-            keys = [str(self.key)]
+            keys = [str(self.__key)]
         else:
             # TODO: Use key sep. At least as default
-            keys = make(self.key.elements(), key_level, sep=Name.ELEMENT_SEPARATOR)
+            keys = make(self.__key.elements(), key_level, sep=Name.ELEMENT_SEPARATOR)
 
-        zs = self.zulu.str
+        zs = self.__zulu.str
         if date_level is None:
             dates = [zs.date]
         else:

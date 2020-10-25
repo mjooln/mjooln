@@ -5,7 +5,7 @@ import mjooln as mj
 def test_plant(tmp_folder):
     assert len(tmp_folder.list('*')) == 0
     tree = mj.Tree.plant(tmp_folder, mj.Key('my_first_tree'))
-    assert tree.atom.key == 'my_first_tree'
+    assert tree.atom.__key == 'my_first_tree'
     assert len(tmp_folder.list()) == 1
     assert tree._folder.list() == []
     assert list(tree.leaves()) == []
@@ -146,8 +146,8 @@ def test_prune(error, tmp_folder, several_atom_files):
     # TODO: Add negative levels, and None, and 0 to double check.
     num_files = len(several_atom_files)
     atom = mj.Atom.from_stub(several_atom_files[0].stub())
-    if not len(atom.key.elements()) > 1:
-        raise error(f'This test requires minimum two parts in key: {atom.key}')
+    if not len(atom.__key.elements()) > 1:
+        raise error(f'This test requires minimum two parts in key: {atom.__key}')
     assert len(tmp_folder.list()) == num_files
     tree = mj.Tree.plant(tmp_folder, mj.Key('my_second_tree'))
     for file in several_atom_files:

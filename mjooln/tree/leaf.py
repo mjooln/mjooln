@@ -16,6 +16,6 @@ class Leaf(File, Atom):
             raise LeafError(f'File is not leaf: {self}')
         atom = Atom.from_stub(self.stub())
         Atom.__init__(self,
-                      key=atom.key,
-                      identity=atom.identity,
-                      zulu=atom.zulu)
+                      key=atom.__key,
+                      identity=atom.__identity,
+                      zulu=atom.__zulu)

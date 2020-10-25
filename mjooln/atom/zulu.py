@@ -5,6 +5,8 @@ import dateutil
 from dateutil.parser import parse as dateparser
 import re
 
+from mjooln.core.docstr import DocStr
+
 logger = logging.getLogger(__name__)
 
 
@@ -17,7 +19,7 @@ class ZuluError(Exception):
     pass
 
 
-class Zulu(datetime.datetime):
+class Zulu(datetime.datetime, DocStr):
     # TODO: Revise documentation
     """Timezone aware datetime objects in UTC
 
@@ -159,23 +161,13 @@ class Zulu(datetime.datetime):
             self.date = self.year + self.month + self.day
             self.time = self.hour + self.minute + self.second
 
-            self.stub = str(zulu)
-
-            self._zulu_repr = zulu.__repr__()
-
-        def __str__(self):
-            return self.stub
-
-        def __repr__(self):
-            return f'ZuluString({self._zulu_repr})'
-
     ############################################################################
     # String methods
     ############################################################################
 
     @classmethod
-    def is_stub(cls,
-                ts: str):
+    def is_docstring(cls,
+                     str_: str):
         """ Checks if string is Zulu string
 
         .. note::  The function looks for Zulu String, not ISO 8601
@@ -185,7 +177,7 @@ class Zulu(datetime.datetime):
         :return: True if string is Zulu, False if not
         :rtype: bool
         """
-        return len(ts) == 23 and cls.ZTR_REGEX.match(ts) is not None
+        return len(str_) == 23 and cls.ZTR_REGEX.match(str_) is not None
 
     @classmethod
     def is_in(cls,
@@ -229,7 +221,6 @@ class Zulu(datetime.datetime):
                             f'zulu in text: {text}. '
                             f'Consider using find_all, which will return '
                             f'a list of all zulu\'s found.')
-
 
     @classmethod
     def find_all(cls,
@@ -463,7 +454,7 @@ class Zulu(datetime.datetime):
         if len(args) < 8:
             # From date
             args = list(args)
-            args += (8-len(args))*[0]
+            args += (8 - len(args)) * [0]
             if args[1] == 0:
                 args[1] = 1
             if args[2] == 0:
@@ -529,7 +520,6 @@ class Zulu(datetime.datetime):
                 raise ZuluError(f'Found no way to interpret input '
                                 f'argument as Zulu: {arg} [{type(arg)}]')
         return cls(ts)
-
 
     @classmethod
     def range(cls,
