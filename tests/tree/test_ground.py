@@ -8,12 +8,12 @@ from mjooln.filesystem.filesystem import FileSystem as fs
 
 def test_settle(tmp_folder):
     ground = Ground.settle(tmp_folder, Key('test_ground'))
-    assert ground.atom.__key == 'test_ground'
+    assert ground.atom.key() == 'test_ground'
     assert ground.list() == []
     assert len(list(ground.walk())) == 0
     assert len(ground.cave.list()) == 0
     ground = Ground(tmp_folder)
-    assert ground.atom.__key == 'test_ground'
+    assert ground.atom.key() == 'test_ground'
 
 
 def test_no_ground(tmp_folder):

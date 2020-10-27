@@ -11,9 +11,9 @@ def test_atom():
     assert str(s) == f'{str(z)}{Name.CLASS_SEPARATOR}{str(k)}' \
                      f'{Name.CLASS_SEPARATOR}{str(i)}'
     assert Atom.is_stub(str(s))
-    assert s.__key == k
-    assert s.__zulu == z
-    assert s.__identity == i
+    assert s.key() == k
+    assert s.zulu() == z
+    assert s.identity() == i
     ss = Atom.from_stub(str(s))
     assert str(ss) == str(s)
 
@@ -75,11 +75,11 @@ def test_atom_doc():
     dic = a.to_dict()
     doc = a.to_doc()
     assert dic['identity'] == doc['identity']
-    assert dic['zulu'] == a.__zulu
-    assert dic['key'] == a.__key
-    assert doc['zulu'] == a.__zulu.iso()
-    assert doc['key'] == str(a.__key)
-    assert doc['identity'] == str(a.__identity)
+    assert dic['zulu'] == a.zulu()
+    assert dic['key'] == a.key()
+    assert doc['zulu'] == a.zulu().iso()
+    assert doc['key'] == str(a.key())
+    assert doc['identity'] == str(a.identity())
 
     b = Atom.from_doc(doc)
     assert a == b

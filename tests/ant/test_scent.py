@@ -11,7 +11,7 @@ def test_init(tmp_folder):
         Scent(atom)
     atom = Atom(KEY)
     scent = Scent(atom)
-    assert scent.atom.__key == atom.__key
+    assert scent.atom.key() == atom.key()
 
 
 def test_leave(tmp_folder):

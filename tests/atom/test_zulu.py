@@ -2,7 +2,7 @@ import pytest
 import pytz
 import datetime
 
-from mjooln import Zulu, ZuluError
+from mjooln import Zulu, ZuluError, DocStrError
 
 
 samples = [
@@ -75,7 +75,7 @@ def test_str_and_repr():
         assert str(z) == zulu_str
         assert z.str.stub == zulu_str
         assert z.iso() == iso_str
-        assert Zulu.is_stub(zulu_str)
+        assert Zulu.is_docstr(zulu_str)
         assert Zulu.is_iso(iso_str)
 
 
@@ -87,6 +87,7 @@ def test_instantiate_string():
             Zulu(iso_str)
 
         z = eval(repr_str)
+        assert Zulu.from_docstr(zulu_str) == z
         assert Zulu.from_stub(zulu_str) == z
         assert Zulu.from_iso(iso_str) == z
 
@@ -133,11 +134,11 @@ def test_find_one():
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
     text = f'A text {z1} with {z2} more than one {z3} stub within'
-    with pytest.raises(ZuluError):
+    with pytest.raises(DocStrError):
         Zulu.find_one(text)
 
     text = f'A text with no stub at all'
-    with pytest.raises(ZuluError):
+    with pytest.raises(DocStrError):
         Zulu.find_one(text)
 
     for z in [z1, z2, z3]:

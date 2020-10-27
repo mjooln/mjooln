@@ -102,10 +102,8 @@ class Zulu(datetime.datetime, DocStr):
 
     """
 
-    ZTR_FORMAT_STRING = '%Y%m%dT%H%M%Su%fZ'
-
-    ZTR_REGEX_STRING = r'\d{8}T\d{6}u\d{6}Z'
-    ZTR_REGEX = re.compile(ZTR_REGEX_STRING)
+    _FORMAT = '%Y%m%dT%H%M%Su%fZ'
+    _REGEX = r'\d{8}T\d{6}u\d{6}Z'
 
     ISO_REGEX_STRING = r'^(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-' \
                        r'(3[01]|0[1-9]|[12][0-9])T(2[0-3]|[01][0-9]):' \
@@ -161,12 +159,14 @@ class Zulu(datetime.datetime, DocStr):
             self.date = self.year + self.month + self.day
             self.time = self.hour + self.minute + self.second
 
+            self.stub = zulu.strftime(zulu._FORMAT)
+
     ############################################################################
     # String methods
     ############################################################################
 
     @classmethod
-    def is_docstring(cls,
+    def is_docstr(cls,
                      str_: str):
         """ Checks if string is Zulu string
 
@@ -177,65 +177,8 @@ class Zulu(datetime.datetime, DocStr):
         :return: True if string is Zulu, False if not
         :rtype: bool
         """
-        return len(str_) == 23 and cls.ZTR_REGEX.match(str_) is not None
+        return len(str_) == 23 and super(Zulu, cls).is_docstr(str_)
 
-    @classmethod
-    def is_in(cls,
-              text: str):
-        """ Check if input text contains a zulu stub
-
-        .. note::  The function looks for Zulu String, not ISO 8601
-
-        :type text: str
-        :return: bool
-        """
-        if cls.ZTR_REGEX.search(text):
-            return True
-        else:
-            return False
-
-    @classmethod
-    def find_one(cls,
-                 text: str):
-        """ Looks for and returns exactly one Zulu from text
-
-        Will fail if there are none or multiple zulu\'s.
-        Use find_all() to return a list of zulu\'s in text, including
-        an empty list if there are none.
-
-        .. note::  The function looks for Zulu String, not ISO 8601
-
-        :type text: str
-        :return: Zulu
-        """
-        res = cls.find_all(text)
-        if not res:
-            raise ZuluError(f'No zulu found in this text: {text}. '
-                            f'Consider using find_all, which will return '
-                            f'empty list if no zulu\'s are found.')
-        elif len(res) == 1:
-            return res[0]
-        else:
-            n = len(res)
-            raise ZuluError(f'Found more than one (i.e. {n}) '
-                            f'zulu in text: {text}. '
-                            f'Consider using find_all, which will return '
-                            f'a list of all zulu\'s found.')
-
-    @classmethod
-    def find_all(cls,
-                 text: str):
-        """ Finds and returns all zulu\'s in text
-
-        Returns empty list if none are found.
-
-        .. note::  The function looks for Zulu String, not ISO 8601
-
-        :type text: str
-        :return: [Zulu]
-        """
-        ztrs = re.findall(cls.ZTR_REGEX_STRING, text)
-        return [cls.from_stub(x) for x in ztrs]
 
     @classmethod
     def is_iso(cls, ts_str):
@@ -428,14 +371,22 @@ class Zulu(datetime.datetime, DocStr):
 
     @classmethod
     def _from_stub(cls, ztr):
-        ts = cls._parse(ztr, cls.ZTR_FORMAT_STRING)
+        ts = cls._parse(ztr, cls._FORMAT)
         return cls._from_unaware(ts, tz='utc')
+
+    @classmethod
+    def from_docstr(cls, str_: str):
+        return cls.from_stub(str_)
+
+    @classmethod
+    def is_stub(cls, str_: str):
+        return cls.is_docstr(str_)
 
     @classmethod
     def from_stub(cls,
                   ztr: str):
         if not cls.is_stub(ztr):
-            raise ZuluError(f'String is not ztr: {ztr}')
+            raise ZuluError(f'String is not stub: {ztr}')
         ts = cls._from_stub(ztr)
         return cls(ts)
 
@@ -590,7 +541,7 @@ class Zulu(datetime.datetime, DocStr):
         return self
 
     def __str__(self):
-        return self.strftime(self.ZTR_FORMAT_STRING)
+        return self.str.stub
 
     def __repr__(self):
         times = [self.hour, self.minute, self.second]

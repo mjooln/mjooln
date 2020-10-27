@@ -27,86 +27,43 @@ class Identity(str, DocStr):
 
     """
 
-    _REGEX_STRING = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
+    _REGEX = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
                     r'\_[0-9A-F]{12}'
-    _REGEX_STRING_EXACT = r'^' + _REGEX_STRING + r'$'
-    _REGEX = re.compile(_REGEX_STRING)
-    _REGEX_EXCACT = re.compile(_REGEX_STRING_EXACT)
+    # _REGEX_STRING_EXACT = r'^' + _REGEX_STRING + r'$'
+    # _REGEX = re.compile(_REGEX_STRING)
+    # _REGEX_EXCACT = re.compile(_REGEX_STRING_EXACT)
 
-    @classmethod
-    def is_docstring(cls,
-                     str_: str):
-        """ Check if input text is an identity
 
-        :type stub: str
-        :return: bool
-        """
-        if cls._REGEX_EXCACT.match(str_):
-            return True
-        else:
-            return False
-
-    @classmethod
-    def is_in(cls,
-              text: str):
-        """ Check if input text contains an identity
-
-        :type text: str
-        :return: bool
-        """
-        if cls._REGEX.search(text):
-            return True
-        else:
-            return False
-
-    @classmethod
-    def find_one(cls,
-                 text: str):
-        """ Looks for and returns exactly one Identity from text
-
-        Will fail if there are none or multiple identities.
-        Use find_all() to return a list of identities in text, including
-        an empty list if there are none.
-
-        :type text: str
-        :return: Identity
-        """
-        res = cls._REGEX.search(text)
-        if res:
-            return cls(res.group())
-        else:
-            raise IdentityError(f'No identity found in this text: {text}. '
-                                f'Consider using find_all, which will return '
-                                f'empty list if no identities are found.')
-
-    @classmethod
-    def find_all(cls,
-                 text: str):
-        """ Finds and returns all identities in text
-
-        :type text: str
-        :return: [Identity]
-        """
-        ids = re.findall(cls._REGEX_STRING, text)
-        return [cls(x) for x in ids]
-
-    @classmethod
-    def _verify_string(cls, identity_string):
-        if cls._REGEX.match(identity_string) is None:
-            raise IdentityError(f'String is not a valid identity: '
-                                f'{identity_string}')
+    #
+    #
+    # @classmethod
+    # def _verify_string(cls, identity_string):
+    #     if cls._REGEX.match(identity_string) is None:
+    #         raise IdentityError(f'String is not a valid identity: '
+    #                             f'{identity_string}')
 
     @classmethod
     def from_stub(cls,
                   stub: str):
         return cls(stub)
 
+    @classmethod
+    def is_stub(cls, str_: str):
+        return cls.is_docstr(str_)
+
+    def stub(self):
+        return str(self)
+
+    @classmethod
+    def from_docstr(cls, str_: str):
+        return cls(str_)
+
     def __new__(cls,
                 identity: str = None):
         if not identity:
             identity = str(uuid.uuid4()).replace('-', '_').upper()
-        else:
-            cls._verify_string(identity)
+        elif not cls.is_docstr(identity):
+            raise IdentityError(f'String is not valid identity: {identity}')
         instance = super(Identity, cls).__new__(cls, identity)
         return instance
 

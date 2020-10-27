@@ -245,7 +245,7 @@ class Root:
         """
         if self._folder.name() != self._key:
             raise NotRootException('Folder key mismatch')
-        if self.atom.__key != self._key:
+        if self.atom.key() != self._key:
             raise NotRootException('Atom key folder key mismatch')
         if self.species != self.SPECIES:
             raise NotRootException('Species mismatch')
@@ -362,15 +362,15 @@ class Root:
         # TODO: Handle hidden files..
         if len(self.list()) > 0:
             if with_force:
-                if key == self.atom.__key and identity == self.atom.__identity:
+                if key == self.atom.key() and identity == self.atom.identity():
                     self.sleep()
                     self._folder.empty(name=key)
                 else:
                     raise RootError(f'Root folder ({self}) is not empty. '
                                     f'Enter root key and identity with '
                                     f'uproot_with_force=True: '
-                                    f'key={self.atom.__key}, '
-                                    f'identity={self.atom.__identity}')
+                                    f'key={self.atom.key()}, '
+                                    f'identity={self.atom.identity()}')
             else:
                 raise RootError(f'Root folder ({self}) is not empty. '
                                 f'Uproot with force to empty it: '
