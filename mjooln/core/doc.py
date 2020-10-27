@@ -4,6 +4,7 @@ import yaml as YAML
 
 from mjooln.core.name import Name
 from mjooln.core.dic import Dic, DicError
+from mjooln.core.docstr import DocStr
 
 
 class DocError(DicError):
@@ -319,7 +320,7 @@ class Doc(Dic):
         for key, item in doc.items():
             if isinstance(item, Doc):
                 doc[key] = item.to_doc(ignore_private=ignore_private)
-            elif isinstance(item, DocString):
+            elif isinstance(item, DocStr):
                 doc[key] = str(item)
 
         return doc

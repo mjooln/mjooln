@@ -6,17 +6,16 @@ class DocStrError(Exception):
 
 
 class DocStr:
-
     _REGEX = None
 
     @classmethod
-    def _search(cls, str_):
+    def _search(cls, str_: str):
         if not cls._REGEX:
             raise DocStrError(f'_REGEX must be overridden in child class')
         return re.compile(cls._REGEX).search(str_)
 
     @classmethod
-    def _exact_match(cls, str_):
+    def _exact_match(cls, str_: str):
         if not cls._REGEX:
             raise DocStrError(f'_REGEX must be overridden in child class')
         _regex_exact = rf'^{cls._REGEX}$'
@@ -27,8 +26,7 @@ class DocStr:
         return cls._exact_match(str_) is not None
 
     @classmethod
-    def is_in(cls,
-              str_: str):
+    def is_in(cls, str_: str):
         """ Check if input text contains an identity
 
         :type text: str
@@ -40,8 +38,7 @@ class DocStr:
             return False
 
     @classmethod
-    def find_one(cls,
-                 str_: str):
+    def find_one(cls, str_: str):
         """ Looks for and returns exactly one Identity from text
 
         Will fail if there are none or multiple identities.
@@ -79,5 +76,5 @@ class DocStr:
 
     @classmethod
     def from_docstr(cls, str_: str):
-        raise DocStrError(f'Method from_docstring() must be overridden '
-                             f'in child class \'{cls.__name__}')
+        raise DocStrError(f'Method from_docstr() must be overridden '
+                          f'in child class \'{cls.__name__}')
