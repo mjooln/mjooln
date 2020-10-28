@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln import Identity, IdentityError, DocStrError
+from mjooln import Identity, IdentityError, BadSeed
 
 
 def test_identity():
@@ -12,11 +12,11 @@ def test_identity():
     id3 = Identity()
     assert Identity(id1) == id1
     idstr = f'Some {id1} thing with {id2} identities {id3} spread in between'
-    assert Identity.find_all(idstr) == [id1, id2, id3]
-    with pytest.raises(DocStrError):
-        id1 = Identity.find_one('No id here')
-    assert Identity.is_in(f'One id {id1} here')
-    assert not Identity.is_in('No id here')
+    assert Identity.find_seeds(idstr) == [id1, id2, id3]
+    with pytest.raises(BadSeed):
+        id1 = Identity.find_seed('No id here')
+    assert Identity.seed_in(f'One id {id1} here')
+    assert not Identity.seed_in('No id here')
 
 
 def test_is_identity():

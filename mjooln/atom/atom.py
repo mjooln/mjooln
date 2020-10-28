@@ -61,7 +61,7 @@ class Atom(Doc):
         z, k, i = parts
         if not Zulu.is_stub(z) \
                 or not Key.is_stub(k) \
-                or not Identity.is_docstr(i):
+                or not Identity.is_seed(i):
             return False
         return True
 

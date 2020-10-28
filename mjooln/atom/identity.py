@@ -1,14 +1,14 @@
 import uuid
 import re
 
-from mjooln.core.docstr import DocStr
+from mjooln.core.seed import Seed
 
 
 class IdentityError(Exception):
     pass
 
 
-class Identity(str, DocStr):
+class Identity(str, Seed):
     """ UUID string generator with convenience functions
 
     Inherits str, and is therefore an immutable string, with a fixed format
@@ -49,20 +49,20 @@ class Identity(str, DocStr):
 
     @classmethod
     def is_stub(cls, str_: str):
-        return cls.is_docstr(str_)
+        return cls.is_seed(str_)
 
     def stub(self):
         return str(self)
 
     @classmethod
-    def from_docstr(cls, str_: str):
+    def from_seed(cls, str_: str):
         return cls(str_)
 
     def __new__(cls,
                 identity: str = None):
         if not identity:
             identity = str(uuid.uuid4()).replace('-', '_').upper()
-        elif not cls.is_docstr(identity):
+        elif not cls.is_seed(identity):
             raise IdentityError(f'String is not valid identity: {identity}')
         instance = super(Identity, cls).__new__(cls, identity)
         return instance

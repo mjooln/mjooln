@@ -211,7 +211,7 @@ class Tree(Root):
 
         if not atom:
             try:
-                atom = Atom.from_stub(native.stub())
+                atom = Atom.from_stub(native.seed())
             except AtomError as se:
                 raise TreeError(f'File name is not a valid '
                                 f'atom: {native.name()}. '

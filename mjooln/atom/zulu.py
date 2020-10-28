@@ -5,7 +5,7 @@ import dateutil
 from dateutil.parser import parse as dateparser
 import re
 
-from mjooln.core.docstr import DocStr
+from mjooln.core.seed import Seed
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ class ZuluError(Exception):
     pass
 
 
-class Zulu(datetime.datetime, DocStr):
+class Zulu(datetime.datetime, Seed):
     # TODO: Revise documentation
     """Timezone aware datetime objects in UTC
 
@@ -104,6 +104,7 @@ class Zulu(datetime.datetime, DocStr):
 
     _FORMAT = '%Y%m%dT%H%M%Su%fZ'
     _REGEX = r'\d{8}T\d{6}u\d{6}Z'
+    _LENGTH = 23
 
     ISO_REGEX_STRING = r'^(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-' \
                        r'(3[01]|0[1-9]|[12][0-9])T(2[0-3]|[01][0-9]):' \
@@ -159,26 +160,11 @@ class Zulu(datetime.datetime, DocStr):
             self.date = self.year + self.month + self.day
             self.time = self.hour + self.minute + self.second
 
-            self.stub = zulu.strftime(zulu._FORMAT)
+            self.seed = zulu.strftime(zulu._FORMAT)
 
     ############################################################################
     # String methods
     ############################################################################
-
-    @classmethod
-    def is_docstr(cls,
-                     str_: str):
-        """ Checks if string is Zulu string
-
-        .. note::  The function looks for Zulu String, not ISO 8601
-
-        :param ts: String that might be Zulu
-        :type ts: str
-        :return: True if string is Zulu, False if not
-        :rtype: bool
-        """
-        return len(str_) == 23 and super(Zulu, cls).is_docstr(str_)
-
 
     @classmethod
     def is_iso(cls, ts_str):
@@ -370,24 +356,11 @@ class Zulu(datetime.datetime, DocStr):
         return cls(ts)
 
     @classmethod
-    def _from_stub(cls, ztr):
-        ts = cls._parse(ztr, cls._FORMAT)
-        return cls._from_unaware(ts, tz='utc')
-
-    @classmethod
-    def from_docstr(cls, str_: str):
-        return cls.from_stub(str_)
-
-    @classmethod
-    def is_stub(cls, str_: str):
-        return cls.is_docstr(str_)
-
-    @classmethod
-    def from_stub(cls,
-                  ztr: str):
-        if not cls.is_stub(ztr):
-            raise ZuluError(f'String is not stub: {ztr}')
-        ts = cls._from_stub(ztr)
+    def from_seed(cls, str_: str):
+        if not cls.is_seed(str_):
+            raise ZuluError(f'String is not Zulu seed: {str_}')
+        ts = cls._parse(str_, cls._FORMAT)
+        ts = cls._from_unaware(ts, tz='utc')
         return cls(ts)
 
     @classmethod
@@ -458,8 +431,8 @@ class Zulu(datetime.datetime, DocStr):
                 # Instantiate as start of year
                 return cls(arg, 1, 1)
             elif isinstance(arg, str):
-                if cls.is_stub(arg):
-                    return cls.from_stub(arg)
+                if cls.is_seed(arg):
+                    return cls.from_seed(arg)
                 elif cls.is_iso(arg):
                     ts = cls._parse_iso(arg)
                     # Add timzone if missing
@@ -541,7 +514,7 @@ class Zulu(datetime.datetime, DocStr):
         return self
 
     def __str__(self):
-        return self.str.stub
+        return self.str.seed
 
     def __repr__(self):
         times = [self.hour, self.minute, self.second]
@@ -566,19 +539,20 @@ class Zulu(datetime.datetime, DocStr):
         """
         return self.timestamp()
 
-    # TODO: Replace with stub in tests
+    # TODO: Rename stub to docstr? Remove stub all over, except keep in file?
+    # DocStr is a better name...
     def stub(self):
         return str(self)
 
     @classmethod
-    def from_string(cls, string):
-        if cls.is_stub(string):
-            return cls.from_stub(string)
-        elif cls.is_iso(string):
-            return cls.from_iso(string)
+    def from_str(cls, str_):
+        if cls.is_seed(str_):
+            return cls.from_seed(str_)
+        elif cls.is_iso(str_):
+            return cls.from_iso(str_)
         else:
             raise ZuluError(f'Unknown string format (neither stub nor iso): '
-                            f'{string}; '
+                            f'{str_}; '
                             f'Use Zulu.parse() to specify format pattern and '
                             f'timezone')
 

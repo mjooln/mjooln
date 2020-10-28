@@ -270,7 +270,7 @@ class Root:
     def _write(self):
         doc = {
             'atom': self.atom.to_doc(),
-            'species': self.species.stub(),
+            'species': self.species.seed(),
             'trunk': self.trunk.to_doc(),
         }
         self._file.write(doc)
