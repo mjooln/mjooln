@@ -1,5 +1,4 @@
 import uuid
-import re
 
 from mjooln.core.seed import Seed
 
@@ -28,31 +27,8 @@ class Identity(str, Seed):
     """
 
     _REGEX = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
-                    r'\_[0-9A-F]{12}'
-    # _REGEX_STRING_EXACT = r'^' + _REGEX_STRING + r'$'
-    # _REGEX = re.compile(_REGEX_STRING)
-    # _REGEX_EXCACT = re.compile(_REGEX_STRING_EXACT)
-
-
-    #
-    #
-    # @classmethod
-    # def _verify_string(cls, identity_string):
-    #     if cls._REGEX.match(identity_string) is None:
-    #         raise IdentityError(f'String is not a valid identity: '
-    #                             f'{identity_string}')
-
-    @classmethod
-    def from_stub(cls,
-                  stub: str):
-        return cls(stub)
-
-    @classmethod
-    def is_stub(cls, str_: str):
-        return cls.is_seed(str_)
-
-    def stub(self):
-        return str(self)
+             r'\_[0-9A-F]{12}'
+    _LENGTH = 36
 
     @classmethod
     def from_seed(cls, str_: str):

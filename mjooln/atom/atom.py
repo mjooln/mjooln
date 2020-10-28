@@ -1,6 +1,7 @@
 import logging
 
 from mjooln.core.name import Name
+from mjooln.core.seed import Seed
 from mjooln.core.doc import Doc
 
 from mjooln.atom.zulu import Zulu
@@ -44,6 +45,7 @@ class Atom(Doc):
             '20200522T131318u179169Z___some_key___060AFBD5_D865_4974_8E37_FDD5C55E7CD8'
 
     """
+    _REGE
 
     @classmethod
     def is_stub(cls,
@@ -59,8 +61,8 @@ class Atom(Doc):
         if len(parts) != 3:
             return False
         z, k, i = parts
-        if not Zulu.is_stub(z) \
-                or not Key.is_stub(k) \
+        if not Zulu.is_seed(z) \
+                or not Key.is_seed(k) \
                 or not Identity.is_seed(i):
             return False
         return True
@@ -72,7 +74,7 @@ class Atom(Doc):
             raise AtomError(f'Invalid atom stub: {stub}')
         zulu, key, identity = stub.split(Name.CLASS_SEPARATOR)
         return cls(key=Key(key),
-                   zulu=Zulu.from_stub(zulu),
+                   zulu=Zulu.from_seed(zulu),
                    identity=Identity(identity))
 
     @classmethod
@@ -84,14 +86,14 @@ class Atom(Doc):
             if isinstance(arg, Key):
                 return cls(arg)
             elif isinstance(arg, str):
-                if Key.is_stub(arg):
+                if Key.is_seed(arg):
                     return cls(arg)
                 elif cls.is_stub(arg):
-                    return cls.from_stub()
+                    return cls.from_stub(arg)
                 else:
                     raise AtomError(f'This input string is nowhere near '
                                     f'what I need to create an Atom: {arg}')
-            elif Key.is_stub(arg):
+            elif Key.is_seed(arg):
                 return cls(arg)
             else:
                 raise AtomError(f'How the fuck am I supposed to create an atom '
@@ -145,9 +147,9 @@ class Atom(Doc):
         # Initialize Doc class
         super(Atom, self).__init__()
         if isinstance(key, str):
-            if Key.is_stub(key):
+            if Key.is_seed(key):
                 key = Key(key)
-            elif Atom.is_stub(key):
+            elif Atom.is_seed(key):
                 raise AtomError(f'Cannot instantiate with Atom stub. '
                                 f'Use Atom.from_stub()')
             else:
@@ -220,8 +222,8 @@ class Atom(Doc):
         # TODO: Replace stub with to_doc/from_doc (from Doc)
         return {
             'zulu': self.__zulu.iso(),
-            'key': self.__key.stub(),
-            'identity': self.__identity.stub(),
+            'key': self.__key.seed(),
+            'identity': self.__identity.seed(),
         }
 
     @classmethod

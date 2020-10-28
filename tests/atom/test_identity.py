@@ -21,18 +21,18 @@ def test_identity():
 
 def test_is_identity():
     id_str = 'B92F736B_C59F_487C_861B_92A788CC385A'
-    assert Identity.is_stub(id_str)
-    assert not Identity.is_stub('No identity here')
+    assert Identity.is_seed(id_str)
+    assert not Identity.is_seed('No identity here')
     not_id_str = 'B92F7_6B_C59F_487C_861B_92A788CC385A'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
     not_id_str = 'B92F736B_C59F_487C_861B_92A788CC385AA'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
     not_id_str = 'B92F736B_C59F_487C_861B_92A788cC385A'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
     not_id_str = 'B9F736B_C59F_487C_861B_92A788CC385A'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
     not_id_str = 'B92F736B_C59F_487C861B_92A788CC385A'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
 #
 # def test_identity():
 #     ids = [Identity._make_string() for x in range(3)]
