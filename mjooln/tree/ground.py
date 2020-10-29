@@ -30,6 +30,11 @@ class Ground(Folder):
                                    is_hidden=True,
                                    extension=FileName.YAML)
 
+    # @classmethod
+    # def _folder(cls, folder):
+    #     if isinstance(folder, Folder):
+    #         return folder
+    #     return Folder(folder)
 
     @classmethod
     def _key_from_folder(cls, folder):
@@ -59,8 +64,7 @@ class Ground(Folder):
         return keys[0]
 
     @classmethod
-    def is_in(cls,
-              folder: Folder):
+    def is_in(cls, folder):
         """
         Check if folder is settled ground
 
@@ -71,6 +75,7 @@ class Ground(Folder):
         :return: True if folder contains ground, False if not
         :rtype: bool
         """
+        folder = Folder.elf(folder)
         num_paths = len(FileSystem.list_folders(folder,
                                                 cls.GROUND_PREFIX + '*',
                                                 recursive=False))
@@ -92,7 +97,8 @@ class Ground(Folder):
                     yield ground
 
     @classmethod
-    def find_ground(cls, folder: Folder, max_depth=1):
+    def find_ground(cls, folder, max_depth=1):
+        folder = Folder.elf(folder)
         grounds = []
         if cls.is_in(folder):
             grounds.append(Ground(folder))
@@ -102,7 +108,7 @@ class Ground(Folder):
 
     @classmethod
     def settle(cls,
-               folder: Folder,
+               folder,
                key: Key):
         """
         Create new ground in the specified folder path, with the given key.
@@ -114,6 +120,7 @@ class Ground(Folder):
         :return: Settled ground
         :rtype: Ground
         """
+        folder = Folder.elf(folder)
         if not folder.exists():
             raise GroundProblem(f'Cannot settle ground in non existent '
                                 f'path: {folder}')
@@ -142,7 +149,6 @@ class Ground(Folder):
         if not Ground.is_in(home):
             return cls.settle(home, key=Key('home'))
         return cls(Folder.home())
-
 
     def __init__(self, folder):
         super(Ground, self).__init__()

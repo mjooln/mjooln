@@ -26,6 +26,12 @@ class FileSystem:
     def file(cls, *args):
         return File.join(*args)
 
+    @classmethod
+    def _file(cls, file):
+        if isinstance(file, File):
+            return file
+        return File(file)
+
     # @classmethod
     # def _walk(cls,
     #          folder: Folder,
@@ -41,9 +47,10 @@ class FileSystem:
 
     @classmethod
     def walk(cls,
-             folder: Folder,
+             folder,
              include_files: bool = True,
              include_folders: bool = True):
+        folder = Folder.elf(folder)
         for root, fos, fis in os.walk(folder):
             if include_folders:
                 for fo in (cls.folder(root, x) for x in fos):
@@ -53,24 +60,25 @@ class FileSystem:
                     yield fi
 
     @classmethod
-    def files(cls,
-              folder: Folder):
+    def files(cls, folder):
+        folder = Folder.elf(folder)
         return cls.walk(folder,
                         include_files=True,
                         include_folders=False)
 
     @classmethod
-    def folders(cls,
-                folder: Folder):
+    def folders(cls, folder):
+        folder = Folder.elf(folder)
         return cls.walk(folder,
                         include_files=False,
                         include_folders=True)
 
     @classmethod
     def list(cls,
-             folder: Folder,
+             folder,
              pattern='*',
              recursive=False):
+        folder = Folder.elf(folder)
         paths = folder.list(pattern=pattern, recursive=recursive)
         for i, path in enumerate(paths):
             if path.is_file():
@@ -84,17 +92,19 @@ class FileSystem:
 
     @classmethod
     def list_files(cls,
-                   folder: Folder,
+                   folder,
                    pattern='*',
                    recursive=False):
+        folder = Folder.elf(folder)
         paths = cls.list(folder, pattern=pattern, recursive=recursive)
         return [x for x in paths if isinstance(x, File)]
 
     @classmethod
     def list_folders(cls,
-                     folder: Folder,
+                     folder,
                      pattern='*',
                      recursive=False):
+        folder = Folder.elf(folder)
         paths = cls.list(folder, pattern=pattern, recursive=recursive)
         return [x for x in paths if isinstance(x, Folder)]
 
@@ -132,7 +142,7 @@ class FileSystem:
 
     @classmethod
     def disk_usage(cls,
-                   folder: Folder,
+                   folder,
                    include_folders: bool = False,
                    include_files: bool = True):
         """
@@ -145,6 +155,7 @@ class FileSystem:
         :return: Disk usage of folder and subfolders
         :rtype: int
         """
+        folder = Folder.elf(folder)
         if not folder.exists():
             raise FileSystemError(f'Cannot determine disk usage of '
                                   f'non existent folder: {folder}')
@@ -160,11 +171,12 @@ class FileSystem:
 
     @classmethod
     def print(cls,
-              folder: Folder,
+              folder,
               indent: int = 2,
               include_files: bool = True,
               include_folders: bool = True):
         # TODO: Redo with sequential walkthrough, and max_depth
+        folder = Folder.elf(folder)
         for path in cls.walk(folder,
                              include_files=include_files,
                              include_folders=include_folders):
@@ -174,4 +186,3 @@ class FileSystem:
             if path.is_folder():
                 path_tag = '/'
             print(f'{path_indent}{path.name()}{path_tag}')
-
