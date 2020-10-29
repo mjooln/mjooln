@@ -2,8 +2,7 @@ import pytest
 import pytz
 import datetime
 
-from mjooln import Zulu, ZuluError
-
+from mjooln import Zulu, ZuluError, BadSeed
 
 samples = [
     ('Zulu(2020, 1, 1)',
@@ -44,7 +43,7 @@ def test_constructor_invalid_inputs():
     with pytest.raises(ZuluError):
         Zulu(z)
     with pytest.raises(ZuluError):
-        Zulu(z.stub())
+        Zulu(z.seed())
     with pytest.raises(ZuluError):
         Zulu(z.iso())
     with pytest.raises(ZuluError):
@@ -73,9 +72,9 @@ def test_str_and_repr():
         z = eval(repr_str)
         assert z.__repr__() == repr_str
         assert str(z) == zulu_str
-        assert z.str.stub == zulu_str
+        assert z.str.seed == zulu_str
         assert z.iso() == iso_str
-        assert Zulu.is_stub(zulu_str)
+        assert Zulu.is_seed(zulu_str)
         assert Zulu.is_iso(iso_str)
 
 
@@ -87,7 +86,7 @@ def test_instantiate_string():
             Zulu(iso_str)
 
         z = eval(repr_str)
-        assert Zulu.from_stub(zulu_str) == z
+        assert Zulu.from_seed(zulu_str) == z
         assert Zulu.from_iso(iso_str) == z
 
 
@@ -121,44 +120,44 @@ def test_range():
     assert r == ra
 
 
-def test_from_stub():
-    stub = '20200106T073022u399776Z'
-    z = Zulu.from_stub(stub)
-    assert str(z) == stub
-    assert z.stub() == stub
+def test_from_seed():
+    seed = '20200106T073022u399776Z'
+    z = Zulu.from_seed(seed)
+    assert str(z) == seed
+    assert z.seed() == seed
 
 
-def test_find_one():
+def test_find_seed():
     z1 = Zulu(2020, 1, 1)
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
     text = f'A text {z1} with {z2} more than one {z3} stub within'
-    with pytest.raises(ZuluError):
-        Zulu.find_one(text)
+    with pytest.raises(BadSeed):
+        Zulu.find_seed(text)
 
     text = f'A text with no stub at all'
-    with pytest.raises(ZuluError):
-        Zulu.find_one(text)
+    with pytest.raises(BadSeed):
+        Zulu.find_seed(text)
 
     for z in [z1, z2, z3]:
         text = f'A text with {z} one stub within'
-        res = Zulu.find_one(text)
+        res = Zulu.find_seed(text)
         assert res == z
 
 
-def test_find_all():
+def test_find_seeds():
     z1 = Zulu(2020, 1, 1)
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
     text = f'A text {z1} with {z2} more than one {z3} stub within'
-    zs = Zulu.find_all(text)
+    zs = Zulu.find_seeds(text)
     assert len(zs) == 3
     assert (z1, z2, z3) == tuple(zs)
 
 
 def test_parse_isostr():
     stub = '20200106T073022u399776Z'
-    z = Zulu.from_stub(stub)
+    z = Zulu.from_seed(stub)
     isostr = '2020-01-06T07:30:22.399776+00:00'
     assert Zulu.is_iso(isostr)
     assert z.iso() == isostr
@@ -184,7 +183,7 @@ def test_zulu_strings():
     assert z.str.second == '00'
     assert z.str.date == '20190505'
     assert z.str.time == '000000'
-    assert z.str.stub == '20190505T000000u000000Z'
+    assert z.str.seed == '20190505T000000u000000Z'
 
 
 def test_elf():
@@ -212,10 +211,6 @@ def test_elf():
     assert Zulu.elf(z.stub()) == z
 
 
-
-
-
-
 def test_zulu_elf_old():
     # Keep old tester for elf (the more the merrier)
     z = Zulu(2020, 5, 23, 11, 22, 33)
@@ -224,7 +219,7 @@ def test_zulu_elf_old():
     dt = z.to_local()
     dtt = z.to_tz('Pacific/Easter')
 
-    assert str(z) == str(Zulu.from_stub(zstr))
+    assert str(z) == str(Zulu.from_seed(zstr))
     assert str(z) == str(Zulu.from_iso(isostr))
     assert str(z) == str(Zulu(dt))
     assert str(z) == str(Zulu(dtt))
@@ -239,7 +234,3 @@ def test_zulu_elf_old():
     dtz = z.to_tz('utc').replace(tzinfo=None)
     assert str(z) == str(Zulu.elf(dtz, tz='utc'))
     assert str(z) == str(Zulu.elf(z))
-
-
-
-

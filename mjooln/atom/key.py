@@ -3,12 +3,13 @@ import string
 import re
 
 from mjooln.core.name import Name
+from mjooln.core.seed import Seed
 from mjooln.atom.element import Element, InvalidElement
 
 logger = logging.getLogger(__name__)
 
 
-class Key(str):
+class Key(str, Seed):
     f"""
     Defines key string with limitations
 
@@ -40,8 +41,7 @@ class Key(str):
     ALLOWED_STARTSWITH = string.ascii_lowercase
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
-    REGEX_STRING = r'[a-z][a-z_]*[a-z]'
-    RE = re.compile(REGEX_STRING)
+    REGEX = rf'(?!.*{Name.CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
 
     # #: Separates key from other keys or elements, such as identity and zulu
     # #: in Atom
@@ -59,9 +59,6 @@ class Key(str):
 
     def __repr__(self):
         return f'Key(\'{self}\')'
-
-    def stub(self):
-        return self.__str__()
 
     @classmethod
     def verify_key(cls, key: str):
@@ -87,15 +84,6 @@ class Key(str):
             except InvalidElement as ee:
                 raise InvalidKey(f'Error with element \'{element}\': {ee}') \
                     from ee
-
-    @classmethod
-    def is_stub(cls,
-                key: str):
-        try:
-            cls.verify_key(key)
-            return True
-        except InvalidKey:
-            return False
 
     def elements(self):
         """ Returns key parts as defined by separator (double underscore)

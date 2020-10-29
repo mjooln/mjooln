@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln import Identity, IdentityError
+from mjooln import Identity, IdentityError, BadSeed
 
 
 def test_identity():
@@ -12,27 +12,27 @@ def test_identity():
     id3 = Identity()
     assert Identity(id1) == id1
     idstr = f'Some {id1} thing with {id2} identities {id3} spread in between'
-    assert Identity.find_all(idstr) == [id1, id2, id3]
-    with pytest.raises(IdentityError):
-        id1 = Identity.find_one('No id here')
-    assert Identity.is_in(f'One id {id1} here')
-    assert not Identity.is_in('No id here')
+    assert Identity.find_seeds(idstr) == [id1, id2, id3]
+    with pytest.raises(BadSeed):
+        id1 = Identity.find_seed('No id here')
+    assert Identity.seed_in(f'One id {id1} here')
+    assert not Identity.seed_in('No id here')
 
 
 def test_is_identity():
     id_str = 'B92F736B_C59F_487C_861B_92A788CC385A'
-    assert Identity.is_stub(id_str)
-    assert not Identity.is_stub('No identity here')
+    assert Identity.is_seed(id_str)
+    assert not Identity.is_seed('No identity here')
     not_id_str = 'B92F7_6B_C59F_487C_861B_92A788CC385A'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
     not_id_str = 'B92F736B_C59F_487C_861B_92A788CC385AA'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
     not_id_str = 'B92F736B_C59F_487C_861B_92A788cC385A'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
     not_id_str = 'B9F736B_C59F_487C_861B_92A788CC385A'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
     not_id_str = 'B92F736B_C59F_487C861B_92A788CC385A'
-    assert not Identity.is_stub(not_id_str)
+    assert not Identity.is_seed(not_id_str)
 #
 # def test_identity():
 #     ids = [Identity._make_string() for x in range(3)]
