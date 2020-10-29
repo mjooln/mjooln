@@ -1,4 +1,4 @@
-from mjooln.core.name import Name, StubError
+from mjooln.core.name import Name
 from mjooln.core.dic import Dic, DicError
 from mjooln.core.doc import Doc, JSON, YAML, DocError
 from mjooln.core.seed import Seed, BadSeed

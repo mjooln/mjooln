@@ -6,7 +6,7 @@ from mjooln import Seed, BadSeed
 @pytest.fixture()
 def sample():
     class SampleSeed(str, Seed):
-        _REGEX = r'\d'
+        REGEX = r'\d'
 
         @classmethod
         def from_seed(cls, str_: str):

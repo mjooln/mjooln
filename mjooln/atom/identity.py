@@ -26,9 +26,9 @@ class Identity(str, Seed):
 
     """
 
-    _REGEX = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
+    REGEX = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
              r'\_[0-9A-F]{12}'
-    _LENGTH = 36
+    LENGTH = 36
 
     @classmethod
     def from_seed(cls, str_: str):
