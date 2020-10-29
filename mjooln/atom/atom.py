@@ -15,7 +15,7 @@ class AtomError(Exception):
     pass
 
 
-class Atom(Doc):
+class Atom(Doc, Seed):
     """ Unique identifier intended for objects and data sets alike
 
     The timestamp (zulu) defines start time (t0) of data set, or the time of
@@ -45,34 +45,38 @@ class Atom(Doc):
             '20200522T131318u179169Z___some_key___060AFBD5_D865_4974_8E37_FDD5C55E7CD8'
 
     """
-    _REGE
+    # _REGEX = Name.CLASS_SEPARATOR.join([Zulu._REGEX,
+    #                                     Key._REGEX,
+    #                                     Identity._REGEX])
+
+    _REGEX = r'\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{12}'
+
+    # @classmethod
+    # def is_stub(cls,
+    #             stub: str):
+    #     """
+    #     Check if string is a valid Atom stub
+    #
+    #     :param stub: Possible Atom stub
+    #     :return: True if stub is valid, False if not
+    #     :rtype: bool
+    #     """
+    #     parts = stub.split(Name.CLASS_SEPARATOR)
+    #     if len(parts) != 3:
+    #         return False
+    #     z, k, i = parts
+    #     if not Zulu.is_seed(z) \
+    #             or not Key.is_seed(k) \
+    #             or not Identity.is_seed(i):
+    #         return False
+    #     return True
 
     @classmethod
-    def is_stub(cls,
-                stub: str):
-        """
-        Check if string is a valid Atom stub
-
-        :param stub: Possible Atom stub
-        :return: True if stub is valid, False if not
-        :rtype: bool
-        """
-        parts = stub.split(Name.CLASS_SEPARATOR)
-        if len(parts) != 3:
-            return False
-        z, k, i = parts
-        if not Zulu.is_seed(z) \
-                or not Key.is_seed(k) \
-                or not Identity.is_seed(i):
-            return False
-        return True
-
-    @classmethod
-    def from_stub(cls,
-                  stub: str):
-        if not cls.is_stub(stub):
-            raise AtomError(f'Invalid atom stub: {stub}')
-        zulu, key, identity = stub.split(Name.CLASS_SEPARATOR)
+    def from_seed(cls,
+                  str_: str):
+        if not cls.is_seed(str_):
+            raise AtomError(f'Invalid atom seed: {str_}')
+        zulu, key, identity = str_.split(Name.CLASS_SEPARATOR)
         return cls(key=Key(key),
                    zulu=Zulu.from_seed(zulu),
                    identity=Identity(identity))
@@ -88,8 +92,8 @@ class Atom(Doc):
             elif isinstance(arg, str):
                 if Key.is_seed(arg):
                     return cls(arg)
-                elif cls.is_stub(arg):
-                    return cls.from_stub(arg)
+                elif cls.is_seed(arg):
+                    return cls.from_seed(arg)
                 else:
                     raise AtomError(f'This input string is nowhere near '
                                     f'what I need to create an Atom: {arg}')
@@ -206,9 +210,6 @@ class Atom(Doc):
     def identity(self):
         return self.__identity
 
-    def stub(self):
-        return str(self)
-
     def to_dict(self,
                 ignore_private: bool = True):
         return {
@@ -303,7 +304,8 @@ class Atom(Doc):
             keys = [str(self.__key)]
         else:
             # TODO: Use key sep. At least as default
-            keys = make(self.__key.elements(), key_level, sep=Name.ELEMENT_SEPARATOR)
+            keys = make(self.__key.elements(), key_level,
+                        sep=Name.ELEMENT_SEPARATOR)
 
         zs = self.__zulu.str
         if date_level is None:

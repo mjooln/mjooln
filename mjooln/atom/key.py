@@ -41,7 +41,7 @@ class Key(str, Seed):
     ALLOWED_STARTSWITH = string.ascii_lowercase
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
-    _REGEX = rf'^(?!.*{Name.CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]$'
+    _REGEX = rf'(?!.*{Name.CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
 
     # #: Separates key from other keys or elements, such as identity and zulu
     # #: in Atom

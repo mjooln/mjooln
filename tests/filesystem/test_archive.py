@@ -15,7 +15,7 @@ def test_zip_to_gz(tmp_folder, tmp_files):
 
     zip_files = []
     for file in tmp_files:
-        zip_file = mj.File.join(tmp_folder, file.seed() + '.zip')
+        zip_file = mj.File.join(tmp_folder, file.stub() + '.zip')
         with zipfile.ZipFile(zip_file, 'w') as myzip:
             myzip.write(file)
         zip_files.append(zip_file)

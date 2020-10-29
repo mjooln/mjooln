@@ -33,7 +33,7 @@ class Element(str, Seed):
         'longer_digit2'
 
     """
-    _REGEX = r'^(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]$'
+    _REGEX = r'(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]'
 
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
     ALLOWED_STARTSWITH = string.ascii_lowercase + string.digits

@@ -178,7 +178,7 @@ class Root:
             raise NotRootException(f'Cannot make {cls._name()} of this '
                                    f'input: {folder.__repr__()}')
         key = folder.name()
-        if not Key.is_stub(key):
+        if not Key.is_seed(key):
             raise NotRootException(f'Cannot make {cls._name()} when folder '
                                    f'name is not a valid Key: {folder.name()}')
         key = Key(key)
@@ -219,7 +219,7 @@ class Root:
             raise NotRootException(f'Folder does not exist: '
                                    f'{self._folder}; '
                                    f'Use {self._name()}.plant()')
-        if not Key.is_stub(self._folder.name()):
+        if not Key.is_seed(self._folder.name()):
             raise NotRootException(f'Folder name \'{self._folder.name()}\' '
                                    f'is not a valid key, i.e. folder is '
                                    f'not a valid {self._name()}')

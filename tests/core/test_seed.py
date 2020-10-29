@@ -28,9 +28,9 @@ def test_seed_in(sample):
     assert not sample.seed_in('a')
     assert not sample.seed_in('aa')
     assert sample.seed_in('5')
-    assert not sample.seed_in('44')
-    assert not sample.seed_in('b4')
-    assert not sample.seed_in('4b')
+    assert sample.seed_in('44')
+    assert sample.seed_in('b4')
+    assert sample.seed_in('4b')
 
 
 def test_find_seed(sample):
