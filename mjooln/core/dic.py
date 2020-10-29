@@ -6,8 +6,7 @@ class DicError(Exception):
 
 
 class Dic:
-    """
-    Enables child classes to mirror attributes and dictionaries
+    """Enables child classes to mirror attributes and dictionaries
 
     Private variables start with underscore, and are ignored by default.
 
@@ -24,7 +23,9 @@ class Dic:
     @classmethod
     def from_dict(cls,
                   data: dict):
-        return cls(**data)
+        doc = cls()
+        doc.add(data)
+        return doc
 
     @classmethod
     def default(cls):
@@ -115,7 +116,7 @@ class Dic:
 
     def print(self,
               ignore_private=True,
-              indent=4*' ',
+              indent=4 * ' ',
               width=80,
               flatten=False,
               separator=Name.ELEMENT_SEPARATOR):
@@ -124,21 +125,22 @@ class Dic:
         purposes
         """
         text = f'--{indent}[[ {type(self).__name__} ]]{indent}'
-        text += (width-len(text)) * '-'
+        text += (width - len(text)) * '-'
         print(text)
         if not flatten:
             dic = self.to_dict(ignore_private=ignore_private)
         else:
             dic = self.flatten(sep=separator)
         self._print(dic, level=0)
-        print(width*'-')
+        print(width * '-')
 
     def _print(self, dic, level=0, indent=4 * ' '):
         for key, item in dic.items():
             if isinstance(item, dict):
                 self._print(item, level=level + 1)
             else:
-                print(level*indent + f'{key}: [{type(item).__name__}] {item} ')
+                print(
+                    level * indent + f'{key}: [{type(item).__name__}] {item} ')
 
     def print_flat(self,
                    ignore_private=True,

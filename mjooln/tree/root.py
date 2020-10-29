@@ -178,7 +178,7 @@ class Root:
             raise NotRootException(f'Cannot make {cls._name()} of this '
                                    f'input: {folder.__repr__()}')
         key = folder.name()
-        if not Key.is_stub(key):
+        if not Key.is_seed(key):
             raise NotRootException(f'Cannot make {cls._name()} when folder '
                                    f'name is not a valid Key: {folder.name()}')
         key = Key(key)
@@ -219,7 +219,7 @@ class Root:
             raise NotRootException(f'Folder does not exist: '
                                    f'{self._folder}; '
                                    f'Use {self._name()}.plant()')
-        if not Key.is_stub(self._folder.name()):
+        if not Key.is_seed(self._folder.name()):
             raise NotRootException(f'Folder name \'{self._folder.name()}\' '
                                    f'is not a valid key, i.e. folder is '
                                    f'not a valid {self._name()}')
@@ -245,7 +245,7 @@ class Root:
         """
         if self._folder.name() != self._key:
             raise NotRootException('Folder key mismatch')
-        if self.atom.key != self._key:
+        if self.atom.key() != self._key:
             raise NotRootException('Atom key folder key mismatch')
         if self.species != self.SPECIES:
             raise NotRootException('Species mismatch')
@@ -270,7 +270,7 @@ class Root:
     def _write(self):
         doc = {
             'atom': self.atom.to_doc(),
-            'species': self.species.stub(),
+            'species': self.species.seed(),
             'trunk': self.trunk.to_doc(),
         }
         self._file.write(doc)
@@ -362,15 +362,15 @@ class Root:
         # TODO: Handle hidden files..
         if len(self.list()) > 0:
             if with_force:
-                if key == self.atom.key and identity == self.atom.identity:
+                if key == self.atom.key() and identity == self.atom.identity():
                     self.sleep()
                     self._folder.empty(name=key)
                 else:
                     raise RootError(f'Root folder ({self}) is not empty. '
                                     f'Enter root key and identity with '
                                     f'uproot_with_force=True: '
-                                    f'key={self.atom.key}, '
-                                    f'identity={self.atom.identity}')
+                                    f'key={self.atom.key()}, '
+                                    f'identity={self.atom.identity()}')
             else:
                 raise RootError(f'Root folder ({self}) is not empty. '
                                 f'Uproot with force to empty it: '

@@ -1,6 +1,7 @@
 import logging
 
 from mjooln.core.name import Name
+from mjooln.core.seed import Seed
 from mjooln.core.doc import Doc
 
 from mjooln.atom.zulu import Zulu
@@ -14,7 +15,7 @@ class AtomError(Exception):
     pass
 
 
-class Atom(Doc):
+class Atom(Doc, Seed):
     """ Unique identifier intended for objects and data sets alike
 
     The timestamp (zulu) defines start time (t0) of data set, or the time of
@@ -44,35 +45,40 @@ class Atom(Doc):
             '20200522T131318u179169Z___some_key___060AFBD5_D865_4974_8E37_FDD5C55E7CD8'
 
     """
+    # _REGEX = Name.CLASS_SEPARATOR.join([Zulu._REGEX,
+    #                                     Key._REGEX,
+    #                                     Identity._REGEX])
+
+    REGEX = r'\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{12}'
+
+    # @classmethod
+    # def is_stub(cls,
+    #             stub: str):
+    #     """
+    #     Check if string is a valid Atom stub
+    #
+    #     :param stub: Possible Atom stub
+    #     :return: True if stub is valid, False if not
+    #     :rtype: bool
+    #     """
+    #     parts = stub.split(Name.CLASS_SEPARATOR)
+    #     if len(parts) != 3:
+    #         return False
+    #     z, k, i = parts
+    #     if not Zulu.is_seed(z) \
+    #             or not Key.is_seed(k) \
+    #             or not Identity.is_seed(i):
+    #         return False
+    #     return True
 
     @classmethod
-    def is_stub(cls,
-                stub: str):
-        """
-        Check if string is a valid Atom stub
-
-        :param stub: Possible Atom stub
-        :return: True if stub is valid, False if not
-        :rtype: bool
-        """
-        parts = stub.split(Name.CLASS_SEPARATOR)
-        if len(parts) != 3:
-            return False
-        z, k, i = parts
-        if not Zulu.is_stub(z) \
-                or not Key.is_stub(k) \
-                or not Identity.is_stub(i):
-            return False
-        return True
-
-    @classmethod
-    def from_stub(cls,
-                  stub: str):
-        if not cls.is_stub(stub):
-            raise AtomError(f'Invalid atom stub: {stub}')
-        zulu, key, identity = stub.split(Name.CLASS_SEPARATOR)
+    def from_seed(cls,
+                  str_: str):
+        if not cls.is_seed(str_):
+            raise AtomError(f'Invalid atom seed: {str_}')
+        zulu, key, identity = str_.split(Name.CLASS_SEPARATOR)
         return cls(key=Key(key),
-                   zulu=Zulu.from_stub(zulu),
+                   zulu=Zulu.from_seed(zulu),
                    identity=Identity(identity))
 
     @classmethod
@@ -84,14 +90,14 @@ class Atom(Doc):
             if isinstance(arg, Key):
                 return cls(arg)
             elif isinstance(arg, str):
-                if Key.is_stub(arg):
+                if Key.is_seed(arg):
                     return cls(arg)
-                elif cls.is_stub(arg):
-                    return cls.from_stub()
+                elif cls.is_seed(arg):
+                    return cls.from_seed(arg)
                 else:
                     raise AtomError(f'This input string is nowhere near '
                                     f'what I need to create an Atom: {arg}')
-            elif Key.is_stub(arg):
+            elif Key.is_seed(arg):
                 return cls(arg)
             else:
                 raise AtomError(f'How the fuck am I supposed to create an atom '
@@ -120,6 +126,17 @@ class Atom(Doc):
     def default(cls):
         raise AtomError('Atom does not have a default value')
 
+    @classmethod
+    def from_dict(cls,
+                  data: dict):
+        zulu = data.pop('zulu')
+        key = data.pop('key')
+        identity = data.pop('identity')
+        atom = cls(key=key, zulu=zulu, identity=identity)
+        atom.add(data)
+        return atom
+
+    # TODO: Make key, identity, zulu private, with getters (keep hashable)
     def __init__(self,
                  key,
                  zulu: Zulu = None,
@@ -134,9 +151,9 @@ class Atom(Doc):
         # Initialize Doc class
         super(Atom, self).__init__()
         if isinstance(key, str):
-            if Key.is_stub(key):
+            if Key.is_seed(key):
                 key = Key(key)
-            elif Atom.is_stub(key):
+            elif Atom.is_seed(key):
                 raise AtomError(f'Cannot instantiate with Atom stub. '
                                 f'Use Atom.from_stub()')
             else:
@@ -150,9 +167,9 @@ class Atom(Doc):
         if not identity:
             identity = Identity()
 
-        self.zulu = zulu
-        self.key = key
-        self.identity = identity
+        self.__zulu = zulu
+        self.__key = key
+        self.__identity = identity
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):
@@ -164,24 +181,50 @@ class Atom(Doc):
         return not self.__eq__(other)
 
     def __str__(self):
-        return Name.CLASS_SEPARATOR.join([str(self.zulu),
-                                          str(self.key),
-                                          str(self.identity)])
+        return Name.CLASS_SEPARATOR.join([str(self.__zulu),
+                                          str(self.__key),
+                                          str(self.__identity)])
 
     def __repr__(self):
-        return f'Atom(key=\'{self.key}\', ' \
-               f'zulu={self.zulu.__repr__()}, ' \
-               f'identity={self.identity.__repr__()})'
+        return f'Atom(key=\'{self.__key}\', ' \
+               f'zulu={self.__zulu.__repr__()}, ' \
+               f'identity={self.__identity.__repr__()})'
 
-    def stub(self):
-        return str(self)
+    def __hash__(self):
+        return hash((self.__zulu, self.__key, self.__identity))
+
+    def __lt__(self, other):
+        return (self.__zulu, self.__key, self.__identity) < \
+               (other.__zulu, other.__key, other.__identity)
+
+    def __gt__(self, other):
+        return (self.__zulu, self.__key, self.__identity) > \
+               (other.__zulu, other.__key, other.__identity)
+
+    def key(self):
+        return self.__key
+
+    def zulu(self):
+        return self.__zulu
+
+    def identity(self):
+        return self.__identity
+
+    def to_dict(self,
+                ignore_private: bool = True):
+        return {
+            'zulu': self.__zulu,
+            'key': self.__key,
+            'identity': self.__identity,
+        }
 
     def to_doc(self,
                ignore_private: bool = True):
+        # TODO: Replace stub with to_doc/from_doc (from Doc)
         return {
-            'zulu': self.zulu.iso(),
-            'key': str(self.key),
-            'identity': str(self.identity),
+            'zulu': self.__zulu.iso(),
+            'key': self.__key.seed(),
+            'identity': self.__identity.seed(),
         }
 
     @classmethod
@@ -258,12 +301,13 @@ class Atom(Doc):
                 return [sep.join(parts[:-level])]
 
         if key_level is None:
-            keys = [str(self.key)]
+            keys = [str(self.__key)]
         else:
             # TODO: Use key sep. At least as default
-            keys = make(self.key.elements(), key_level, sep=Name.ELEMENT_SEPARATOR)
+            keys = make(self.__key.elements(), key_level,
+                        sep=Name.ELEMENT_SEPARATOR)
 
-        zs = self.zulu.str
+        zs = self.__zulu.str
         if date_level is None:
             dates = [zs.date]
         else:

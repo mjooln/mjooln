@@ -100,5 +100,5 @@ def medium_tree(tmp_folder):
         file = file.rename(new_name)
         tree.grow(file, delete_native=True)
     yield tree
-    tree.uproot(with_force=True, key=tree.atom.key, identity=tree.atom.identity)
+    tree.uproot(with_force=True, key=tree.atom.__key, identity=tree.atom.__identity)
     tmp_folder.empty(name=tmp_folder.name())

@@ -2,6 +2,7 @@ import logging
 import string
 
 from mjooln.core.name import Name
+from mjooln.core.seed import Seed
 
 logger = logging.getLogger(__name__)
 
@@ -10,7 +11,7 @@ class InvalidElement(Exception):
     pass
 
 
-class Element(str):
+class Element(str, Seed):
     """
     Defines element string with limitations
 
@@ -32,6 +33,7 @@ class Element(str):
         'longer_digit2'
 
     """
+    REGEX = r'(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]'
 
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
     ALLOWED_STARTSWITH = string.ascii_lowercase + string.digits
@@ -85,15 +87,6 @@ class Element(str):
                 f'reserved for separating Elements in a Key.'
                 f'Element \'{element}\' cannot contain '
                 f'\'{Name.CLASS_SEPARATOR}\'')
-
-    @classmethod
-    def is_stub(cls,
-                element: str):
-        try:
-            cls.verify_element(element)
-            return True
-        except InvalidElement:
-            return False
 
     @classmethod
     def elf(cls, element):

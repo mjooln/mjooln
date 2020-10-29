@@ -12,10 +12,10 @@ class Leaf(File, Atom):
         File.__init__(self)
         if not self.exists():
             raise LeafError(f'Leaf path does not exist: {self}')
-        if not Atom.is_stub(self.stub()):
+        if not Atom.is_seed(self.stub()):
             raise LeafError(f'File is not leaf: {self}')
-        atom = Atom.from_stub(self.stub())
+        atom = Atom.from_seed(self.stub())
         Atom.__init__(self,
-                      key=atom.key,
-                      identity=atom.identity,
-                      zulu=atom.zulu)
+                      key=atom.key(),
+                      identity=atom.identity(),
+                      zulu=atom.zulu())
