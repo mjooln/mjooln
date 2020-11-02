@@ -29,7 +29,7 @@ class Folder(Path):
         :return: Path to home folder
         :rtype: Path
         """
-        return cls(os.path.expanduser('~'))
+        return Folder(os.path.expanduser('~'))
 
     @classmethod
     def current(cls):

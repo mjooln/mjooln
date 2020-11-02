@@ -1,4 +1,6 @@
-from mjooln import Name, Path, Folder, Key, Element, Atom, FileName, File, \
+from functools import lru_cache
+
+from mjooln import Name, Folder, Key, Element, Atom, FileName, File, \
     FileSystem
 from mjooln.tree.root import Root
 from mjooln.tree.tree import Tree
@@ -107,9 +109,7 @@ class Ground(Folder):
         return grounds
 
     @classmethod
-    def settle(cls,
-               folder,
-               key: Key):
+    def settle(cls, folder, key):
         """
         Create new ground in the specified folder path, with the given key.
 
@@ -121,6 +121,7 @@ class Ground(Folder):
         :rtype: Ground
         """
         folder = Folder.elf(folder)
+        key = Key.elf(key)
         if not folder.exists():
             raise GroundProblem(f'Cannot settle ground in non existent '
                                 f'path: {folder}')
@@ -140,25 +141,22 @@ class Ground(Folder):
         return cls(folder)
 
     @classmethod
-    def settle_home(cls):
-        return cls.settle(Folder.home(), key=Key('home'))
-
-    @classmethod
+    @lru_cache()
     def home(cls):
         home = Folder.home()
         if not Ground.is_in(home):
             return cls.settle(home, key=Key('home'))
-        return cls(Folder.home())
+        return cls(home)
 
     def __init__(self, folder):
         super(Ground, self).__init__()
         self.atom = None
-        self.cave = None
+        self.__cave = None
         key = self._get_key(folder)
         self._ground_folder = self._get_ground_folder(folder, key)
-        self.cave, cave_file = self._cave_and_file(self._ground_folder, key)
-        if not self.cave.exists():
-            raise GroundProblem(f'Missing cave folder: {self.cave}')
+        self.__cave, cave_file = self._cave_and_file(self._ground_folder, key)
+        if not self.__cave.exists():
+            raise GroundProblem(f'Missing cave folder: {self.__cave}')
         if not cave_file.exists():
             raise GroundProblem(f'Missing cave file: {cave_file}')
         self.atom = Atom.from_doc(cave_file.read())
@@ -170,6 +168,10 @@ class Ground(Folder):
 
     def __repr__(self):
         return f'Ground(\'{self}\')'
+
+    @lru_cache()
+    def cave(self):
+        return self.__cave
 
     def walk(self,
              include_files: bool = True,
@@ -247,3 +249,15 @@ class Ground(Folder):
         for r in self._trees(self, depth=1, max_depth=max_depth):
             trees.append(r)
         return trees
+
+    # def unsettle(self, force=False, key=None):
+    #     if not self.__cave.is_empty():
+    #         if not force or key != self.atom.key():
+    #             raise GroundProblem(f'Cave is not empty. Use force=True, and '
+    #                                 f'key={self.atom.key()}')
+    #         self.__cave.empty()
+    #     self.__cave.remove()
+    #     _, cave_file = self._cave_and_file(self._ground_folder,
+    #                                        self.atom.key())
+    #     cave_file.delete()
+    #     self.remove()
