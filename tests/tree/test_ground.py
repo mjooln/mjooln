@@ -1,5 +1,5 @@
 import pytest
-from mjooln import File, NotRootException, Key, Atom
+from mjooln import Key, Atom
 from mjooln.tree.ground import GroundProblem, Ground, NoGround
 from mjooln.tree.root import Root
 from mjooln.filesystem.folder import Folder
@@ -11,7 +11,7 @@ def test_settle(tmp_folder):
     assert ground.atom.key() == 'test_ground'
     assert ground.list() == []
     assert len(list(ground.walk())) == 0
-    assert len(ground.cave.list()) == 0
+    assert len(ground.cave().list()) == 0
     ground = Ground(tmp_folder)
     assert ground.atom.key() == 'test_ground'
 
@@ -52,9 +52,9 @@ def test_cave(tmp_folder, tmp_files):
     ground = Ground.settle(tmp_folder, Key('test_ground'))
     assert len(ground.list()) == len(tmp_files)
     for file in tmp_files:
-        file.move(ground.cave)
+        file.move(ground.cave())
     assert len(ground.list()) == 0
-    assert len(ground.cave.list()) == len(tmp_files)
+    assert len(ground.cave().list()) == len(tmp_files)
 
 
 def test_roots(tmp_folder, tmp_files):

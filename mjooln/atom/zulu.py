@@ -21,6 +21,7 @@ class ZuluError(Exception):
 
 class Zulu(datetime.datetime, Seed):
     # TODO: Revise documentation
+    # TODO: Round to millisecond etc. And floor. Check Arrow how its done
     """Timezone aware datetime objects in UTC
 
     From constructor::

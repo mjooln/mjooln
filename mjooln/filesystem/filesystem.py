@@ -17,7 +17,7 @@ class FileSystem:
     # TODO: Move factoryish methods in here from other path classes
     # TODO: Add convenience methods for Tree
     # TODO: Make separate folder for filesystem. Core has crypt and dicdoc
-
+    # TODO: Allow none as input to liste etc, so that a default can be used (current dir for ex)
     @classmethod
     def folder(cls, *args):
         return Folder.join(*args)

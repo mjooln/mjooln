@@ -137,10 +137,11 @@ class Dic:
     def _print(self, dic, level=0, indent=4 * ' '):
         for key, item in dic.items():
             if isinstance(item, dict):
+                print(level * indent + f'{key}:')
                 self._print(item, level=level + 1)
             else:
-                print(
-                    level * indent + f'{key}: [{type(item).__name__}] {item} ')
+                print(level * indent + f'{key}: '
+                                       f'[{type(item).__name__}] {item} ')
 
     def print_flat(self,
                    ignore_private=True,
