@@ -4,7 +4,7 @@ from mjooln import Root, RootError, NotRootException, ErraticWakeSleep, \
 
 
 def test_plant(tmp_folder):
-    root = Root.plant(tmp_folder, Key('my_root'))
+    root = Root.plant(tmp_folder, 'my_root')
     assert root._key == 'my_root'
     assert root.atom.key() == 'my_root'
     file = root._file
@@ -39,7 +39,7 @@ def test_not_root(tmp_folder):
 
 
 def test_sleep_wake(tmp_folder):
-    root = Root.plant(tmp_folder, Key('my_root'))
+    root = Root.plant(tmp_folder, 'my_root')
     assert root.awake()
     assert not root.asleep()
     assert root.awake()
@@ -79,25 +79,25 @@ def test_sleep_wake(tmp_folder):
 
 
 def test_wake_sleep_error(tmp_folder):
-    root = Root.plant(tmp_folder, Key('my_root'))
+    root = Root.plant(tmp_folder, 'my_root')
     root.touch()
     root.species = 'donald'
     with pytest.raises(ErraticWakeSleep):
         root.touch()
 
-    root = Root.plant(tmp_folder, Key('my_root2'))
+    root = Root.plant(tmp_folder, 'my_root2')
     root.touch()
     root.atom.__key = Key('donald')
     with pytest.raises(ErraticWakeSleep):
         root.touch()
 
-    root = Root.plant(tmp_folder, Key('my_root3'))
+    root = Root.plant(tmp_folder, 'my_root3')
     root.touch()
     root.atom.__zulu = Zulu()
     with pytest.raises(ErraticWakeSleep):
         root.touch()
 
-    root = Root.plant(tmp_folder, Key('my_root4'))
+    root = Root.plant(tmp_folder, 'my_root4')
     root.touch()
     root.atom.__identity = Identity()
     with pytest.raises(ErraticWakeSleep):
@@ -105,7 +105,7 @@ def test_wake_sleep_error(tmp_folder):
 
 
 def test_trunk(tmp_folder):
-    root = Root.plant(tmp_folder, Key('my_root'))
+    root = Root.plant(tmp_folder, 'my_root')
     root.touch()
     root.trunk.test = 'trunk_test'
     root.touch()
@@ -114,7 +114,7 @@ def test_trunk(tmp_folder):
     root = Root(tmp_folder.append('my_root'))
     assert root.trunk.test == 'trunk_test'
 
-    root = Root.plant(tmp_folder, Key('my_root2'))
+    root = Root.plant(tmp_folder, 'my_root2')
     root.touch()
     root.trunk.test = 'trunk_test'
     root.trunk.number = 34.55
@@ -151,7 +151,7 @@ def test_elf(tmp_folder):
 
 def test_list(tmp_folder, tmp_files):
     num_files = len(tmp_files)
-    root = Root.plant(tmp_folder, Key('my_root'))
+    root = Root.plant(tmp_folder, 'my_root')
     for file in tmp_files:
         file.move(root._folder)
     rfiles = root.list()
@@ -160,7 +160,7 @@ def test_list(tmp_folder, tmp_files):
 
 def test_walk(tmp_folder, tmp_files):
     num_files = len(tmp_files)
-    root = Root.plant(tmp_folder, Key('my_root'))
+    root = Root.plant(tmp_folder, 'my_root')
     for file in tmp_files:
         file.move(root._folder)
     rfiles = []
@@ -188,9 +188,9 @@ def test_walk(tmp_folder, tmp_files):
 
 
 def test_uproot(tmp_folder, tmp_files):
-    root = Root.plant(tmp_folder, Key('my_root'))
+    root = Root.plant(tmp_folder, 'my_root')
     root.uproot()
-    root = Root.plant(tmp_folder, Key('my_root'))
+    root = Root.plant(tmp_folder, 'my_root')
     for file in tmp_files:
         file.move(root._folder)
     with pytest.raises(RootError):

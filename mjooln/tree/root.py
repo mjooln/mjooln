@@ -79,6 +79,7 @@ class Root:
 
     @classmethod
     def walk_roots(cls, folder):
+        folder = Folder.elf(folder)
         for fo in FileSystem.walk(folder,
                                   include_folders=True,
                                   include_files=False):
@@ -87,9 +88,10 @@ class Root:
 
     @classmethod
     def list_roots(cls,
-                   folder: Folder,
+                   folder,
                    pattern: str = '*',
                    recursive: bool = False):
+        folder = Folder.elf(folder)
         return [cls(x) for x in
                 FileSystem.list_folders(folder,
                                         pattern=pattern,
@@ -98,7 +100,7 @@ class Root:
 
     @classmethod
     def plant(cls,
-              folder: Folder,
+              folder,
               key: Key,
               trunk: TRUNK = TRUNK()):
         """
@@ -113,6 +115,7 @@ class Root:
         :rtype: Root
         """
         # TODO: Require Ground to plant Root?
+        folder = Folder.elf(folder)
         if not folder.exists():
             raise RootError(f'Folder does not exist: {folder}; '
                             f'Cannot plant root in non existent folder. '
@@ -129,9 +132,11 @@ class Root:
 
     @classmethod
     def _make_file(cls,
-                   root_folder: Folder,
-                   key: Key,
+                   root_folder,
+                   key,
                    trunk: TRUNK = TRUNK()):
+        root_folder = Folder.elf(root_folder)
+        key = Key(key)
         file = cls._get_file(root_folder)
         if file.exists():
             raise RootError(f'Cannot make existing {cls._name()} file: '
