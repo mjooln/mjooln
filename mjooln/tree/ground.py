@@ -160,7 +160,7 @@ class Ground(Folder):
         self.atom = None
         self.__cave = None
         key = self._get_key(folder)
-        self._ground_folder = self._get_ground_folder(folder, key)
+        self._ground_folder = self._get_ground_folder(self, key)
         self.__cave, cave_file = self._cave_and_file(self._ground_folder, key)
         if not self.__cave.exists():
             raise GroundProblem(f'Missing cave folder: {self.__cave}')
@@ -183,7 +183,7 @@ class Ground(Folder):
     def walk(self,
              include_files: bool = True,
              include_folders: bool = True):
-        for x in FileSystem.walk(Folder(self),
+        for x in FileSystem.walk(self,
                                  include_files=include_files,
                                  include_folders=include_folders):
             if not x.startswith(self._ground_folder):
