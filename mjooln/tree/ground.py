@@ -25,6 +25,7 @@ class Ground(Folder):
     under ``ground``.
     """
 
+    HOME = 'home'
     CAVE = Element('cave')
     GROUND_PREFIX = f'.ground{Name.CLASS_SEPARATOR}'
     CAVE_FOLDER_NAME = CAVE
@@ -145,8 +146,14 @@ class Ground(Folder):
     def home(cls):
         home = Folder.home()
         if not Ground.is_in(home):
-            return cls.settle(home, key=Key('home'))
+            return cls.settle(home, key=cls.HOME)
         return cls(home)
+
+    @classmethod
+    @lru_cache()
+    def crib(cls):
+        home = cls.home()
+        return home.cave()
 
     def __init__(self, folder):
         super(Ground, self).__init__()
