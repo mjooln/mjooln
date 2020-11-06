@@ -4,6 +4,7 @@ import pytz
 import dateutil
 from dateutil.parser import parse as dateparser
 import re
+from collections import namedtuple
 
 from mjooln.core.seed import Seed
 
@@ -17,6 +18,20 @@ logger = logging.getLogger(__name__)
 
 class ZuluError(Exception):
     pass
+
+
+ZuluStr = namedtuple('ZuluStr', [
+    'year',
+    'month',
+    'day',
+    'hour',
+    'minute',
+    'second',
+    'microsecond',
+    'date',
+    'time',
+    'seed',
+])
 
 
 class Zulu(datetime.datetime, Seed):
@@ -112,56 +127,6 @@ class Zulu(datetime.datetime, Seed):
                        r'([0-5][0-9]):([0-5][0-9])(\.[0-9]+)?(Z|[+-]' \
                        r'(?:2[0-3]|[01][0-9]):[0-5][0-9])?$'
     ISO_REGEX = re.compile(ISO_REGEX_STRING)
-
-    class ZuluString:
-        """Initializes convenience strings, and is instantiated with each Zulu
-        object and stored in ``Zulu.str``. Meant as the string version of the
-        standard datetime.datetime integer values.
-
-        Examples::
-
-            z = Zulu('20200522T190137u055918Z')
-            z.year
-                2020
-            z.str.year
-                '2020'
-            z.month
-                5
-            z.str.month
-                '05'
-            z.day
-                22
-            z.str.day
-                '22'
-            z.date()
-                datetime.date(2020, 5, 22)
-            z.str.date
-                '20200522'
-            z.time()
-                datetime.time(19, 1, 37, 55918)
-            z.str.time
-                '190137'
-            z.str.microsecond
-                '055918'
-
-            isinstance(z.str, ZuluString)
-                True
-
-        """
-
-        def __init__(self, zulu):
-            # Year
-            self.year = f'{zulu.year:04d}'
-            self.month = f'{zulu.month:02d}'
-            self.day = f'{zulu.day:02d}'
-            self.hour = f'{zulu.hour:02d}'
-            self.minute = f'{zulu.minute:02d}'
-            self.second = f'{zulu.second:02d}'
-            self.microsecond = f'{zulu.microsecond:06d}'
-            self.date = self.year + self.month + self.day
-            self.time = self.hour + self.minute + self.second
-
-            self.seed = zulu.strftime(zulu._FORMAT)
 
     ############################################################################
     # String methods
@@ -511,7 +476,18 @@ class Zulu(datetime.datetime, Seed):
                       ts.hour, ts.minute, ts.second,
                       ts.microsecond, ts.tzinfo])
         self = super(Zulu, cls).__new__(cls, *args)
-        self.str = cls.ZuluString(self)
+        self.str = ZuluStr(
+            year=f'{self.year:04d}',
+            month=f'{self.month:02d}',
+            day=f'{self.day:02d}',
+            hour=f'{self.hour:02d}',
+            minute=f'{self.minute:02d}',
+            second=f'{self.second:02d}',
+            microsecond=f'{self.microsecond:06d}',
+            date=f'{self.year:04d}{self.month:02d}{self.day:02d}',
+            time=f'{self.hour:02d}{self.minute:02d}{self.second:02d}',
+            seed=self.strftime(self._FORMAT),
+        )
         return self
 
     def __str__(self):
@@ -571,7 +547,8 @@ class Zulu(datetime.datetime, Seed):
         """
         if full:
             raise ZuluError('Full isoformat not implemented. Full means it '
-                            'has fixed length no matter the value')
+                            'has fixed length no matter the value. Is needed '
+                            'for certain document database based tools')
         return self.isoformat()
 
     def format(self, pattern):

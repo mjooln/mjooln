@@ -20,7 +20,7 @@ setup(
     url='https://mjooln.readthedocs.io/en/latest/',
     keywords=['JSON', 'PATH', 'FILE', 'FOLDER', 'FILE HANDLING',
               'ENCRYPTION', 'COMPRESSION', 'AES', 'GZIP', 'UUID', 'UTC',
-              'MD5 CHECKSUM'],
+              'MD5 CHECKSUM', 'DATA SCIENCE'],
     install_requires=[
         'python-dateutil',
         'pytz',
@@ -38,5 +38,6 @@ setup(
         'Programming Language :: Python :: 3.6',
         'Programming Language :: Python :: 3.7',
         'Programming Language :: Python :: 3.8',
+        'Programming Language :: Python :: 3.9',
     ],
 )
