@@ -206,6 +206,22 @@ class File(Path):
     # TODO: Facilitate child classes with custom read/write needs
 
     @classmethod
+    def make(cls,
+             folder,
+             stub: str,
+             extension: str,
+             is_hidden: bool = False,
+             is_compressed: bool = False,
+             is_encrypted: bool = False):
+        folder = Folder.elf(folder)
+        file_name = FileName.make(stub=stub,
+                                  extension=extension,
+                                  is_hidden=is_hidden,
+                                  is_compressed=is_compressed,
+                                  is_encrypted=is_encrypted)
+        return cls.join(folder, file_name)
+
+    @classmethod
     def join(cls, *args):
         # Purely cosmetic for IDE
         return super().join(*args)
@@ -650,7 +666,8 @@ class File(Path):
 
     def copy(self,
              new_folder: Folder,
-             new_name: bool = None):
+             new_name: str = None,
+             overwrite: bool = False):
         """
         Copy file to a new folder, and optionally give it a new name
 
@@ -669,6 +686,9 @@ class File(Path):
             new_file = File.join(new_folder, new_name)
         else:
             new_file = File.join(new_folder, self.name())
+        if not overwrite and new_file.exists():
+            raise FileError(f'Target file exists: {new_file}; '
+                            f'Use overwrite=True to overwrite')
         shutil.copyfile(self, new_file)
         return new_file
 

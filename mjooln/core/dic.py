@@ -137,7 +137,7 @@ class Dic:
     def _print(self, dic, level=0, indent=4 * ' '):
         for key, item in dic.items():
             if isinstance(item, dict):
-                print(level * indent + f'{key}:')
+                print(level * indent + f'{key}: [dict]')
                 self._print(item, level=level + 1)
             else:
                 print(level * indent + f'{key}: '

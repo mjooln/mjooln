@@ -207,7 +207,7 @@ class Root:
     def _name(cls):
         return cls.__name__
 
-    def __init__(self, folder: Folder):
+    def __init__(self, folder):
         self.__elf = False
         self._folder = None
         self._key = None
@@ -219,7 +219,7 @@ class Root:
             raise NotRootException(f'NoneType object is not a valid'
                                    f'{self._name()}. '
                                    f'Use {self._name()}.plant()')
-        self._folder = folder
+        self._folder = Folder.elf(folder)
         if not self._folder.exists():
             raise NotRootException(f'Folder does not exist: '
                                    f'{self._folder}; '
