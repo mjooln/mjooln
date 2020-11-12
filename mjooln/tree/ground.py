@@ -100,13 +100,26 @@ class Ground(Folder):
                     yield ground
 
     @classmethod
-    def find_ground(cls, folder, max_depth=1):
+    def _locate(cls, folder, max_depth=1):
         folder = Folder.elf(folder)
         grounds = []
         if cls.is_in(folder):
             grounds.append(Ground(folder))
         for ground in cls._grounds(folder, depth=1, max_depth=max_depth):
             grounds.append(ground)
+        return grounds
+
+    @classmethod
+    # TODO: Create test class
+    def locate(cls, folders=None, max_depth=1):
+        grounds = []
+        if not folders:
+            folders = [Folder(x) for x in Folder.mountpoints()]
+            home = Folder.home()
+            if home not in folders:
+                folders.append(home)
+        for folder in folders:
+            grounds.append(cls._locate(folder, max_depth=max_depth))
         return grounds
 
     @classmethod

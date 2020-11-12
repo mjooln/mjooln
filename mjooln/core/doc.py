@@ -1,6 +1,6 @@
 import json
 import simplejson
-import yaml as YAML
+import yaml
 
 from mjooln.core.dic import Dic, DicError
 from mjooln.core.seed import Seed
@@ -38,7 +38,21 @@ class JSON:
         return simplejson.loads(json_string)
 
 
+class YAML:
 
+    @classmethod
+    def dumps(cls, dic):
+        """
+        Convert dictionary to yaml
+        """
+        return yaml.safe_dump(dic)
+
+    @classmethod
+    def loads(cls, yaml_str):
+        """
+        Convert yaml string to dictionary
+        """
+        return yaml.safe_load(yaml_str)
 
 
 # TODO: Rewrite as serializer/deserializer
@@ -46,24 +60,20 @@ class JSON:
 # TODO: Atom can be builtin, otherwise it will be a bit tricky.
 # TODO: SHould zulu/key/identity also be builtin?
 class Doc(Dic):
-    """ Enables child classes to mirror attributes, dictionaries and JSON
-    strings
+    """
+    Enables child classes to mirror attributes, dictionaries, JSON and
+    YAML
 
-    Special cases:
-
-    - Zulu objects will be converted to an ISO 8601 string before a dictionary
-      is converted to JSON
-    - ISO 8601 strings that are time zone aware with UTC, will be converted to
-      Zulu objects after JSON document has been converted to a dictionary
-    - Elements that are dictionaries with key names corresponding to Atom
-      (key, zulu, identity), will be recognized and converted back to an Atom
-      object after JSON document has been converted to a dictionary
+    ..note:: to_doc and from_doc are meant to be overridden in child class if
+    elements are not serializable
     """
 
     @classmethod
     def from_doc(cls, doc: dict):
         """
-        Override in child class to handle non serializable items
+        Convert input dictionary to correct types and return object
+
+        ..note:: Override in child class to handle custom types
 
         :param doc: Dictionary with serializable items only
         :return: New Doc object instantiated with input dictionary
@@ -80,11 +90,19 @@ class Doc(Dic):
     @classmethod
     def from_yaml(cls,
                   yaml_string: str):
-        doc = YAML.safe_load(yaml_string)
+        doc = YAML.loads(yaml_string)
         return cls.from_doc(doc)
 
     def to_doc(self,
                ignore_private: bool = True):
+        """
+        Converts class attributes to dictionary of serialized attributes
+
+        ..note:: Override in child class to handle custom types
+
+        :param ignore_private: Ignore private flag
+        :return: Dictionary of serialized objects
+        """
         # doc = self.to_dict(ignore_private=ignore_private)
         doc = vars(self).copy()
         if ignore_private:
@@ -109,5 +127,5 @@ class Doc(Dic):
     def to_yaml(self,
                 ignore_private: bool = True):
         doc = self.to_doc(ignore_private=ignore_private)
-        return YAML.safe_dump(doc)
+        return YAML.dumps(doc)
 

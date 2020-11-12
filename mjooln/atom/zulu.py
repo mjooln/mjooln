@@ -476,17 +476,18 @@ class Zulu(datetime.datetime, Seed):
                       ts.hour, ts.minute, ts.second,
                       ts.microsecond, ts.tzinfo])
         self = super(Zulu, cls).__new__(cls, *args)
+        seed = self.strftime(self._FORMAT)
         self.str = ZuluStr(
-            year=f'{self.year:04d}',
-            month=f'{self.month:02d}',
-            day=f'{self.day:02d}',
-            hour=f'{self.hour:02d}',
-            minute=f'{self.minute:02d}',
-            second=f'{self.second:02d}',
-            microsecond=f'{self.microsecond:06d}',
-            date=f'{self.year:04d}{self.month:02d}{self.day:02d}',
-            time=f'{self.hour:02d}{self.minute:02d}{self.second:02d}',
-            seed=self.strftime(self._FORMAT),
+            year=seed[:4],
+            month=seed[4:6],
+            day=seed[6:8],
+            hour=seed[9:11],
+            minute=seed[11:13],
+            second=seed[13:15],
+            microsecond=seed[16:22],
+            date=seed[:8],
+            time=seed[9:15],
+            seed=seed,
         )
         return self
 
