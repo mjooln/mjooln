@@ -170,6 +170,14 @@ class FileSystem:
         return size
 
     @classmethod
+    def remove_empty_folders(cls, folder):
+        folder = Folder.elf(folder)
+        for root, folders, files in os.walk(folder):
+            root = Folder(root)
+            if root != folder and not folders and not files:
+                root.remove()
+
+    @classmethod
     def print(cls,
               folder,
               indent: int = 2,

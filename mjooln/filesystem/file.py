@@ -642,7 +642,8 @@ class File(Path):
 
     def move(self,
              new_folder: Folder,
-             new_name: bool = None):
+             new_name: bool = None,
+             overwrite: bool = False):
         """
         Move file to a new folder, and optionally a new name
 
@@ -658,6 +659,9 @@ class File(Path):
             new_file = File.join(new_folder, new_name)
         else:
             new_file = File.join(new_folder, self.name())
+        if not overwrite and new_file.exists():
+            raise FileError(f'Target file already exists. '
+                            f'Use overwrite=True to allow overwrite')
         if self.volume() == new_folder.volume():
             os.rename(self, new_file)
         else:
@@ -688,7 +692,7 @@ class File(Path):
             new_file = File.join(new_folder, self.name())
         if not overwrite and new_file.exists():
             raise FileError(f'Target file exists: {new_file}; '
-                            f'Use overwrite=True to overwrite')
+                            f'Use overwrite=True to allow overwrite')
         shutil.copyfile(self, new_file)
         return new_file
 

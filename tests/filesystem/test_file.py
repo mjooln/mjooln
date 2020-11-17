@@ -58,6 +58,24 @@ def test_delete(tmp_folder, tmp_files):
             num_files -= 1
         assert len(tmp_folder.list()) == num_files
 
+def test_overwrite(tmp_folder, tmp_files):
+    path_list = tmp_folder.list()
+    fo = tmp_folder.append('dummy')
+    fo.touch()
+    for path in path_list:
+        file = mj.File(path)
+        file.move(file.folder(), overwrite=True)
+        with pytest.raises(mj.FileError):
+            file.move(file.folder(), overwrite=False)
+        with pytest.raises(mj.FileError):
+            file.copy(file.folder(), overwrite=True)
+        with pytest.raises(mj.FileError):
+            file.copy(file.folder(), overwrite=False)
+        file.copy(fo, overwrite=False)
+        with pytest.raises(mj.FileError):
+            file.copy(fo, overwrite=False)
+        file.copy(fo, overwrite=True)
+
 
 def test_hidden():
     f = mj.File('.something_hidden')
