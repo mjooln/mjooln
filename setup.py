@@ -3,6 +3,7 @@ from distutils.core import setup
 
 with open('README') as f:
     long_description = f.read()
+
 setup(
     name='mjooln',
     packages=['mjooln',
@@ -20,7 +21,7 @@ setup(
     url='https://mjooln.readthedocs.io/en/latest/',
     keywords=['JSON', 'PATH', 'FILE', 'FOLDER', 'FILE HANDLING',
               'ENCRYPTION', 'COMPRESSION', 'AES', 'GZIP', 'UUID', 'UTC',
-              'MD5 CHECKSUM', 'DATA SCIENCE'],
+              'MD5 CHECKSUM', 'DATA SCIENCE', 'DATA LAKE'],
     install_requires=[
         'python-dateutil',
         'pytz',
@@ -31,8 +32,8 @@ setup(
     ],
     classifiers=[
         'Development Status :: 3 - Alpha',
-        'Intended Audience :: Developers',
-        'Topic :: Software Development :: Build Tools',
+        'Intended Audience :: Data Scientists',
+        'Topic :: Scientific :: File Handling',
         'License :: OSI Approved :: MIT License',
         'Programming Language :: Python :: 3',
         'Programming Language :: Python :: 3.6',

@@ -19,20 +19,6 @@ class ZuluError(Exception):
     pass
 
 
-ZuluStr = namedtuple('ZuluStr', [
-    'year',
-    'month',
-    'day',
-    'hour',
-    'minute',
-    'second',
-    'microsecond',
-    'date',
-    'time',
-    'seed',
-])
-
-
 class Zulu(datetime.datetime, Seed):
     # TODO: Revise documentation
     # TODO: Round to millisecond etc. And floor. Check Arrow how its done
@@ -121,41 +107,25 @@ class Zulu(datetime.datetime, Seed):
         z.add(days=2)
             Zulu(2020, 1, 3)
 
-    ``Zulu.elf()`` takes the same inputs as constructor, and also allows Zulu
-    objects to pass through. If timeozone is missing it will assume the input
-    timezone ``tz``, which is set to local as default
+    For more flexible ways to create a Zulu object, see :meth:`Zulu.elf`
 
-    It takes both seed strings and iso strings::
+    .. warning:: Elves are fickle and rude
 
-        Zulu.elf('20201112T213732u993446Z')
-            Zulu(2020, 11, 12, 21, 37, 32, 993446)
-
-        Zulu.elf('2020-11-12T21:37:32.993446+00:00')
-            Zulu(2020, 11, 12, 21, 37, 32, 993446)
-
-    It takes UNIX epoch::
-
-        e = Zulu(2020, 1, 1).epoch()
-        e
-            1577836800.0
-        Zulu.elf(e)
-            Zulu(2020, 1, 1)
-
-    It will guess the missing values if input integers are not a full date
-    and/or time::
-
-        Zulu.elf(2020)
-            Zulu(2020, 1, 1)
-
-        Zulu.elf(2020, 2)
-            Zulu(2020, 2, 1)
-
-        Zulu.elf(2020,1,1,10)
-            Zulu(2020, 1, 1, 10, 0, 0)
-
-    ..warning:: Elves are fickle and rude
 
     """
+
+    _ZuluStr = namedtuple('ZuluStr', [
+        'year',
+        'month',
+        'day',
+        'hour',
+        'minute',
+        'second',
+        'microsecond',
+        'date',
+        'time',
+        'seed',
+    ])
 
     _FORMAT = '%Y%m%dT%H%M%Su%fZ'
     REGEX = r'\d{8}T\d{6}u\d{6}Z'
@@ -428,13 +398,41 @@ class Zulu(datetime.datetime, Seed):
     def elf(cls, *args, tz='local'):
         """General input Zulu constructor
 
-        .. warning:: Elves are fickle
+        .. warning:: Elves are fickle and rude
 
-        Handles datetime.datetime and integers in same way as constructor.
-        Also handles Zulu seed, ISO 8601 string and Unix Epoch.
-        However, elf will assume the default
-        timezone given in argument ``tz`` if the input has no timezone info.
-        Default is ``tz='local'``
+        ``Zulu.elf()`` takes the same inputs as constructor, and also allows Zulu
+        objects to pass through. If timeozone is missing it will assume the input
+        timezone ``tz``, which is set to local as default
+
+        It takes both seed strings and iso strings::
+
+            Zulu.elf('20201112T213732u993446Z')
+                Zulu(2020, 11, 12, 21, 37, 32, 993446)
+
+            Zulu.elf('2020-11-12T21:37:32.993446+00:00')
+                Zulu(2020, 11, 12, 21, 37, 32, 993446)
+
+        It takes UNIX epoch::
+
+            e = Zulu(2020, 1, 1).epoch()
+            e
+                1577836800.0
+            Zulu.elf(e)
+                Zulu(2020, 1, 1)
+
+        It will guess the missing values if input integers are not a full date
+        and/or time::
+
+            Zulu.elf(2020)
+                Zulu(2020, 1, 1)
+
+            Zulu.elf(2020, 2)
+                Zulu(2020, 2, 1)
+
+            Zulu.elf(2020,1,1,10)
+                Zulu(2020, 1, 1, 10, 0, 0)
+
+        .. warning:: Elves are fickle and rude
 
         :param args: Input arguments
         :param tz: Time zone to assume if missing. 'local' will use local
@@ -486,7 +484,7 @@ class Zulu(datetime.datetime, Seed):
               delta=datetime.timedelta(hours=1)):
         """Generate a list of Zulu of fixed intervals
 
-        ..warning:: Mainly for dev purposes. There are far better
+        .. warning:: Mainly for dev purposes. There are far better
             ways of creating a range of timestamps, such as using pandas.
 
         :param start: Start time Zulu, default is *now*
@@ -545,7 +543,7 @@ class Zulu(datetime.datetime, Seed):
                       ts.microsecond, ts.tzinfo])
         self = super().__new__(cls, *args)
         seed = self.strftime(self._FORMAT)
-        self.str = ZuluStr(
+        self.str = self._ZuluStr(
             year=seed[:4],
             month=seed[4:6],
             day=seed[6:8],

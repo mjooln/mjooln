@@ -16,10 +16,8 @@ class AtomError(Exception):
 
 
 class Atom(Doc, Seed):
-    """ Unique identifier intended for objects and data sets alike
-
-    The timestamp (zulu) defines start time (t0) of data set, or the time of
-    creation. Key defines the grouping, while identity is a unique UUID
+    """
+    Triplet identifier intended for objects and data sets alike
 
     Format: ``<zulu>___<key>___<identity>``
 
@@ -29,12 +27,12 @@ class Atom(Doc, Seed):
 
     :class:`.Identity` is a unique identifier for the contents
 
-    Constructor initializes a valid atom, and will throw an exception
+    Constructor initializes a valid atom, and will raise an ``AtomError``
     if a valid atom cannot be created based on input parameters.
 
-    The constructor must as minimum have ``key`` as input::
+    The constructor must as minimum have :class:`.Key` as input::
 
-        a = Atom(key='some_key')
+        a = Atom('some_key')
         a.key
             'some_key'
         a.zulu
@@ -43,6 +41,8 @@ class Atom(Doc, Seed):
             '060AFBD5_D865_4974_8E37_FDD5C55E7CD8'
         str(a)
             '20200522T131318u179169Z___some_key___060AFBD5_D865_4974_8E37_FDD5C55E7CD8'
+
+    ``
 
     """
     # _REGEX = Name.CLASS_SEPARATOR.join([Zulu._REGEX,
@@ -156,14 +156,14 @@ class Atom(Doc, Seed):
         :param kwargs: key, zulu, identity. key is required, while zulu and
         identity are created if not supplied.
         """
-        # Initialize Doc class
         super().__init__()
+        # TODO: Replace with Key.glass()?
         if isinstance(key, str):
             if Key.is_seed(key):
                 key = Key(key)
             elif Atom.is_seed(key):
-                raise AtomError(f'Cannot instantiate with Atom stub. '
-                                f'Use Atom.from_stub()')
+                raise AtomError(f'Cannot instantiate with Atom seed. '
+                                f'Use Atom.from_seed()')
             else:
                 raise AtomError(f'Invalid key: {key} [{type(key).__name__}]')
 
@@ -295,7 +295,8 @@ class Atom(Doc, Seed):
         :param key_level: Key levels
         :param date_level: Date levels
         :param time_level: Time levels
-        :return: list
+        :return: List of level strings
+        :rtype: list
         """
 
         # TODO: Use this to make  level counter as well

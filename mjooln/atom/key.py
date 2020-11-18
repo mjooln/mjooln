@@ -9,18 +9,20 @@ logger = logging.getLogger(__name__)
 
 
 class Key(str, Seed):
-    f"""
+    """
     Defines key string with limitations:
 
-    - Minimum length is {Name.MINIMUM_ELEMENT_LENGTH}
-    - Allowed characters are
+    - Minimum length is 2
+    - Allowed characters are:
+
         - Lower case ascii (a-z)
         - Digits (0-9)
-        - Underscore (_)
-        - Double underscore (__)
+        - Underscore (``_``)
+        - Double underscore (``__``)
     - Underscore and digits can not be the first character
     - Underscore can not be the last character
-    - The double underscore act as separator for elements in the key
+    - The double underscore act as separator for :class:`.Element`s
+      in the key
     - Triple underscore is reserved for separating keys from other keys or
       seeds, such as in class :class:`.Atom`
 
@@ -51,8 +53,8 @@ class Key(str, Seed):
     def __new__(cls,
                 key: str):
         cls.verify_key(key)
-        instance = super().__new__(cls, key)
-        return instance
+        self = super().__new__(cls, key)
+        return self
 
     def __repr__(self):
         return f'Key(\'{self}\')'
@@ -66,6 +68,12 @@ class Key(str, Seed):
 
     @classmethod
     def verify_key(cls, key: str):
+        """
+        Verify that string is a valid key
+
+        :param key: String to check
+        :return: True if string is valid key, False if not
+        """
         if not len(key) >= Name.MINIMUM_ELEMENT_LENGTH:
             raise InvalidKey(f'Key too short. Key \'{key}\' has length '
                              f'{len(key)}, while minimum length is '
@@ -90,15 +98,18 @@ class Key(str, Seed):
                     from ee
 
     def elements(self):
-        """ Returns key parts as defined by separator (double underscore)
+        """
+        Return list of elements in key (separated by double underscore)
 
         Example::
 
             key = Key('some_key__with_two__no_three_elements')
             key.elements()
                 ['some_key', 'with_two', 'three_elements']
+            key.elements()[0]
+                Element('some_key)
 
-        :returns: [str]
+        :returns: [Element]
         """
         return [Element(x) for x in self.split(Name.ELEMENT_SEPARATOR)]
 

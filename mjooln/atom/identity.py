@@ -27,7 +27,7 @@ class Identity(str, Seed):
     """
 
     REGEX = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
-             r'\_[0-9A-F]{12}'
+            r'\_[0-9A-F]{12}'
     LENGTH = 36
 
     @classmethod

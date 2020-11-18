@@ -15,15 +15,16 @@ class Element(str, Seed):
     """
     Defines element string with limitations
 
-    - Minimum length is 3
+    - Minimum length is 2
     - Allowed characters are
-        - Lower case ascii (a-z)
-        - Digits (0-9)
-        - Underscore (_)
+
+        - Lower case ascii ``a-z``
+        - Digits ``0-9``
+        - Underscore ``_``
     - Underscore and digits can not be the first character
     - Underscore can not be the last character
     - Can not contain double underscore since it acts as separator for elements
-      in Key
+      in :class:`.Key`
 
     Sample elements::
 
@@ -35,8 +36,13 @@ class Element(str, Seed):
     """
     REGEX = r'(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]'
 
+    #: Allowed characters
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
+
+    #: Allowed first characters
     ALLOWED_STARTSWITH = string.ascii_lowercase + string.digits
+
+    #: Allowed last characters
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
     def __new__(cls,
@@ -57,35 +63,41 @@ class Element(str, Seed):
         return cls(stub)
 
     @classmethod
-    def verify_element(cls, element: str):
-        if not len(element) >= Name.MINIMUM_ELEMENT_LENGTH:
+    def verify_element(cls, str_: str):
+        """
+        Verify that string is a valid element
+
+        :param str_: String to verify
+        :return: True if str_ is valid element, False if not
+        """
+        if not len(str_) >= Name.MINIMUM_ELEMENT_LENGTH:
             raise InvalidElement(
-                f'Element too short. Element \'{element}\' has '
-                f'length {len(element)}, while minimum length '
+                f'Element too short. Element \'{str_}\' has '
+                f'length {len(str_)}, while minimum length '
                 f'is {Name.MINIMUM_ELEMENT_LENGTH}')
-        if not element[0] in cls.ALLOWED_STARTSWITH:
-            raise InvalidElement(f'Invalid startswith. Element \'{element}\' '
-                                 f'cannot start with \'{element[0]}\'. '
+        if not str_[0] in cls.ALLOWED_STARTSWITH:
+            raise InvalidElement(f'Invalid startswith. Element \'{str_}\' '
+                                 f'cannot start with \'{str_[0]}\'. '
                                  f'Allowed startswith characters are: '
                                  f'{cls.ALLOWED_STARTSWITH}')
-        if not element[-1] in cls.ALLOWED_ENDSWITH:
-            raise InvalidElement(f'Invalid endswith. Element \'{element}\' '
-                                 f'cannot end with \'{element[-1]}\'. '
+        if not str_[-1] in cls.ALLOWED_ENDSWITH:
+            raise InvalidElement(f'Invalid endswith. Element \'{str_}\' '
+                                 f'cannot end with \'{str_[-1]}\'. '
                                  f'Allowed endswith characters are: '
                                  f'{cls.ALLOWED_ENDSWITH}')
-        invalid_characters = [x for x in element if x not in
+        invalid_characters = [x for x in str_ if x not in
                               cls.ALLOWED_CHARACTERS]
         if len(invalid_characters) > 0:
             raise InvalidElement(
-                f'Invalid character(s). Element \'{element}\' cannot '
+                f'Invalid character(s). Element \'{str_}\' cannot '
                 f'contain any of {invalid_characters}. '
                 f'Allowed characters are: '
                 f'{cls.ALLOWED_CHARACTERS}')
-        if Name.ELEMENT_SEPARATOR in element:
+        if Name.ELEMENT_SEPARATOR in str_:
             raise InvalidElement(
                 f'Element contains element separator, which is '
                 f'reserved for separating Elements in a Key.'
-                f'Element \'{element}\' cannot contain '
+                f'Element \'{str_}\' cannot contain '
                 f'\'{Name.CLASS_SEPARATOR}\'')
 
     @classmethod
