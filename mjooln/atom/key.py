@@ -1,6 +1,5 @@
 import logging
 import string
-import re
 
 from mjooln.core.name import Name
 from mjooln.core.seed import Seed
@@ -11,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 class Key(str, Seed):
     f"""
-    Defines key string with limitations
+    Defines key string with limitations:
 
     - Minimum length is {Name.MINIMUM_ELEMENT_LENGTH}
     - Allowed characters are
@@ -21,44 +20,49 @@ class Key(str, Seed):
         - Double underscore (__)
     - Underscore and digits can not be the first character
     - Underscore can not be the last character
-    - The double underscore act as separator for groups in the key
+    - The double underscore act as separator for elements in the key
     - Triple underscore is reserved for separating keys from other keys or
-      strings, such as in class :class:`.Atom`
+      seeds, such as in class :class:`.Atom`
 
     Sample keys::
 
         'simple'
         'with_longer_name'
-        'element_one__element_two__element_three'
         'digit1'
         'longer_digit2'
+        'element_one__element_two__element_three'
         'element1__element2__element3'
         'element_1__element_2__element_3'
 
     """
 
+    #: Allowed characters
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
+
+    #: Allowed first characters
     ALLOWED_STARTSWITH = string.ascii_lowercase
+
+    #: Allowed last characters
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
+    #: Regular expression for verifying and finding keys
     REGEX = rf'(?!.*{Name.CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
-
-    # #: Separates key from other keys or elements, such as identity and zulu
-    # #: in Atom
-    # OUTER_SEPARATOR = '___'
-    #
-    # #: Separates groups in key
-    # SEPARATOR = '__'
 
     def __new__(cls,
                 key: str):
-        # TODO: Add list as input, creating key with separator
         cls.verify_key(key)
-        instance = super(Key, cls).__new__(cls, key)
+        instance = super().__new__(cls, key)
         return instance
 
     def __repr__(self):
         return f'Key(\'{self}\')'
+
+    @classmethod
+    def glass(cls, key):
+        if isinstance(key, Key):
+            return key
+        else:
+            return cls(key)
 
     @classmethod
     def verify_key(cls, key: str):
@@ -114,18 +118,19 @@ class Key(str, Seed):
         """
         return separator.join(self.elements())
 
-    @classmethod
-    def elf(cls, key):
-        """ Allows key class to pass through instead of throwing exception
-
-        :param key: Input key string or key class
-        :type key: str or Key
-        :return: Key
-        """
-        if isinstance(key, Key):
-            return key
-        else:
-            return cls(key)
+    # TODO: Make elf that can create a valid key from given input
+    # @classmethod
+    # def elf(cls, key):
+    #     """ Allows key class to pass through instead of throwing exception
+    #
+    #     :param key: Input key string or key class
+    #     :type key: str or Key
+    #     :return: Key
+    #     """
+    #     if isinstance(key, Key):
+    #         return key
+    #     else:
+    #         return cls(key)
 
 
 class InvalidKey(Exception):

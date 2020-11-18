@@ -47,16 +47,25 @@ class Identity(str, Seed):
         return f'Identity(\'{self}\')'
 
     @classmethod
-    def elf(cls, identity):
-        """ Returns new or existing identity
-
-        None will create a new Identity, a string will be parsed as Identity,
-        and an existing Identity will be returned as itself.
-
-        :type identity: None, str or Identity
-        :return: Identity
-        """
+    def glass(cls, identity=None):
+        # TODO: Find a good docs line and spread to all glasses
         if isinstance(identity, Identity):
             return identity
         else:
             return cls(identity)
+
+    # TODO: Any use for elf in identity?
+    # @classmethod
+    # def elf(cls, identity):
+    #     """ Returns new or existing identity
+    #
+    #     None will create a new Identity, a string will be parsed as Identity,
+    #     and an existing Identity will be returned as itself.
+    #
+    #     :type identity: None, str or Identity
+    #     :return: Identity
+    #     """
+    #     if isinstance(identity, Identity):
+    #         return identity
+    #     else:
+    #         return cls(identity)

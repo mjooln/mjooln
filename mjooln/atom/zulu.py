@@ -11,7 +11,7 @@ from mjooln.core.seed import Seed
 logger = logging.getLogger(__name__)
 
 
-# TODO: Same date in all examples
+# TODO: Same date in all examples?
 # TODO: Move examples to separate documentation page?
 
 
@@ -418,6 +418,13 @@ class Zulu(datetime.datetime, Seed):
         return tuple(args)
 
     @classmethod
+    def glass(cls, *args, **kwargs):
+        if args and len(args) == 1 and not kwargs and isinstance(args[0], Zulu):
+            return args[0]
+        else:
+            return cls(*args, **kwargs)
+
+    @classmethod
     def elf(cls, *args, tz='local'):
         """General input Zulu constructor
 
@@ -435,6 +442,7 @@ class Zulu(datetime.datetime, Seed):
             timezones. Default is 'local'
         :return: Zulu
         """
+        ts = None
         if len(args) == 0:
             return cls()
         elif len(args) > 1:
@@ -550,6 +558,9 @@ class Zulu(datetime.datetime, Seed):
             seed=seed,
         )
         return self
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
 
     def __str__(self):
         return self.str.seed

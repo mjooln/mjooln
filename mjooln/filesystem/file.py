@@ -213,7 +213,7 @@ class File(Path):
              is_hidden: bool = False,
              is_compressed: bool = False,
              is_encrypted: bool = False):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         file_name = FileName.make(stub=stub,
                                   extension=extension,
                                   is_hidden=is_hidden,
@@ -271,7 +271,6 @@ class File(Path):
         self._name = FileName(self.name())
         return self
 
-    # TODO: Add touch (and untouch?)
     def __repr__(self):
         return f'File(\'{self}\')'
 
@@ -287,13 +286,21 @@ class File(Path):
         Path_(self).touch()
 
     def untouch(self, ignore_if_not_empty=False):
+        """
+        Delete file if it exists, and is empty
+
+        :param ignore_if_not_empty: If True, no exception is raised if file
+            is not empty and thus cannot be deleted with untouch
+        :return:
+        """
         if self.exists():
             if self.size() == 0:
                 self.delete()
             else:
                 if not ignore_if_not_empty:
                     raise FileError(f'Cannot untouch file '
-                                    f'that is not empty: {self}')
+                                    f'that is not empty: {self}; '
+                                    f'Use delete() to delete a non-empty file')
 
     def extensions(self):
         """

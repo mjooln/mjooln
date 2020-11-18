@@ -106,7 +106,7 @@ class Path(str):
                     if path_str.startswith(x)]) > 0
 
     @classmethod
-    def elf(cls, path, **kwargs):
+    def glass(cls, path):
         if isinstance(path, cls):
             return path
         else:

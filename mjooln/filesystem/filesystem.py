@@ -18,6 +18,8 @@ class FileSystem:
     # TODO: Add convenience methods for Tree
     # TODO: Make separate folder for filesystem. Core has crypt and dicdoc
     # TODO: Allow none as input to liste etc, so that a default can be used (current dir for ex)
+    # TODO: Change all to staticmethod
+
     @classmethod
     def folder(cls, *args):
         return Folder.join(*args)
@@ -25,12 +27,6 @@ class FileSystem:
     @classmethod
     def file(cls, *args):
         return File.join(*args)
-
-    @classmethod
-    def _file(cls, file):
-        if isinstance(file, File):
-            return file
-        return File(file)
 
     # @classmethod
     # def _walk(cls,
@@ -50,7 +46,7 @@ class FileSystem:
              folder,
              include_files: bool = True,
              include_folders: bool = True):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         for root, fos, fis in os.walk(folder):
             if include_folders:
                 for fo in (cls.folder(root, x) for x in fos):
@@ -61,14 +57,14 @@ class FileSystem:
 
     @classmethod
     def files(cls, folder):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         return cls.walk(folder,
                         include_files=True,
                         include_folders=False)
 
     @classmethod
     def folders(cls, folder):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         return cls.walk(folder,
                         include_files=False,
                         include_folders=True)
@@ -78,7 +74,7 @@ class FileSystem:
              folder,
              pattern='*',
              recursive=False):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         paths = folder.list(pattern=pattern, recursive=recursive)
         for i, path in enumerate(paths):
             if path.is_file():
@@ -95,7 +91,7 @@ class FileSystem:
                    folder,
                    pattern='*',
                    recursive=False):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         paths = cls.list(folder, pattern=pattern, recursive=recursive)
         return [x for x in paths if isinstance(x, File)]
 
@@ -104,7 +100,7 @@ class FileSystem:
                      folder,
                      pattern='*',
                      recursive=False):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         paths = cls.list(folder, pattern=pattern, recursive=recursive)
         return [x for x in paths if isinstance(x, Folder)]
 
@@ -155,7 +151,7 @@ class FileSystem:
         :return: Disk usage of folder and subfolders
         :rtype: int
         """
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         if not folder.exists():
             raise FileSystemError(f'Cannot determine disk usage of '
                                   f'non existent folder: {folder}')
@@ -171,7 +167,7 @@ class FileSystem:
 
     @classmethod
     def remove_empty_folders(cls, folder):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         for root, folders, files in os.walk(folder):
             root = Folder(root)
             if root != folder and not folders and not files:
@@ -184,7 +180,7 @@ class FileSystem:
               include_files: bool = True,
               include_folders: bool = True):
         # TODO: Redo with sequential walkthrough, and max_depth
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         for path in cls.walk(folder,
                              include_files=include_files,
                              include_folders=include_folders):

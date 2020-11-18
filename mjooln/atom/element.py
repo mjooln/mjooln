@@ -89,15 +89,22 @@ class Element(str, Seed):
                 f'\'{Name.CLASS_SEPARATOR}\'')
 
     @classmethod
-    def elf(cls, element):
-        """ Allows key class to pass through instead of throwing exception
-
-        :param element: Input element string or element class
-        :type element: str or Element
-        :return: Element
-        """
-        # TODO: Handle input and guess a conversion that would match criteria
+    def glass(cls, element):
         if isinstance(element, Element):
             return element
         else:
             return cls(element)
+
+    # @classmethod
+    # def elf(cls, element):
+    #     """ Allows key class to pass through instead of throwing exception
+    #
+    #     :param element: Input element string or element class
+    #     :type element: str or Element
+    #     :return: Element
+    #     """
+    #     # TODO: Handle input and guess a conversion that would match criteria
+    #     if isinstance(element, Element):
+    #         return element
+    #     else:
+    #         return cls(element)

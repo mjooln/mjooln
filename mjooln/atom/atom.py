@@ -82,6 +82,14 @@ class Atom(Doc, Seed):
                    identity=Identity(identity))
 
     @classmethod
+    def glass(cls, *args, **kwargs):
+        if args and len(args) == 1 and not kwargs \
+                and isinstance(args[0], Atom):
+            return args[0]
+        else:
+            return cls(*args, **kwargs)
+
+    @classmethod
     def elf(cls, *args, **kwargs):
         if len(args) == 1 and kwargs is None:
             arg = args[0]
