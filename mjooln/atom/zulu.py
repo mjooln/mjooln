@@ -543,7 +543,7 @@ class Zulu(datetime.datetime, Seed):
         args = tuple([ts.year, ts.month, ts.day,
                       ts.hour, ts.minute, ts.second,
                       ts.microsecond, ts.tzinfo])
-        self = super(Zulu, cls).__new__(cls, *args)
+        self = super().__new__(cls, *args)
         seed = self.strftime(self._FORMAT)
         self.str = ZuluStr(
             year=seed[:4],

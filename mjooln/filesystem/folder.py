@@ -43,7 +43,7 @@ class Folder(Path):
         return cls(os.getcwd())
 
     def __new__(cls, path, *args, **kwargs):
-        self = super(Folder, cls).__new__(cls, path)
+        self = super().__new__(cls, path)
         # if cls.RESERVED in instance:
         #     raise FolderError(f'Folder path cannot contain \'{cls.RESERVED}\''
         #                       f'but was found here: {cls.RESERVED}')

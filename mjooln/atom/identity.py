@@ -40,7 +40,7 @@ class Identity(str, Seed):
             identity = str(uuid.uuid4()).replace('-', '_').upper()
         elif not cls.is_seed(identity):
             raise IdentityError(f'String is not valid identity: {identity}')
-        instance = super(Identity, cls).__new__(cls, identity)
+        instance = super().__new__(cls, identity)
         return instance
 
     def __repr__(self):

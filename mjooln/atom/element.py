@@ -43,7 +43,7 @@ class Element(str, Seed):
                 element: str):
         # TODO: Add list as input, creating key with separator
         cls.verify_element(element)
-        self = super(Element, cls).__new__(cls, element)
+        self = super().__new__(cls, element)
         return self
 
     def __repr__(self):

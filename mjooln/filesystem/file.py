@@ -111,7 +111,7 @@ class FileName(str):
         return cls(name)
 
     def __new__(cls, name):
-        self = super(FileName, cls).__new__(cls, name)
+        self = super().__new__(cls, name)
         self.hidden = name.startswith(self.HIDDEN_STARTSWITH)
         if self.hidden:
             name = name[1:]

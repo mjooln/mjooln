@@ -124,7 +124,7 @@ class Path(str):
                            f'characters, which may cause problems on some '
                            f'platforms')
         # TODO: Add check on valid names/characters
-        self = super(Path, cls).__new__(cls, path)
+        self = super().__new__(cls, path)
         if not cls.has_valid_mountpoint(path):
             raise PathError(f'Path does not have valid mountpoint '
                             f'for this platform: {path}')

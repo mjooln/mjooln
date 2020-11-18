@@ -157,7 +157,7 @@ class Atom(Doc, Seed):
         identity are created if not supplied.
         """
         # Initialize Doc class
-        super(Atom, self).__init__()
+        super().__init__()
         if isinstance(key, str):
             if Key.is_seed(key):
                 key = Key(key)

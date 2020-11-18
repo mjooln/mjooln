@@ -131,7 +131,7 @@ class Tree(Root):
     #     return tree
 
     def __init__(self, folder, encryption_key=None):
-        super(Tree, self).__init__(folder)
+        super().__init__(folder)
         self._encryption_key = None
         if self.species != self.SPECIES:
             raise NotTreeException(f'Species mismatch. '
