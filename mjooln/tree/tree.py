@@ -197,7 +197,7 @@ class Tree(Root):
         :return: New leaf in tree
         :rtype: Leaf
         """
-        native = File.elf(native)
+        native = File.glass(native)
         if not native.exists():
             raise TreeError(f'Cannot grow Leaf from non existent '
                             f'path: {native}')
@@ -305,7 +305,7 @@ class Tree(Root):
                             f'attempting reshape of {leaf}. '
                             f'Original error: {ce}')
 
-        return Leaf.elf(leaf)
+        return Leaf.glass(leaf)
 
     def reshape(self, **kwargs):
         """

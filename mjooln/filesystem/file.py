@@ -450,7 +450,7 @@ class File(Path):
             if isinstance(data, Doc):
                 data = data.to_yaml()
             elif isinstance(data, dict):
-                data = YAML.dump(data)
+                data = YAML.dumps(data)
 
         self.folder().touch()
         if self.is_compressed():
@@ -568,7 +568,7 @@ class File(Path):
         elif self.is_yaml():
             if num_lines is not None:
                 raise FileError(f'Cannot read lines from a yaml file: {self}')
-            data = YAML.safe_load(data)
+            data = YAML.loads(data)
 
         return data
 

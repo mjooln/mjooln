@@ -78,7 +78,7 @@ class Ground(Folder):
         :return: True if folder contains ground, False if not
         :rtype: bool
         """
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         num_paths = len(FileSystem.list_folders(folder,
                                                 cls.GROUND_PREFIX + '*',
                                                 recursive=False))
@@ -134,8 +134,8 @@ class Ground(Folder):
         :return: Settled ground
         :rtype: Ground
         """
-        folder = Folder.elf(folder)
-        key = Key.elf(key)
+        folder = Folder.glass(folder)
+        key = Key.glass(key)
         if not folder.exists():
             raise GroundProblem(f'Cannot settle ground in non existent '
                                 f'path: {folder}')

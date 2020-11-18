@@ -559,9 +559,6 @@ class Zulu(datetime.datetime, Seed):
         )
         return self
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
     def __str__(self):
         return self.str.seed
 

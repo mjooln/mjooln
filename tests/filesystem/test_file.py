@@ -35,8 +35,8 @@ def test_file_error(tmp_folder):
         mj.File(str(folder))
     file = mj.File.join(folder, 'somefile.txt')
     assert file == mj.File(file)
-    assert file == mj.File.elf(file)
-    assert file == file.elf(file)
+    assert file == mj.File.glass(file)
+    assert file == file.glass(file)
 
 
 def test_create_folder(tmp_folder):
