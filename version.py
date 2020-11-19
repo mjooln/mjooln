@@ -1,4 +1,4 @@
-VERSION = '0.5.0.17'
+VERSION = '0.5.0.18'
 
 
 def to_int():
