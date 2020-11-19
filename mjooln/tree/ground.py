@@ -78,7 +78,7 @@ class Ground(Folder):
         :return: True if folder contains ground, False if not
         :rtype: bool
         """
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         num_paths = len(FileSystem.list_folders(folder,
                                                 cls.GROUND_PREFIX + '*',
                                                 recursive=False))
@@ -100,13 +100,26 @@ class Ground(Folder):
                     yield ground
 
     @classmethod
-    def find_ground(cls, folder, max_depth=1):
-        folder = Folder.elf(folder)
+    def _locate(cls, folder, max_depth=1):
+        folder = Folder.glass(folder)
         grounds = []
         if cls.is_in(folder):
             grounds.append(Ground(folder))
         for ground in cls._grounds(folder, depth=1, max_depth=max_depth):
             grounds.append(ground)
+        return grounds
+
+    @classmethod
+    # TODO: Create test class
+    def locate(cls, folders=None, max_depth=1):
+        grounds = []
+        if not folders:
+            folders = [Folder(x) for x in Folder.mountpoints()]
+            home = Folder.home()
+            if home not in folders:
+                folders.append(home)
+        for folder in folders:
+            grounds.append(cls._locate(folder, max_depth=max_depth))
         return grounds
 
     @classmethod
@@ -121,8 +134,8 @@ class Ground(Folder):
         :return: Settled ground
         :rtype: Ground
         """
-        folder = Folder.elf(folder)
-        key = Key.elf(key)
+        folder = Folder.glass(folder)
+        key = Key.glass(key)
         if not folder.exists():
             raise GroundProblem(f'Cannot settle ground in non existent '
                                 f'path: {folder}')
@@ -156,7 +169,7 @@ class Ground(Folder):
         return home.cave()
 
     def __init__(self, folder):
-        super(Ground, self).__init__()
+        super().__init__()
         self.atom = None
         self.__cave = None
         key = self._get_key(folder)

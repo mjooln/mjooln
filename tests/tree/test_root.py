@@ -119,14 +119,14 @@ def test_trunk(tmp_folder):
     root.trunk.test = 'trunk_test'
     root.trunk.number = 34.55
     z = Zulu()
-    root.trunk.zulu = z.stub()
+    root.trunk.zulu = z.seed()
     root.touch()
     assert root.trunk.test == 'trunk_test'
 
     root = Root(tmp_folder.append('my_root2'))
     assert root.trunk.test == 'trunk_test'
     assert root.trunk.number == 34.55
-    assert root.trunk.zulu == z.stub()
+    assert root.trunk.zulu == z.seed()
 
 
 def test_elf(tmp_folder):

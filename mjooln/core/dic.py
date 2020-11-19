@@ -14,7 +14,7 @@ class Dic:
     """
 
     # TODO: Consider moving ignore_private to a private class attribute
-    # TODO: Consider deprecation. Or removing force equal/addonlyexisting.
+    # TODO: Consider deprecation. Or removing force equal/add only existing.
     # TODO: Require equal keys, except private.
     # Maybe even require equal keys if adding. I.e. only to be used for
     # configuration, or serialization
@@ -23,12 +23,19 @@ class Dic:
     @classmethod
     def from_dict(cls,
                   data: dict):
+        """
+        Create a new object from input dictionary
+        """
         doc = cls()
         doc.add(data)
         return doc
 
     @classmethod
     def default(cls):
+        """
+        Returns object with default values. Meant to be overridden in child
+        class
+        """
         return cls()
 
     @classmethod
@@ -120,9 +127,14 @@ class Dic:
               width=80,
               flatten=False,
               separator=Name.ELEMENT_SEPARATOR):
-        # TODO: Rename dev_print to print (print goes to terminal inherently)
-        """ Pretty print of attributes in terminal meant for development
-        purposes
+        """
+        Pretty print object attributes in terminal
+
+        :param ignore_private: Ignore private variables flag
+        :param indent: Spacing for sub dictionaries
+        :param width: Target width of printout
+        :param flatten: Print as joined keys
+        :param separator: Key separator when flattening
         """
         text = f'--{indent}[[ {type(self).__name__} ]]{indent}'
         text += (width - len(text)) * '-'
@@ -137,7 +149,7 @@ class Dic:
     def _print(self, dic, level=0, indent=4 * ' '):
         for key, item in dic.items():
             if isinstance(item, dict):
-                print(level * indent + f'{key}:')
+                print(level * indent + f'{key}: [dict]')
                 self._print(item, level=level + 1)
             else:
                 print(level * indent + f'{key}: '
@@ -148,11 +160,11 @@ class Dic:
                    separator=Name.ELEMENT_SEPARATOR):
         self.print(ignore_private=ignore_private,
                    separator=separator, flatten=True)
-
     # TODO: Move to flag in to_dict etc., and unflatten in from_dict etc
     # TODO: Replace sep with Key sep.
     # TODO: Require var names not to have double underscores
     # TODO: Figure out how to handle __vars__, what is the difference with _vars
+
     def flatten(self, sep=Name.ELEMENT_SEPARATOR, ignore_private=True):
         """
         Flatten dictionary to top level only by combining keys with the

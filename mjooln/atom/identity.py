@@ -1,13 +1,14 @@
 import uuid
 
 from mjooln.core.seed import Seed
+from mjooln.core.glass import Glass
 
 
 class IdentityError(Exception):
     pass
 
 
-class Identity(str, Seed):
+class Identity(str, Seed, Glass):
     """ UUID string generator with convenience functions
 
     Inherits str, and is therefore an immutable string, with a fixed format
@@ -27,7 +28,7 @@ class Identity(str, Seed):
     """
 
     REGEX = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
-             r'\_[0-9A-F]{12}'
+            r'\_[0-9A-F]{12}'
     LENGTH = 36
 
     @classmethod
@@ -40,7 +41,7 @@ class Identity(str, Seed):
             identity = str(uuid.uuid4()).replace('-', '_').upper()
         elif not cls.is_seed(identity):
             raise IdentityError(f'String is not valid identity: {identity}')
-        instance = super(Identity, cls).__new__(cls, identity)
+        instance = super().__new__(cls, identity)
         return instance
 
     def __repr__(self):
@@ -48,15 +49,9 @@ class Identity(str, Seed):
 
     @classmethod
     def elf(cls, identity):
-        """ Returns new or existing identity
-
-        None will create a new Identity, a string will be parsed as Identity,
-        and an existing Identity will be returned as itself.
-
-        :type identity: None, str or Identity
-        :return: Identity
-        """
         if isinstance(identity, Identity):
             return identity
+        elif isinstance(identity, str):
+            return cls.find_seed(identity)
         else:
-            return cls(identity)
+            return cls()

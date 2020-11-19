@@ -79,7 +79,7 @@ class Root:
 
     @classmethod
     def walk_roots(cls, folder):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         for fo in FileSystem.walk(folder,
                                   include_folders=True,
                                   include_files=False):
@@ -91,7 +91,7 @@ class Root:
                    folder,
                    pattern: str = '*',
                    recursive: bool = False):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         return [cls(x) for x in
                 FileSystem.list_folders(folder,
                                         pattern=pattern,
@@ -101,7 +101,7 @@ class Root:
     @classmethod
     def plant(cls,
               folder,
-              key: Key,
+              key,
               trunk: TRUNK = TRUNK()):
         """
         Create a new root in folder, with given key and kwargs
@@ -115,7 +115,8 @@ class Root:
         :rtype: Root
         """
         # TODO: Require Ground to plant Root?
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
+        key = Key.glass(key)
         if not folder.exists():
             raise RootError(f'Folder does not exist: {folder}; '
                             f'Cannot plant root in non existent folder. '
@@ -135,8 +136,8 @@ class Root:
                    root_folder,
                    key,
                    trunk: TRUNK = TRUNK()):
-        root_folder = Folder.elf(root_folder)
-        key = Key(key)
+        root_folder = Folder.glass(root_folder)
+        key = Key.glass(key)
         file = cls._get_file(root_folder)
         if file.exists():
             raise RootError(f'Cannot make existing {cls._name()} file: '
@@ -207,7 +208,7 @@ class Root:
     def _name(cls):
         return cls.__name__
 
-    def __init__(self, folder: Folder):
+    def __init__(self, folder):
         self.__elf = False
         self._folder = None
         self._key = None
@@ -219,7 +220,7 @@ class Root:
             raise NotRootException(f'NoneType object is not a valid'
                                    f'{self._name()}. '
                                    f'Use {self._name()}.plant()')
-        self._folder = folder
+        self._folder = Folder.glass(folder)
         if not self._folder.exists():
             raise NotRootException(f'Folder does not exist: '
                                    f'{self._folder}; '

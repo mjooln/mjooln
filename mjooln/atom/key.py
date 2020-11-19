@@ -1,67 +1,73 @@
 import logging
 import string
-import re
 
 from mjooln.core.name import Name
 from mjooln.core.seed import Seed
+from mjooln.core.glass import Glass
 from mjooln.atom.element import Element, InvalidElement
 
 logger = logging.getLogger(__name__)
 
 
-class Key(str, Seed):
-    f"""
-    Defines key string with limitations
+class Key(str, Seed, Glass):
+    """
+    Defines key string with limitations:
 
-    - Minimum length is {Name.MINIMUM_ELEMENT_LENGTH}
-    - Allowed characters are
+    - Minimum length is 2
+    - Allowed characters are:
+
         - Lower case ascii (a-z)
         - Digits (0-9)
-        - Underscore (_)
-        - Double underscore (__)
+        - Underscore (``_``)
+        - Double underscore (``__``)
     - Underscore and digits can not be the first character
     - Underscore can not be the last character
-    - The double underscore act as separator for groups in the key
+    - The double underscore act as separator for :class:`.Element`s
+      in the key
     - Triple underscore is reserved for separating keys from other keys or
-      strings, such as in class :class:`.Atom`
+      seeds, such as in class :class:`.Atom`
 
     Sample keys::
 
         'simple'
         'with_longer_name'
-        'element_one__element_two__element_three'
         'digit1'
         'longer_digit2'
+        'element_one__element_two__element_three'
         'element1__element2__element3'
         'element_1__element_2__element_3'
 
     """
 
+    #: Allowed characters
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
+
+    #: Allowed first characters
     ALLOWED_STARTSWITH = string.ascii_lowercase
+
+    #: Allowed last characters
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
+    #: Regular expression for verifying and finding keys
     REGEX = rf'(?!.*{Name.CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
-
-    # #: Separates key from other keys or elements, such as identity and zulu
-    # #: in Atom
-    # OUTER_SEPARATOR = '___'
-    #
-    # #: Separates groups in key
-    # SEPARATOR = '__'
 
     def __new__(cls,
                 key: str):
-        # TODO: Add list as input, creating key with separator
         cls.verify_key(key)
-        instance = super(Key, cls).__new__(cls, key)
-        return instance
+        self = super().__new__(cls, key)
+        return self
 
     def __repr__(self):
         return f'Key(\'{self}\')'
 
     @classmethod
     def verify_key(cls, key: str):
+        """
+        Verify that string is a valid key
+
+        :param key: String to check
+        :return: True if string is valid key, False if not
+        """
         if not len(key) >= Name.MINIMUM_ELEMENT_LENGTH:
             raise InvalidKey(f'Key too short. Key \'{key}\' has length '
                              f'{len(key)}, while minimum length is '
@@ -86,15 +92,18 @@ class Key(str, Seed):
                     from ee
 
     def elements(self):
-        """ Returns key parts as defined by separator (double underscore)
+        """
+        Return list of elements in key (separated by double underscore)
 
         Example::
 
             key = Key('some_key__with_two__no_three_elements')
             key.elements()
                 ['some_key', 'with_two', 'three_elements']
+            key.elements()[0]
+                Element('some_key)
 
-        :returns: [str]
+        :returns: [Element]
         """
         return [Element(x) for x in self.split(Name.ELEMENT_SEPARATOR)]
 
@@ -114,18 +123,19 @@ class Key(str, Seed):
         """
         return separator.join(self.elements())
 
-    @classmethod
-    def elf(cls, key):
-        """ Allows key class to pass through instead of throwing exception
-
-        :param key: Input key string or key class
-        :type key: str or Key
-        :return: Key
-        """
-        if isinstance(key, Key):
-            return key
-        else:
-            return cls(key)
+    # TODO: Make elf that can create a valid key from given input
+    # @classmethod
+    # def elf(cls, key):
+    #     """ Allows key class to pass through instead of throwing exception
+    #
+    #     :param key: Input key string or key class
+    #     :type key: str or Key
+    #     :return: Key
+    #     """
+    #     if isinstance(key, Key):
+    #         return key
+    #     else:
+    #         return cls(key)
 
 
 class InvalidKey(Exception):

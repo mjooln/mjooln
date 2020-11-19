@@ -208,13 +208,13 @@ def test_elf():
 
     z = Zulu()
     assert Zulu.elf(z.iso()) == z
-    assert Zulu.elf(z.stub()) == z
+    assert Zulu.elf(z.seed()) == z
 
 
 def test_zulu_elf_old():
     # Keep old tester for elf (the more the merrier)
     z = Zulu(2020, 5, 23, 11, 22, 33)
-    zstr = z.stub()
+    zstr = z.seed()
     isostr = z.iso()
     dt = z.to_local()
     dtt = z.to_tz('Pacific/Easter')
