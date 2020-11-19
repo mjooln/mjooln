@@ -111,7 +111,7 @@ class FileName(str):
         return cls(name)
 
     def __new__(cls, name):
-        self = super(FileName, cls).__new__(cls, name)
+        self = super().__new__(cls, name)
         self.hidden = name.startswith(self.HIDDEN_STARTSWITH)
         if self.hidden:
             name = name[1:]
@@ -213,7 +213,7 @@ class File(Path):
              is_hidden: bool = False,
              is_compressed: bool = False,
              is_encrypted: bool = False):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         file_name = FileName.make(stub=stub,
                                   extension=extension,
                                   is_hidden=is_hidden,
@@ -271,7 +271,6 @@ class File(Path):
         self._name = FileName(self.name())
         return self
 
-    # TODO: Add touch (and untouch?)
     def __repr__(self):
         return f'File(\'{self}\')'
 
@@ -287,13 +286,21 @@ class File(Path):
         Path_(self).touch()
 
     def untouch(self, ignore_if_not_empty=False):
+        """
+        Delete file if it exists, and is empty
+
+        :param ignore_if_not_empty: If True, no exception is raised if file
+            is not empty and thus cannot be deleted with untouch
+        :return:
+        """
         if self.exists():
             if self.size() == 0:
                 self.delete()
             else:
                 if not ignore_if_not_empty:
                     raise FileError(f'Cannot untouch file '
-                                    f'that is not empty: {self}')
+                                    f'that is not empty: {self}; '
+                                    f'Use delete() to delete a non-empty file')
 
     def extensions(self):
         """
@@ -443,7 +450,7 @@ class File(Path):
             if isinstance(data, Doc):
                 data = data.to_yaml()
             elif isinstance(data, dict):
-                data = YAML.dump(data)
+                data = YAML.dumps(data)
 
         self.folder().touch()
         if self.is_compressed():
@@ -561,7 +568,7 @@ class File(Path):
         elif self.is_yaml():
             if num_lines is not None:
                 raise FileError(f'Cannot read lines from a yaml file: {self}')
-            data = YAML.safe_load(data)
+            data = YAML.loads(data)
 
         return data
 
@@ -642,7 +649,8 @@ class File(Path):
 
     def move(self,
              new_folder: Folder,
-             new_name: bool = None):
+             new_name: bool = None,
+             overwrite: bool = False):
         """
         Move file to a new folder, and optionally a new name
 
@@ -658,6 +666,9 @@ class File(Path):
             new_file = File.join(new_folder, new_name)
         else:
             new_file = File.join(new_folder, self.name())
+        if not overwrite and new_file.exists():
+            raise FileError(f'Target file already exists. '
+                            f'Use overwrite=True to allow overwrite')
         if self.volume() == new_folder.volume():
             os.rename(self, new_file)
         else:
@@ -688,7 +699,7 @@ class File(Path):
             new_file = File.join(new_folder, self.name())
         if not overwrite and new_file.exists():
             raise FileError(f'Target file exists: {new_file}; '
-                            f'Use overwrite=True to overwrite')
+                            f'Use overwrite=True to allow overwrite')
         shutil.copyfile(self, new_file)
         return new_file
 

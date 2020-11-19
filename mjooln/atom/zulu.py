@@ -7,65 +7,55 @@ import re
 from collections import namedtuple
 
 from mjooln.core.seed import Seed
+from mjooln.core.glass import Glass
 
 logger = logging.getLogger(__name__)
 
 
-# TODO: Same date in all examples
+# TODO: Same date in all examples?
 # TODO: Move examples to separate documentation page?
-# TODO: Move Zulustring into main class
 
 
 class ZuluError(Exception):
     pass
 
 
-ZuluStr = namedtuple('ZuluStr', [
-    'year',
-    'month',
-    'day',
-    'hour',
-    'minute',
-    'second',
-    'microsecond',
-    'date',
-    'time',
-    'seed',
-])
-
-
-class Zulu(datetime.datetime, Seed):
+class Zulu(datetime.datetime, Seed, Glass):
     # TODO: Revise documentation
     # TODO: Round to millisecond etc. And floor. Check Arrow how its done
+    # TODO: Move elf doc to elf method
     """Timezone aware datetime objects in UTC
 
-    From constructor::
+    Create using constructor::
 
         Zulu() or Zulu.now()
-            Zulu(2020, 5, 21, 20, 5, 31, 930343, tzinfo=<UTC>)
+            Zulu(2020, 5, 21, 20, 5, 31, 930343)
 
         Zulu(2020, 5, 12)
-            Zulu(2020, 5, 12, 0, 0, tzinfo=<UTC>)
+            Zulu(2020, 5, 12)
 
         Zulu(2020, 5, 21, 20, 5, 31)
-            Zulu(2020, 5, 21, 20, 5, 31, tzinfo=<UTC>)
+            Zulu(2020, 5, 21, 20, 5, 31)
 
-        Zulu('20200521T202041u590718Z')
-            Zulu(2020, 5, 21, 20, 20, 41, 590718, tzinfo=<UTC>)
-
-    Zulu String is on the format ``<date>T<time>u<microseconds>Z``, and is
-    \'designed\'
+    Zulu.seed() is a string on the format ``<date>T<time>u<microseconds>Z``,
+    and is \'designed\'
     to be file name and double click friendly, as well as easily recognizable
     within some string when using regular expressions.
-    Printing a Zulu object will result in this string, and the constructor
-    can also be instantiated with it::
+    Printing a Zulu object returns seed, and Zulu can be created using
+    from_seed()::
 
         z = Zulu(2020, 5, 12)
         print(z)
             20200512T000000u000000Z
 
-        Zulu('20200521T202041u590718Z')
-            Zulu(2020, 5, 21, 20, 20, 41, 590718, tzinfo=<UTC>)
+        z.seed()
+            '20200512T000000u000000Z'
+
+        str(z)
+            '20200512T000000u000000Z'
+
+        Zulu.from_seed('20200512T000000u000000Z')
+        z = Zulu(2020, 5, 12)
 
     For an ISO 8601 formatted string, use custom function::
 
@@ -73,18 +63,13 @@ class Zulu(datetime.datetime, Seed):
         z.iso()
             '2020-05-21T20:20:41.590718+00:00'
 
-    ISO strings can be parsed with a dedicated function, or with constructor::
+    Similarly, Zulu can be created from ISO string::
 
-        z = Zulu.parse_iso('2020-05-21T20:20:41.590718+00:00')
-        print(z)
-            20200521T202041u590718Z
-
-        z = Zulu('2020-05-21T20:20:41.590718+00:00')
-        print(z)
-            20200521T202041u590718Z
+        Zulu.from_iso('2020-05-21T20:20:41.590718+00:00')
+            Zulu(2020, 5, 21, 20, 20, 41, 590718)
 
 
-    Inputs or constructors may vary, but Zulu objects are always UTC. Hence
+    Inputs or constructors may vary, but Zulu objects are *always* UTC. Hence
     the name Zulu.
 
     Constructor also takes regular datetime objects, provided they have
@@ -98,7 +83,8 @@ class Zulu(datetime.datetime, Seed):
         Zulu(dt)
             Zulu(2020, 5, 22, 22, 0, tzinfo=<UTC>)
 
-    Examples::
+    Zulu has element access like datetime, in addition to string convenience
+    attributes::
 
         z = Zulu()
         print(z)
@@ -109,14 +95,38 @@ class Zulu(datetime.datetime, Seed):
             '05'
         z.str.date
             '20200522'
-        z.add(hours=2)
-            Zulu(2020, 5, 22, 21, 1, 37, 55918, tzinfo=<UTC>)
+        z.str.time
+            '190137'
 
-    ``Zulu.elf()`` takes the same inputs as constructor, but also allowes
-    Zulu objects to pass through. If timezone is missing, it will assume
-    local. It can also be told to assume a specific timezone.
+    Zulu has a delta convenience function for timedelta, as well as a function
+    to add deltas directly to generate a new Zulu::
+
+        Zulu.delta(hours=1)
+            datetime.timedelta(seconds=3600)
+
+        z = Zulu(2020, 1, 1)
+        z.add(days=2)
+            Zulu(2020, 1, 3)
+
+    For more flexible ways to create a Zulu object, see :meth:`Zulu.elf`
+
+    .. warning:: Elves are fickle and rude
+
 
     """
+
+    _ZuluStr = namedtuple('ZuluStr', [
+        'year',
+        'month',
+        'day',
+        'hour',
+        'minute',
+        'second',
+        'microsecond',
+        'date',
+        'time',
+        'seed',
+    ])
 
     _FORMAT = '%Y%m%dT%H%M%Su%fZ'
     REGEX = r'\d{8}T\d{6}u\d{6}Z'
@@ -133,28 +143,23 @@ class Zulu(datetime.datetime, Seed):
     ############################################################################
 
     @classmethod
-    def is_iso(cls, ts_str):
+    def is_iso(cls, str_):
         # TODO: Use regex instead, and include check on timezone (optional)
-        """Tests if the input string is in fact an
-        `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_ string
+        """Check if input string is
+        `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_
 
-        # .. note:: The test is made by converting the string to datetime
-        #     and back again, making sure they are equal
+        Check is done using regex ``Zulu.ISO_REGEX``
 
         :param ts_str: Maybe an ISO formatted string
-        :return: bool
+        :return: True if str_ is iso, False if not
+        :rtype: bool
         """
         try:
-            if cls.ISO_REGEX.match(ts_str) is not None:
+            if cls.ISO_REGEX.match(str_) is not None:
                 return True
         except:
             pass
         return False
-        # try:
-        #     ts = Zulu._parse_iso(ts_str)
-        #     return ts.isoformat() == ts_str
-        # except ValueError:
-        #     return False
 
     ############################################################################
     # Timezone methods
@@ -162,12 +167,16 @@ class Zulu(datetime.datetime, Seed):
 
     @classmethod
     def all_timezones(cls):
-        """ Returns a list of all allowed timezone names, except \'local\',
-        which will return a datetime object with local timezone
+        """
+        Returns a list of all allowed timezone names
+
+        Timezone \'local\' will return a datetime object with local timezone,
+        but is not included in this list
 
         Wrapper for ``pytz.all_timezones``
 
-        :return: list
+        :return: List of timezones
+        :rtype: list
         """
         return pytz.all_timezones
 
@@ -198,7 +207,7 @@ class Zulu(datetime.datetime, Seed):
         """
         Overrides ``datetime.datetime.now()``. Equivalent to ``Zulu()``
 
-        :raise ZuluError: If parameter ``tz`` has a value
+        :raise ZuluError: If parameter ``tz`` has a value. Even if value is UTC
         :param tz: Do not use. Zulu is always UTC
         :return: Zulu
         """
@@ -234,6 +243,7 @@ class Zulu(datetime.datetime, Seed):
         :param tz: Time zone, with 'utc' as default.
             'local' will use local time zone
         :return: Zulu
+        :rtype: Zulu
         """
         if ts.tzinfo:
             raise ZuluError(f'Input datetime already has '
@@ -250,6 +260,7 @@ class Zulu(datetime.datetime, Seed):
         :param ts: Timezone unaware datetime
         :type ts: datetime.datetime
         :return: Zulu
+        :rtype: Zulu
         """
         return cls.from_unaware(ts, tz='local')
 
@@ -260,6 +271,7 @@ class Zulu(datetime.datetime, Seed):
         :param ts: Timezone unaware datetime
         :type ts: datetime.datetime
         :return: Zulu
+        :rtype: Zulu
         """
         return cls.from_unaware(ts, tz='utc')
 
@@ -273,15 +285,17 @@ class Zulu(datetime.datetime, Seed):
 
     @classmethod
     def from_iso(cls,
-                 iso: str,
+                 str_: str,
                  tz=None):
         """
+        Create Zulu object from ISO 8601 string
 
         :param iso: ISO 8601 string
         :param tz: Timezone string to use if missing in ts_str
-        :return:
+        :return: Zulu
+        :rtype: Zulu
         """
-        ts = cls._parse_iso(iso)
+        ts = cls._parse_iso(str_)
         if tz and not ts.tzinfo:
             ts = cls._from_unaware(ts, tz)
         elif ts.tzinfo and tz:
@@ -323,6 +337,13 @@ class Zulu(datetime.datetime, Seed):
 
     @classmethod
     def from_seed(cls, str_: str):
+        """
+        Create Zulu object from Zulu seed
+
+        :param str_: Zulu seed
+        :return: Zulu
+        :rtype: Zulu
+        """
         if not cls.is_seed(str_):
             raise ZuluError(f'String is not Zulu seed: {str_}')
         ts = cls._parse(str_, cls._FORMAT)
@@ -336,6 +357,14 @@ class Zulu(datetime.datetime, Seed):
 
     @classmethod
     def from_epoch(cls, epoch):
+        """
+        Create Zulu object from UNIX Epoch
+
+        :param epoch: Unix epoch
+        :type epoch: float
+        :return: Zulu
+        :rtype: Zulu
+        """
         ts = cls._from_epoch(epoch)
         return cls(ts)
 
@@ -359,16 +388,47 @@ class Zulu(datetime.datetime, Seed):
         args[-1] = pytz.utc
         return tuple(args)
 
+
+
     @classmethod
     def elf(cls, *args, tz='local'):
         """General input Zulu constructor
 
-        .. warning:: Elves are fickle
+        .. warning:: Elves are fickle and rude
 
-        Handles datetime.datetime, Zulu string, ISO 8601 string and Unix Epoch
-        the same way as constructor. However, elf will assume the default
-        timezone given in argument ``tz`` if the input has no timezone info.
-        Default is ``tz='local'``
+        ``Zulu.elf()`` takes the same inputs as constructor, and also allows Zulu
+        objects to pass through. If timeozone is missing it will assume the input
+        timezone ``tz``, which is set to local as default
+
+        It takes both seed strings and iso strings::
+
+            Zulu.elf('20201112T213732u993446Z')
+                Zulu(2020, 11, 12, 21, 37, 32, 993446)
+
+            Zulu.elf('2020-11-12T21:37:32.993446+00:00')
+                Zulu(2020, 11, 12, 21, 37, 32, 993446)
+
+        It takes UNIX epoch::
+
+            e = Zulu(2020, 1, 1).epoch()
+            e
+                1577836800.0
+            Zulu.elf(e)
+                Zulu(2020, 1, 1)
+
+        It will guess the missing values if input integers are not a full date
+        and/or time::
+
+            Zulu.elf(2020)
+                Zulu(2020, 1, 1)
+
+            Zulu.elf(2020, 2)
+                Zulu(2020, 2, 1)
+
+            Zulu.elf(2020,1,1,10)
+                Zulu(2020, 1, 1, 10, 0, 0)
+
+        .. warning:: Elves are fickle and rude
 
         :param args: Input arguments
         :param tz: Time zone to assume if missing. 'local' will use local
@@ -376,6 +436,7 @@ class Zulu(datetime.datetime, Seed):
             timezones. Default is 'local'
         :return: Zulu
         """
+        ts = None
         if len(args) == 0:
             return cls()
         elif len(args) > 1:
@@ -405,7 +466,8 @@ class Zulu(datetime.datetime, Seed):
                     ts = cls._elf(ts, tz=tz)
                 else:
                     raise ZuluError(f'String is neither zulu, nor ISO: {arg}. '
-                                    f'Use Zulu.parse(). Or a different string')
+                                    f'Use Zulu.parse() and enter the format '
+                                    f'yourself')
             else:
                 raise ZuluError(f'Found no way to interpret input '
                                 f'argument as Zulu: {arg} [{type(arg)}]')
@@ -418,7 +480,7 @@ class Zulu(datetime.datetime, Seed):
               delta=datetime.timedelta(hours=1)):
         """Generate a list of Zulu of fixed intervals
 
-        ..note:: Mainly for dev purposes. There are far better
+        .. warning:: Mainly for dev purposes. There are far better
             ways of creating a range of timestamps, such as using pandas.
 
         :param start: Start time Zulu, default is *now*
@@ -434,8 +496,6 @@ class Zulu(datetime.datetime, Seed):
         return [Zulu.elf(start + x * delta) for x in range(n)]
 
     def __new__(cls, *args, **kwargs):
-        # TODO: Cleanup instantiation (ZuluString is used three times)
-        # TODO: Cleanup instantiation with only datetime and digits
         if len(args) == 0 and len(kwargs) == 0:
             ts = datetime.datetime.utcnow()
             ts = ts.replace(tzinfo=pytz.UTC)
@@ -443,14 +503,16 @@ class Zulu(datetime.datetime, Seed):
             arg = args[0]
             if isinstance(arg, str):
                 raise ZuluError('Cannot instantiate Zulu with a string. Use '
-                                'Zulu.from_iso(), Zulu.from_stub(), '
+                                'Zulu.from_iso(), Zulu.from_seed(), '
                                 'Zulu.from_string() or Zulu.parse()')
             elif isinstance(arg, float):
                 raise ZuluError(f'Cannot create Zulu object from a float: '
                                 f'{arg}; If float is unix epoch, '
-                                f'use Zulu.epoch()')
+                                f'use Zulu.from_epoch()')
             elif isinstance(arg, Zulu):
-                raise ZuluError(f'Input argument is already Zulu: {arg}')
+                raise ZuluError(f'Input argument is already Zulu: {arg}. '
+                                f'Use Zulu.elf() for a softer, but more '
+                                f'fickle approach')
             elif isinstance(arg, datetime.datetime):
                 ts = arg
                 if not ts.tzinfo:
@@ -475,18 +537,19 @@ class Zulu(datetime.datetime, Seed):
         args = tuple([ts.year, ts.month, ts.day,
                       ts.hour, ts.minute, ts.second,
                       ts.microsecond, ts.tzinfo])
-        self = super(Zulu, cls).__new__(cls, *args)
-        self.str = ZuluStr(
-            year=f'{self.year:04d}',
-            month=f'{self.month:02d}',
-            day=f'{self.day:02d}',
-            hour=f'{self.hour:02d}',
-            minute=f'{self.minute:02d}',
-            second=f'{self.second:02d}',
-            microsecond=f'{self.microsecond:06d}',
-            date=f'{self.year:04d}{self.month:02d}{self.day:02d}',
-            time=f'{self.hour:02d}{self.minute:02d}{self.second:02d}',
-            seed=self.strftime(self._FORMAT),
+        self = super().__new__(cls, *args)
+        seed = self.strftime(self._FORMAT)
+        self.str = self._ZuluStr(
+            year=seed[:4],
+            month=seed[4:6],
+            day=seed[6:8],
+            hour=seed[9:11],
+            minute=seed[11:13],
+            second=seed[13:15],
+            microsecond=seed[16:22],
+            date=seed[:8],
+            time=seed[9:15],
+            seed=seed,
         )
         return self
 
@@ -507,7 +570,7 @@ class Zulu(datetime.datetime, Seed):
 
     def epoch(self):
         """
-        Get epoch (seconds since January 1st 1970)
+        Get UNIX epoch (seconds since January 1st 1970)
 
         Wrapper for ``datetime.datetime.timestamp()``
 
@@ -516,11 +579,6 @@ class Zulu(datetime.datetime, Seed):
         """
         return self.timestamp()
 
-    # TODO: Rename stub to docstr? Remove stub all over, except keep in file?
-    # DocStr is a better name...
-    def stub(self):
-        return str(self)
-
     @classmethod
     def from_str(cls, str_):
         if cls.is_seed(str_):
@@ -528,7 +586,7 @@ class Zulu(datetime.datetime, Seed):
         elif cls.is_iso(str_):
             return cls.from_iso(str_)
         else:
-            raise ZuluError(f'Unknown string format (neither stub nor iso): '
+            raise ZuluError(f'Unknown string format (neither seed nor iso): '
                             f'{str_}; '
                             f'Use Zulu.parse() to specify format pattern and '
                             f'timezone')

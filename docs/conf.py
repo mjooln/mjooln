@@ -13,7 +13,7 @@
 import os
 import sys
 sys.path.insert(0, os.path.abspath('..'))
-from setup import VERSION
+from version import VERSION
 
 # -- Project information -----------------------------------------------------
 

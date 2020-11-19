@@ -1,8 +1,9 @@
 from distutils.core import setup
-# from version import VERSION
+from version import VERSION
 
 with open('README') as f:
     long_description = f.read()
+
 setup(
     name='mjooln',
     packages=['mjooln',
@@ -10,7 +11,7 @@ setup(
               'mjooln.core',
               'mjooln.filesystem',
               'mjooln.tree'],
-    version='0.5.0.17',
+    version=VERSION,
     license='MIT',
     description='Environmentally Friendly File Handling',
     long_description=long_description,
@@ -20,7 +21,7 @@ setup(
     url='https://mjooln.readthedocs.io/en/latest/',
     keywords=['JSON', 'PATH', 'FILE', 'FOLDER', 'FILE HANDLING',
               'ENCRYPTION', 'COMPRESSION', 'AES', 'GZIP', 'UUID', 'UTC',
-              'MD5 CHECKSUM', 'DATA SCIENCE'],
+              'MD5 CHECKSUM', 'DATA SCIENCE', 'DATA LAKE'],
     install_requires=[
         'python-dateutil',
         'pytz',
@@ -31,8 +32,8 @@ setup(
     ],
     classifiers=[
         'Development Status :: 3 - Alpha',
-        'Intended Audience :: Developers',
-        'Topic :: Software Development :: Build Tools',
+        'Intended Audience :: Data Scientists',
+        'Topic :: Scientific :: File Handling',
         'License :: OSI Approved :: MIT License',
         'Programming Language :: Python :: 3',
         'Programming Language :: Python :: 3.6',

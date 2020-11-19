@@ -131,7 +131,7 @@ class Tree(Root):
     #     return tree
 
     def __init__(self, folder, encryption_key=None):
-        super(Tree, self).__init__(folder)
+        super().__init__(folder)
         self._encryption_key = None
         if self.species != self.SPECIES:
             raise NotTreeException(f'Species mismatch. '
@@ -197,7 +197,7 @@ class Tree(Root):
         :return: New leaf in tree
         :rtype: Leaf
         """
-        native = File.elf(native)
+        native = File.glass(native)
         if not native.exists():
             raise TreeError(f'Cannot grow Leaf from non existent '
                             f'path: {native}')
@@ -250,7 +250,7 @@ class Tree(Root):
         :return: Leaf defined by the atom
         :rtype: Leaf
         """
-        atom = Atom.elf(atom)
+        atom = Atom.glass(atom)
         folder = self._branch(atom)
         file_name = FileName.make(str(atom),
                                   self.trunk.extension,
@@ -305,7 +305,7 @@ class Tree(Root):
                             f'attempting reshape of {leaf}. '
                             f'Original error: {ce}')
 
-        return Leaf.elf(leaf)
+        return Leaf.glass(leaf)
 
     def reshape(self, **kwargs):
         """

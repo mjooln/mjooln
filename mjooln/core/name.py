@@ -36,10 +36,6 @@ class Name:
 
             Name.snake_to_camel('this_is_snake')
                 ThisIsSnake
-
-
-        :param snake:
-        :return:
         """
         # TODO: Implement regex instead
         return ''.join(x[0].upper() + x[1:] for x in
