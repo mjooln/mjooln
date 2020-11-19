@@ -3,12 +3,13 @@ import string
 
 from mjooln.core.name import Name
 from mjooln.core.seed import Seed
+from mjooln.core.glass import Glass
 from mjooln.atom.element import Element, InvalidElement
 
 logger = logging.getLogger(__name__)
 
 
-class Key(str, Seed):
+class Key(str, Seed, Glass):
     """
     Defines key string with limitations:
 
@@ -58,13 +59,6 @@ class Key(str, Seed):
 
     def __repr__(self):
         return f'Key(\'{self}\')'
-
-    @classmethod
-    def glass(cls, key):
-        if isinstance(key, Key):
-            return key
-        else:
-            return cls(key)
 
     @classmethod
     def verify_key(cls, key: str):

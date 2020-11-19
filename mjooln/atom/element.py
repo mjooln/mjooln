@@ -3,6 +3,7 @@ import string
 
 from mjooln.core.name import Name
 from mjooln.core.seed import Seed
+from mjooln.core.glass import Glass
 
 logger = logging.getLogger(__name__)
 
@@ -11,7 +12,7 @@ class InvalidElement(Exception):
     pass
 
 
-class Element(str, Seed):
+class Element(str, Seed, Glass):
     """
     Defines element string with limitations
 
@@ -100,12 +101,6 @@ class Element(str, Seed):
                 f'Element \'{str_}\' cannot contain '
                 f'\'{Name.CLASS_SEPARATOR}\'')
 
-    @classmethod
-    def glass(cls, element):
-        if isinstance(element, Element):
-            return element
-        else:
-            return cls(element)
 
     # @classmethod
     # def elf(cls, element):

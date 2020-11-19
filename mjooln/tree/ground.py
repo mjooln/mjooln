@@ -101,7 +101,7 @@ class Ground(Folder):
 
     @classmethod
     def _locate(cls, folder, max_depth=1):
-        folder = Folder.elf(folder)
+        folder = Folder.glass(folder)
         grounds = []
         if cls.is_in(folder):
             grounds.append(Ground(folder))

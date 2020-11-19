@@ -1,13 +1,14 @@
 import uuid
 
 from mjooln.core.seed import Seed
+from mjooln.core.glass import Glass
 
 
 class IdentityError(Exception):
     pass
 
 
-class Identity(str, Seed):
+class Identity(str, Seed, Glass):
     """ UUID string generator with convenience functions
 
     Inherits str, and is therefore an immutable string, with a fixed format
@@ -47,25 +48,10 @@ class Identity(str, Seed):
         return f'Identity(\'{self}\')'
 
     @classmethod
-    def glass(cls, identity=None):
-        # TODO: Find a good docs line and spread to all glasses
+    def elf(cls, identity):
         if isinstance(identity, Identity):
             return identity
+        elif isinstance(identity, str):
+            return cls.find_seed(identity)
         else:
-            return cls(identity)
-
-    # TODO: Any use for elf in identity?
-    # @classmethod
-    # def elf(cls, identity):
-    #     """ Returns new or existing identity
-    #
-    #     None will create a new Identity, a string will be parsed as Identity,
-    #     and an existing Identity will be returned as itself.
-    #
-    #     :type identity: None, str or Identity
-    #     :return: Identity
-    #     """
-    #     if isinstance(identity, Identity):
-    #         return identity
-    #     else:
-    #         return cls(identity)
+            return cls()

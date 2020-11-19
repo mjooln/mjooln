@@ -3,6 +3,7 @@ import logging
 from mjooln.core.name import Name
 from mjooln.core.seed import Seed
 from mjooln.core.doc import Doc
+from mjooln.core.glass import Glass
 
 from mjooln.atom.zulu import Zulu
 from mjooln.atom.key import Key
@@ -15,7 +16,7 @@ class AtomError(Exception):
     pass
 
 
-class Atom(Doc, Seed):
+class Atom(Doc, Seed, Glass):
     """
     Triplet identifier intended for objects and data sets alike
 
@@ -45,31 +46,9 @@ class Atom(Doc, Seed):
     ``
 
     """
-    # _REGEX = Name.CLASS_SEPARATOR.join([Zulu._REGEX,
-    #                                     Key._REGEX,
-    #                                     Identity._REGEX])
 
-    REGEX = r'\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{12}'
-
-    # @classmethod
-    # def is_stub(cls,
-    #             stub: str):
-    #     """
-    #     Check if string is a valid Atom stub
-    #
-    #     :param stub: Possible Atom stub
-    #     :return: True if stub is valid, False if not
-    #     :rtype: bool
-    #     """
-    #     parts = stub.split(Name.CLASS_SEPARATOR)
-    #     if len(parts) != 3:
-    #         return False
-    #     z, k, i = parts
-    #     if not Zulu.is_seed(z) \
-    #             or not Key.is_seed(k) \
-    #             or not Identity.is_seed(i):
-    #         return False
-    #     return True
+    REGEX = r'\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_' \
+            r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{12}'
 
     @classmethod
     def from_seed(cls,
@@ -80,14 +59,6 @@ class Atom(Doc, Seed):
         return cls(key=Key(key),
                    zulu=Zulu.from_seed(zulu),
                    identity=Identity(identity))
-
-    @classmethod
-    def glass(cls, *args, **kwargs):
-        if args and len(args) == 1 and not kwargs \
-                and isinstance(args[0], Atom):
-            return args[0]
-        else:
-            return cls(*args, **kwargs)
 
     @classmethod
     def elf(cls, *args, **kwargs):

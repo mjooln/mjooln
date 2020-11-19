@@ -250,7 +250,7 @@ class Tree(Root):
         :return: Leaf defined by the atom
         :rtype: Leaf
         """
-        atom = Atom.elf(atom)
+        atom = Atom.glass(atom)
         folder = self._branch(atom)
         file_name = FileName.make(str(atom),
                                   self.trunk.extension,

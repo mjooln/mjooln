@@ -103,7 +103,7 @@ class Folder(Path):
 
         Example::
 
-            f = Folder.current()
+            f = Folder.home()
             print(f)
                 '/Users/zaphod'
 

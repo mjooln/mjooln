@@ -4,6 +4,7 @@ import psutil
 import socket
 from sys import platform
 
+from mjooln.core.glass import Glass
 from mjooln.atom.zulu import Zulu
 
 logger = logging.getLogger(__name__)
@@ -16,7 +17,7 @@ class PathError(Exception):
 # TODO: Handle network drives (i.e. not mounted)?
 # TODO: Add the lack of speed in documentation. Not meant to be used for
 # TODO: for large folders (thats the whole point)
-class Path(str):
+class Path(str, Glass):
     """ Absolute paths as a string with convenience functions
 
     No relative paths are allowed. Paths not starting with a valid
@@ -104,13 +105,6 @@ class Path(str):
         return len([x for x in cls.mountpoints()
                     if path_str.startswith(x)]) > 0
 
-    @classmethod
-    def glass(cls, path):
-        if isinstance(path, cls):
-            return path
-        else:
-            return cls(path)
-
     def __new__(cls, path: str):
         if not isinstance(path, str):
             raise PathError(f'Input to constructor must be of type str')
@@ -141,16 +135,16 @@ class Path(str):
 
         Example::
 
-            f = Folder.current()
-            f
-                '/Users/zaphod'
-            f.name()
-                'donald'
+            p = Path('/Users/zaphod')
+            p
+                '/Users/zaphod
+            p.name()
+                'zaphod'
 
-            f = f.join('dev', 'code', 'donald')
-            f
+            p2 = Path(p, 'dev', 'code', 'donald')
+            p2
                 '/Users/zaphod/dev/code/donald'
-            f.name()
+            p2.name()
                 'donald'
 
         :return: Name of folder or file

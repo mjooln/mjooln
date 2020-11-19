@@ -7,6 +7,7 @@ import re
 from collections import namedtuple
 
 from mjooln.core.seed import Seed
+from mjooln.core.glass import Glass
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +20,7 @@ class ZuluError(Exception):
     pass
 
 
-class Zulu(datetime.datetime, Seed):
+class Zulu(datetime.datetime, Seed, Glass):
     # TODO: Revise documentation
     # TODO: Round to millisecond etc. And floor. Check Arrow how its done
     # TODO: Move elf doc to elf method
@@ -387,12 +388,7 @@ class Zulu(datetime.datetime, Seed):
         args[-1] = pytz.utc
         return tuple(args)
 
-    @classmethod
-    def glass(cls, *args, **kwargs):
-        if args and len(args) == 1 and not kwargs and isinstance(args[0], Zulu):
-            return args[0]
-        else:
-            return cls(*args, **kwargs)
+
 
     @classmethod
     def elf(cls, *args, tz='local'):
