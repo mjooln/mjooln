@@ -1,7 +1,7 @@
 import logging
 
 from mjooln import CryptError, Folder, File, Doc, Atom, AtomError, Element, \
-    FileSystem, Zulu, FileName
+    FileName
 from mjooln.tree.root import Root, NotRootException
 from mjooln.tree.leaf import Leaf, LeafError
 
@@ -178,7 +178,8 @@ class Tree(Root):
              native,
              atom=None,
              force_extension=False,
-             delete_native=False):
+             delete_native=False,
+             overwrite=False):
         """
         Add a file to the tree. A file outside of the tree is called ``native``
         while a file in the tree is called ``leaf``
@@ -194,6 +195,9 @@ class Tree(Root):
         :param delete_native: Flags whether to delete the native file after
             file has been copied to the tree structure
         :type delete_native: bool
+        :param overwrite: Allow overwrite if leaf exists, i.e. a file with
+            the same atom in tree
+        :type overwrite: bool
         :return: New leaf in tree
         :rtype: Leaf
         """
@@ -233,9 +237,9 @@ class Tree(Root):
 
         folder = self._branch(atom)
         if delete_native:
-            file = native.move(folder, new_name)
+            file = native.move(folder, new_name, overwrite=overwrite)
         else:
-            file = native.copy(folder, new_name)
+            file = native.copy(folder, new_name, overwrite=overwrite)
         leaf = Leaf(file)
         logger.debug(f'Added leaf: {leaf}')
         leaf = self._shape(leaf)
@@ -259,7 +263,7 @@ class Tree(Root):
         file = File.join(folder, file_name)
         return Leaf(file)
 
-    def leaves(self, ignore_weeds: bool = False):
+    def leaves(self, ignore_weeds: bool = True):
         # TODO: Rewrite to use FileSystem.walk()
         """
         Walk through all leaves in tree
