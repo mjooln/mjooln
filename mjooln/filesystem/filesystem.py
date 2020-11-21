@@ -76,15 +76,16 @@ class FileSystem:
              recursive=False):
         folder = Folder.glass(folder)
         paths = folder.list(pattern=pattern, recursive=recursive)
-        for i, path in enumerate(paths):
+        not_links = []
+        for path in paths:
             if path.is_file():
-                paths[i] = File(path)
+                not_links.append(File(path))
             elif path.is_folder():
-                paths[i] = Folder(path)
+                not_links.append(Folder(path))
             else:
-                raise FileSystemError(f'Path is neither file nor folder: '
-                                      f'{path}')
-        return paths
+                # TODO: Handle links
+                logger.debug(f'Ignoring link: {path}')
+        return not_links
 
     @classmethod
     def list_files(cls,
