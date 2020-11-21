@@ -47,7 +47,7 @@ class Dic:
         return vars(self).copy()
 
     def __repr__(self):
-        dic = self.to_dict()
+        dic = self.to_vars()
         dicstr = []
         for key, item in dic.items():
             dicstr.append(f'{key}={item.__repr__()}')
