@@ -84,6 +84,7 @@ class Path(str, Glass):
 
     @classmethod
     def mountpoints(cls):
+        # TODO: Add limit on levels or something to only get relevant partitions
         """ List valid mountpoints/partitions or drives
 
         Finds mountpoints/partitions on linux/osx, and drives (C:, D:) on
@@ -93,7 +94,8 @@ class Path(str, Glass):
         :rtype: list
         """
         return [x.mountpoint.replace('\\', cls.FOLDER_SEPARATOR)
-                for x in psutil.disk_partitions(all=True)]
+                for x in psutil.disk_partitions(all=True)
+                if os.path.isdir(x.mountpoint)]
 
     @classmethod
     def has_valid_mountpoint(cls, path_str):
