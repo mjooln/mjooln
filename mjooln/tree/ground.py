@@ -112,6 +112,8 @@ class Ground(Folder):
     @classmethod
     # TODO: Create test class
     def locate(cls, folders=None, max_depth=1):
+        if not isinstance(folders, list):
+            folders = [Folder.glass(folders)]
         grounds = []
         if not folders:
             folders = [Folder(x) for x in Folder.mountpoints()]
@@ -119,7 +121,7 @@ class Ground(Folder):
             if home not in folders:
                 folders.append(home)
         for folder in folders:
-            grounds.append(cls._locate(folder, max_depth=max_depth))
+            grounds += cls._locate(folder, max_depth=max_depth)
         return grounds
 
     @classmethod
