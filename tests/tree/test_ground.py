@@ -82,6 +82,36 @@ def test_roots(tmp_folder, tmp_files):
     assert len(roots) == 3
 
 
+def test_locate(tmp_folder):
+    f1 = tmp_folder.append('f1')
+    f1.touch()
+    f2 = tmp_folder.append('f2')
+    f2.touch()
+    f4 = f2.append('f4')
+    f4.touch()
+    f5 = f4.append('f5')
+    f5.touch()
+    assert Ground.locate(tmp_folder, max_depth=0) == []
+    assert Ground.locate(tmp_folder, max_depth=1) == []
+    assert Ground.locate(tmp_folder, max_depth=2) == []
+    g5 = Ground.settle(f5, 'dummy5')
+    assert Ground.locate(tmp_folder, max_depth=0) == []
+    assert Ground.locate(tmp_folder, max_depth=1) == []
+    assert Ground.locate(tmp_folder, max_depth=2) == []
+    assert Ground.locate(tmp_folder, max_depth=3) == [g5]
+    g4 = Ground.settle(f4, 'dummy4')
+    assert len(Ground.locate(tmp_folder, max_depth=0)) == 0
+    assert len(Ground.locate(tmp_folder, max_depth=1)) == 0
+    assert len(Ground.locate(tmp_folder, max_depth=2)) == 1
+    assert len(Ground.locate(tmp_folder, max_depth=3)) == 1
+    g1 = Ground.settle(f1, 'dummy1')
+    assert len(Ground.locate(tmp_folder, max_depth=0)) == 1
+    assert len(Ground.locate(tmp_folder, max_depth=1)) == 1
+    assert len(Ground.locate(tmp_folder, max_depth=2)) == 2
+    assert len(Ground.locate(tmp_folder, max_depth=3)) == 2
+
+
+
 def test_list_and_walk(tmp_folder, random_string):
     fi_count = 0
     fo_count = 0
