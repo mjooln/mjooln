@@ -43,8 +43,31 @@ class Dic:
         dic = cls.default()
         return dic.to_dict()
 
-    def to_vars(self):
-        return vars(self).copy()
+    def to_vars(self,
+                ignore_private: bool = True):
+        dic = vars(self).copy()
+        if ignore_private:
+            pop_keys = [x for x in dic
+                        if x.startswith(self._PRIVATE_STARTSWITH)]
+            for key in pop_keys:
+                dic.pop(key)
+        return dic
+
+    def to_dict(self,
+                ignore_private: bool = True,
+                recursive: bool = False):
+        # TODO: Populate to_doc etc with recursive, same way as ignoreprivate
+        """ Return dictionary with a copy of attributes
+
+        :param ignore_private: Ignore private attributes flag
+        :return: dict
+        """
+        dic = self.to_vars(ignore_private=ignore_private)
+        if recursive:
+            for key, item in dic.items():
+                if isinstance(item, Dic):
+                    dic[key] = item.to_vars(ignore_private=ignore_private)
+        return dic
 
     def __repr__(self):
         dic = self.to_vars()
@@ -53,24 +76,6 @@ class Dic:
             dicstr.append(f'{key}={item.__repr__()}')
         dicstr = ', '.join(dicstr)
         return f'{type(self).__name__}({dicstr})'
-
-    def to_dict(self,
-                ignore_private: bool = True):
-        """ Return dictionary with a copy of attributes
-
-        :param ignore_private: Ignore private attributes flag
-        :return: dict
-        """
-        dic = self.to_vars()
-        if ignore_private:
-            pop_keys = [x for x in dic
-                        if x.startswith(self._PRIVATE_STARTSWITH)]
-            for key in pop_keys:
-                dic.pop(key)
-        for key, item in dic.items():
-            if isinstance(item, Dic):
-                dic[key] = item.to_dict(ignore_private=ignore_private)
-        return dic
 
     def _add_item(self, key, item, ignore_private=True):
         # Add item and ignore private items if ignore_private is set to True
