@@ -4,7 +4,7 @@ import logging
 
 from mjooln.filesystem.folder import Folder, FolderError
 from mjooln.filesystem.file import File, FileError
-from mjooln.filesystem.path import Path
+from mjooln.filesystem.path import Path, PathError
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +82,7 @@ class FileSystem:
                     paths[i] = File(path)
                 elif path.is_folder():
                     paths[i] = Folder(path)
-            except FileError:
+            except FileError or PathError or FolderError:
                 # TODO: Handle links and other exceptions
                 pass
         return paths
