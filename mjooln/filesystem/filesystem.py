@@ -73,19 +73,19 @@ class FileSystem:
     def list(cls,
              folder,
              pattern='*',
-             include_folders=True,
-             include_files=True,
              recursive=False):
         folder = Folder.glass(folder)
         paths = folder.list(pattern=pattern, recursive=recursive)
-        not_links = []
-        for path in paths:
-            if include_files and path.exists() and path.is_file():
-                not_links.append(File(path))
-            elif include_folders and path.exists() and path.is_folder():
-                not_links.append(Folder(path))
-            # TODO: Handle links
-        return not_links
+        for i, path in enumerate(paths):
+            try:
+                if path.is_file():
+                    paths[i] = File(path)
+                elif path.is_folder():
+                    paths[i] = Folder(path)
+            except FileError:
+                # TODO: Handle links and other exceptions
+                pass
+        return paths
 
     @classmethod
     def list_files(cls,
@@ -93,11 +93,10 @@ class FileSystem:
                    pattern='*',
                    recursive=False):
         folder = Folder.glass(folder)
-        return cls.list(folder,
-                        include_files=True,
-                        include_folders=False,
-                        pattern=pattern,
-                        recursive=recursive)
+        paths = cls.list(folder,
+                         pattern=pattern,
+                         recursive=recursive)
+        return [x for x in paths if x.is_file()]
 
     @classmethod
     def list_folders(cls,
@@ -105,11 +104,10 @@ class FileSystem:
                      pattern='*',
                      recursive=False):
         folder = Folder.glass(folder)
-        return cls.list(folder,
-                        include_files=False,
-                        include_folders=True,
-                        pattern=pattern,
-                        recursive=recursive)
+        paths = cls.list(folder,
+                         pattern=pattern,
+                         recursive=recursive)
+        return [x for x in paths if x.is_folder()]
 
     @classmethod
     def home(cls):
