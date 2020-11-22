@@ -96,7 +96,7 @@ class FileSystem:
         paths = cls.list(folder,
                          pattern=pattern,
                          recursive=recursive)
-        return [x for x in paths if x.is_file()]
+        return [x for x in paths if isinstance(x, File)]
 
     @classmethod
     def list_folders(cls,
@@ -107,7 +107,7 @@ class FileSystem:
         paths = cls.list(folder,
                          pattern=pattern,
                          recursive=recursive)
-        return [x for x in paths if x.is_folder()]
+        return [x for x in paths if isinstance(x, Folder)]
 
     @classmethod
     def home(cls):
