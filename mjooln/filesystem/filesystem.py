@@ -73,18 +73,18 @@ class FileSystem:
     def list(cls,
              folder,
              pattern='*',
+             include_folders=True,
+             include_files=True,
              recursive=False):
         folder = Folder.glass(folder)
         paths = folder.list(pattern=pattern, recursive=recursive)
         not_links = []
         for path in paths:
-            if path.is_file():
+            if include_files and path.exists() and path.is_file():
                 not_links.append(File(path))
-            elif path.is_folder():
+            elif include_folders and path.exists() and path.is_folder():
                 not_links.append(Folder(path))
-            else:
-                # TODO: Handle links
-                logger.debug(f'Ignoring link: {path}')
+            # TODO: Handle links
         return not_links
 
     @classmethod
@@ -93,8 +93,11 @@ class FileSystem:
                    pattern='*',
                    recursive=False):
         folder = Folder.glass(folder)
-        paths = cls.list(folder, pattern=pattern, recursive=recursive)
-        return [x for x in paths if isinstance(x, File)]
+        return cls.list(folder,
+                        include_files=True,
+                        include_folders=False,
+                        pattern=pattern,
+                        recursive=recursive)
 
     @classmethod
     def list_folders(cls,
@@ -102,8 +105,11 @@ class FileSystem:
                      pattern='*',
                      recursive=False):
         folder = Folder.glass(folder)
-        paths = cls.list(folder, pattern=pattern, recursive=recursive)
-        return [x for x in paths if isinstance(x, Folder)]
+        return cls.list(folder,
+                        include_files=False,
+                        include_folders=True,
+                        pattern=pattern,
+                        recursive=recursive)
 
     @classmethod
     def home(cls):
