@@ -232,70 +232,102 @@ class Atom(Doc, Seed, Glass):
         else:
             return level
 
-    def levels(self,
-               key_level: int = None,
-               date_level: int = None,
-               time_level: int = 0):
-        """ Create list of levels representing the Atom
+    # def levels(self,
+    #            key_level: int = None,
+    #            date_level: int = None,
+    #            time_level: int = 0):
+    #     """ Create list of levels representing the Atom
+    #
+    #     Intended usage is for creating folder paths for atom files
+    #
+    #     **None**: Full value
+    #
+    #     **0**: No value
+    #
+    #     **Negative**: Number of elements as string
+    #
+    #     **Positive**: Number of elements as list
+    #
+    #     Example::
+    #
+    #         a = Atom(key='this__is__a_key')
+    #         str(a)
+    #             '20200522T181551u626184Z___this__is__a_key___F45A9C74_DC5D_48A6_9468_FC7E343EC554'
+    #         a.levels()
+    #             ['this__is__a_key', '20200522']
+    #         a.levels(None, None, None)
+    #             ['this__is__a_key', '20200522', '181551']
+    #         a.levels(0, 0, 0)
+    #             []
+    #         a.levels(3, 2, 1)
+    #             ['this', 'is', 'a_key', '2020', '05', '18']
+    #         a.levels(-3, -2, -1)
+    #             ['this__is__a_key', '202005', '18']
+    #
+    #     :param key_level: Key levels
+    #     :param date_level: Date levels
+    #     :param time_level: Time levels
+    #     :return: List of level strings
+    #     :rtype: list
+    #     """
+    #
+    #     # TODO: Use this to make  level counter as well
+    #     # TODO: Make this as classmethod
+    #     def make(parts, level, sep=''):
+    #         if level == 0:
+    #             return []
+    #         elif level > 0:
+    #             return parts[:level]
+    #         else:
+    #             return [sep.join(parts[:-level])]
+    #
+    #     if key_level is None:
+    #         keys = [str(self.__key)]
+    #     else:
+    #         # TODO: Use key sep. At least as default
+    #         keys = make(self.__key.elements(), key_level,
+    #                     sep=Name.ELEMENT_SEPARATOR)
+    #
+    #     zs = self.__zulu.str
+    #     if date_level is None:
+    #         dates = [zs.date]
+    #     else:
+    #         dates = make([zs.year, zs.month, zs.day], date_level)
+    #     if time_level is None:
+    #         times = [zs.time]
+    #     else:
+    #         times = make([zs.hour, zs.minute, zs.second], time_level)
+    #
+    #     return keys + dates + times
+    #
 
-        Intended usage is for creating folder paths for atom files
 
-        **None**: Full value
-
-        **0**: No value
-
-        **Negative**: Number of elements as string
-
-        **Positive**: Number of elements as list
-
-        Example::
-
-            a = Atom(key='this__is__a_key')
-            str(a)
-                '20200522T181551u626184Z___this__is__a_key___F45A9C74_DC5D_48A6_9468_FC7E343EC554'
-            a.levels()
-                ['this__is__a_key', '20200522']
-            a.levels(None, None, None)
-                ['this__is__a_key', '20200522', '181551']
-            a.levels(0, 0, 0)
-                []
-            a.levels(3, 2, 1)
-                ['this', 'is', 'a_key', '2020', '05', '18']
-            a.levels(-3, -2, -1)
-                ['this__is__a_key', '202005', '18']
-
-        :param key_level: Key levels
-        :param date_level: Date levels
-        :param time_level: Time levels
-        :return: List of level strings
-        :rtype: list
-        """
-
-        # TODO: Use this to make  level counter as well
-        # TODO: Make this as classmethod
-        def make(parts, level, sep=''):
-            if level == 0:
-                return []
-            elif level > 0:
-                return parts[:level]
-            else:
-                return [sep.join(parts[:-level])]
-
-        if key_level is None:
-            keys = [str(self.__key)]
+    @classmethod
+    def _elements(cls, parts, level, sep=''):
+        if level == 0:
+            return []
+        elif level > 0:
+            return parts[:level]
         else:
+            return [sep.join(parts[:-level])]
+
+    def key_elements(self, elements=None):
+        if elements is None:
+            return [str(self.__key)]
             # TODO: Use key sep. At least as default
-            keys = make(self.__key.elements(), key_level,
-                        sep=Name.ELEMENT_SEPARATOR)
+        return self._elements(self.__key.elements(), elements,
+                              sep=Name.ELEMENT_SEPARATOR)
 
-        zs = self.__zulu.str
-        if date_level is None:
-            dates = [zs.date]
-        else:
-            dates = make([zs.year, zs.month, zs.day], date_level)
-        if time_level is None:
-            times = [zs.time]
-        else:
-            times = make([zs.hour, zs.minute, zs.second], time_level)
+    def date_elements(self, elements=3):
+        if elements is None:
+            return [self.__zulu.str.date]
+        return self._elements([self.__zulu.str.year,
+                               self.__zulu.str.month,
+                               self.__zulu.str.day], elements)
 
-        return keys + dates + times
+    def time_elements(self, elements=0):
+        if elements is None:
+            return [self.__zulu.str.time]
+        return self._elements([self.__zulu.str.hour,
+                               self.__zulu.str.minute,
+                               self.__zulu.str.second], elements)

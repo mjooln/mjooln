@@ -109,6 +109,18 @@ class Path(str, Glass):
         return len([x for x in cls.mountpoints()
                     if path_str.startswith(x)]) > 0
 
+    @classmethod
+    def listdir(cls, path_str):
+        """
+        Wrapper for ``os.listdir()``.
+
+        Very fast and returns a list of plain strings with relative path names
+
+        :param path_str: String with path to folder
+        :return: List of relative path strings
+        """
+        return os.listdir(path_str)
+
     def __new__(cls, path: str):
         if not isinstance(path, str):
             raise PathError(f'Input to constructor must be of type str')

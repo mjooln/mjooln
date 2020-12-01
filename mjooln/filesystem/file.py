@@ -259,6 +259,8 @@ class File(Path):
                 path: str,
                 is_binary: bool = False,
                 *args, **kwargs):
+        # TODO: Constructor very slow now (0.01 s). Consider separating naming
+        # to child class. Or inherit Path (python)
         # TODO: Raise exception if reserved extensions are used inappropriately
         self = Path.__new__(cls, path)
         if self.exists():

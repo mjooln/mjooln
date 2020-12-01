@@ -83,7 +83,7 @@ def several_atom_files(tmp_folder):
 
 @pytest.fixture()
 def medium_tree(tmp_folder):
-    zulus = mj.Zulu.range(n=5000)
+    zulus = mj.Zulu.range(n=500)
     atom = [mj.Atom(key='test_files__heaps', zulu=x) for x in zulus]
     files = [mj.File.join(tmp_folder, f'{s}.txt') for s in atom]
     for file in files:
