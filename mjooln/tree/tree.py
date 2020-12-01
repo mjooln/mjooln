@@ -65,6 +65,9 @@ class Tree(Root):
             self.key_level = key_level
             self.date_level = date_level
             self.time_level = time_level
+            # TODO: Require fixed number of elements in key
+            # TODO: Setting for splitting key elements as both first and last
+            # folder
 
     TRUNK = Trunk
 
@@ -311,6 +314,14 @@ class Tree(Root):
 
         return Leaf.glass(leaf)
 
+    def rebranch(self, branch, ignore_equal_branch=False):
+        # TODO: Make. Raise error if branch equals input
+        pass
+
+    def new_reshape(self):
+        # TODO: Move shape to
+        pass
+
     def reshape(self, **kwargs):
         """
         Changes folder structure and/or compress/encrypt settings for all
@@ -348,6 +359,7 @@ class Tree(Root):
         return leaf
 
     def prune(self, delete_not_leaf=False):
+        # TODO: Change to only deleting empty folders (recursive not walk)
         """
         Moves files and deletes unused folders so that the tree structure
         matches level settings
