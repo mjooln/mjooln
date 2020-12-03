@@ -55,6 +55,7 @@ class Branch(Doc):
             'keys': self.__keys,
             'dates': self.__dates,
             'times': self.__times,
+            'order': self.__order,
         }
 
     def to_doc(self,
@@ -86,5 +87,5 @@ class Branch(Doc):
             branch += dic[element]
         return branch
 
-    def levels_to_date(self):
+    # def levels_to_date(self):
 

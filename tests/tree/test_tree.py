@@ -274,5 +274,5 @@ def test_weed(tmp_folder, several_tmp_files, several_atoms):
     assert weeds['compression_mismatch'] == 2
 
 
-def test_scan(medium_tree):
-    print('a')
+# def test_scan(medium_tree):
+#     print('a')
