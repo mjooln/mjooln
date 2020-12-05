@@ -191,7 +191,6 @@ class Ground(Folder):
     def __repr__(self):
         return f'Ground(\'{self}\')'
 
-    @lru_cache()
     def cave(self):
         return self.__cave
 
@@ -201,6 +200,7 @@ class Ground(Folder):
         for x in FileSystem.walk(self,
                                  include_files=include_files,
                                  include_folders=include_folders):
+            # TODO: Make test to check if this actually works
             if not x.startswith(self._ground_folder):
                 yield x
 
@@ -271,6 +271,34 @@ class Ground(Folder):
         for r in self._trees(self, depth=1, max_depth=max_depth):
             trees.append(r)
         return trees
+
+    def empty(self, name: str):  #, include_hidden=False):
+        if self.name() != name:
+            raise GroundProblem(f'Name of ground folder required to verify '
+                                f'deletion: name={self.name()}')
+        # TODO: Better solution?
+        for file in self.list_files():
+            file.delete()
+        # List and delete hidden files
+        for file in self.list_files('.*'):
+            file.delete()
+        for folder in self.list_folders():
+            folder.empty(folder.name())
+            folder.remove()
+        # List and empty/remove hidden folders, bar cave
+        for folder in self.list_folders('.*'):
+            if str(folder) != str(self.__cave):
+                folder.empty(folder.name())
+                folder.remove()
+
+    def file(self, name):
+        return File.join(self, name)
+
+    def folder(self, args):
+        if isinstance(args, list):
+            return Folder.join(self, *args)
+        else:
+            return Folder.join(self, args)
 
     # def unsettle(self, force=False, key=None):
     #     if not self.__cave.is_empty():
