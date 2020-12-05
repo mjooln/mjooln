@@ -2,8 +2,10 @@ import pytest
 from mjooln import Key, Atom
 from mjooln.tree.ground import GroundProblem, Ground, NoGround
 from mjooln.tree.root import Root
+from mjooln.filesystem.file import File
 from mjooln.filesystem.folder import Folder
 from mjooln.filesystem.filesystem import FileSystem as fs
+
 
 
 def test_settle(tmp_folder):
@@ -146,3 +148,74 @@ def test_list_and_walk(tmp_folder, random_string):
     assert len(list(ground.folders())) == fo_count
 
     assert len(ground.list(recursive=True)) == fi_count + fo_count
+
+
+def test_empty(tmp_folder):
+    g = Ground.settle(tmp_folder, 'my_ground')
+    f = g.file('test.txt')
+    c = File.join(g.cave(), 'cave_file.txt')
+    c.touch()
+    f.touch()
+    assert g.list_folders() == []
+    assert len(g.list_files()) == 1
+    assert len(list(g.folders())) == 0
+    assert len(list(g.files())) == 1
+    assert f.exists()
+    g.empty(g.name())
+    assert g.list_folders() == []
+    assert len(g.list_files()) == 0
+    assert len(list(g.folders())) == 0
+    assert len(list(g.files())) == 0
+    assert c.exists()
+    assert not f.exists()
+
+
+def test_empty_hidden(tmp_folder):
+    g = Ground.settle(tmp_folder, 'my_ground')
+    fi1 = g.file('.test1.txt')
+    fi1.touch()
+    fo = g.folder('.test_folder')
+    fo.touch()
+    fi2 = File.join(fo, '.test2.txt')
+    fi2.touch()
+    c = File.join(g.cave(), 'cave_file.txt')
+    c.touch()
+    assert len(g.list_folders('.*')) == 1
+    assert len(g.list_files('.*')) == 1
+    assert len(list(g.folders())) == 1
+    assert len(list(g.files())) == 2
+
+    g.empty(g.name())
+    assert c.exists()
+    assert g.list_folders('.*') == []
+    assert len(g.list_files('.*')) == 0
+    assert len(list(g.folders())) == 0
+    assert len(list(g.files())) == 0
+
+
+def test_empty_with_depth(tmp_folder):
+    g = Ground.settle(tmp_folder, 'my_ground')
+    fi1 = g.file('fi1.txt')
+    fi1.touch()
+    fo1 = g.folder('fo1')
+    fo1.touch()
+    fi2 = File.join(fo1, 'fi2.txt')
+    fi2.touch()
+    fo2 = Folder.join(fo1, 'fo2')
+    fo2.touch()
+    fi3 = File.join(fo2, 'fi3.txt')
+    fi3.touch()
+    cfi = File.join(g.cave(), 'cave_file.txt')
+    cfi.touch()
+    assert len(g.list_folders()) == 1
+    assert len(g.list_folders(recursive=True)) == 2
+    assert len(g.list_files()) == 1
+    assert len(g.list_files(recursive=True)) == 3
+    assert len(list(g.folders())) == 2
+    assert len(list(g.files())) == 3
+    g.empty(g.name())
+    assert g.list_folders() == []
+    assert len(g.list_files()) == 0
+    assert len(list(g.folders())) == 0
+    assert len(list(g.files())) == 0
+    assert cfi.exists()
