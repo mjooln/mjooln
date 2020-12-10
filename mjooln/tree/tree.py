@@ -1,7 +1,7 @@
 import logging
 
 from mjooln import CryptError, Folder, File, Doc, Atom, AtomError, Element, \
-    FileName
+    FileName, FileSystem
 from mjooln.tree.root import Root, NotRootException
 from mjooln.tree.leaf import Leaf, LeafError
 
@@ -320,6 +320,20 @@ class Tree(Root):
 
     def new_reshape(self):
         # TODO: Move shape to
+        pass
+
+    def key_folders(self):
+        depth = Atom.level_count(self.trunk.key_level)
+        current_depth = 1
+        folders = [self._folder]
+        while current_depth <= depth:
+            tmp = []
+            for fo in folders:
+                tmp += FileSystem.list_folders(fo)
+            folders = tmp
+        return folders
+
+    def time_folders(self, key):
         pass
 
     def reshape(self, **kwargs):

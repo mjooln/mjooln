@@ -272,7 +272,7 @@ class Ground(Folder):
             trees.append(r)
         return trees
 
-    def empty(self, name: str):  #, include_hidden=False):
+    def empty(self, name: str):  # , include_hidden=False):
         if self.name() != name:
             raise GroundProblem(f'Name of ground folder required to verify '
                                 f'deletion: name={self.name()}')
@@ -300,14 +300,14 @@ class Ground(Folder):
         else:
             return Folder.join(self, args)
 
-    # def unsettle(self, force=False, key=None):
-    #     if not self.__cave.is_empty():
-    #         if not force or key != self.atom.key():
-    #             raise GroundProblem(f'Cave is not empty. Use force=True, and '
-    #                                 f'key={self.atom.key()}')
-    #         self.__cave.empty()
-    #     self.__cave.remove()
-    #     _, cave_file = self._cave_and_file(self._ground_folder,
-    #                                        self.atom.key())
-    #     cave_file.delete()
-    #     self.remove()
+    def unsettle(self, force=False, key=None):
+        if not self.__cave.is_empty():
+            if not force or key != self.atom.key():
+                raise GroundProblem(f'Cave is not empty. Use force=True, and '
+                                    f'key={self.atom.key()}')
+            self.__cave.empty(self.__cave.name())
+        self.__cave.remove()
+        _, cave_file = self._cave_and_file(self._ground_folder,
+                                           self.atom.key())
+        cave_file.delete()
+        self._ground_folder.remove()

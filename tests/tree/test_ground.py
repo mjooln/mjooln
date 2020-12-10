@@ -219,3 +219,45 @@ def test_empty_with_depth(tmp_folder):
     assert len(list(g.folders())) == 0
     assert len(list(g.files())) == 0
     assert cfi.exists()
+
+
+def test_unsettle(tmp_folder):
+    g = Ground.settle(tmp_folder, 'my_ground')
+    fi1 = g.file('fi1.txt')
+    fi1.touch()
+    fo1 = g.folder('fo1')
+    fo1.touch()
+    fi2 = File.join(fo1, 'fi2.txt')
+    fi2.touch()
+    fo2 = Folder.join(fo1, 'fo2')
+    fo2.touch()
+    fi3 = File.join(fo2, 'fi3.txt')
+    fi3.touch()
+    cfi = File.join(g.cave(), 'cave_file.txt')
+    cfi.touch()
+    ground_folder = g._ground_folder
+    assert ground_folder.exists()
+    assert len(g.list_folders()) == 1
+    assert len(g.list_folders(recursive=True)) == 2
+    assert len(g.list_files()) == 1
+    assert len(g.list_files(recursive=True)) == 3
+    assert len(list(g.folders())) == 2
+    assert len(list(g.files())) == 3
+
+    with pytest.raises(GroundProblem):
+        g.unsettle()
+
+    with pytest.raises(GroundProblem):
+        g.unsettle(force=True)
+
+    with pytest.raises(GroundProblem):
+        g.unsettle(key=g.atom.key())
+
+    g.unsettle(force=True, key=g.atom.key())
+    assert not ground_folder.exists()
+    assert len(fs.list_folders(ground_folder)) == 1
+    assert len(fs.list_folders(ground_folder, recursive=True)) == 2
+    assert len(fs.list_files(ground_folder)) == 1
+    assert len(fs.list_files(ground_folder, recursive=True)) == 3
+    assert len(list(fs.folders(ground_folder))) == 2
+    assert len(list(fs.files(ground_folder))) == 3
