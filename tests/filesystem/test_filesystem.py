@@ -41,3 +41,25 @@ def test_list_and_walk_and_disk_usage(tmp_folder, random_string):
     assert fs.disk_usage(tmp_folder,
                          include_folders=False,
                          include_files=True) == fi_size
+
+
+def test_remove_empty_folders(tmp_folder):
+    for i in range(10):
+        fo = tmp_folder.append(f'fo_{i}')
+        fo.touch()
+        if i % 2 == 0:
+            fi = fs.file(fo, f'{i}.txt')
+            fi.touch()
+    fos = fs.list_folders(tmp_folder)
+    for i, fo in enumerate(fos[3:5]):
+        for j in range(10):
+            sfo = fo.append(f'sfo_{j}')
+            sfo.touch()
+            if j % 2 == 0:
+                fi = fs.file(sfo, f'{j}.txt')
+                fi.touch()
+    assert len(list(fs.folders(tmp_folder))) == 30
+    assert len(list(fs.files(tmp_folder))) == 15
+    fs.remove_empty_folders(tmp_folder)
+    assert len(list(fs.folders(tmp_folder))) == 16
+    assert len(list(fs.files(tmp_folder))) == 15
