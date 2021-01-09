@@ -1,18 +1,20 @@
 import re
 
+from mjooln.core import Settings
+
 
 class Name:
     """
     Module constants
     """
     #: Minimum length of Elements in Key
-    MINIMUM_ELEMENT_LENGTH = 1
+    MINIMUM_ELEMENT_LENGTH = Settings.get_key('NAME', 'MINIMUM_ELEMENT_LENGTH')
 
     #: Element separator in Key
-    ELEMENT_SEPARATOR = '__'
+    ELEMENT_SEPARATOR = Settings.get_key('NAME', 'ELEMENT_SEPARATOR')
 
     #: Class separator in Atom
-    CLASS_SEPARATOR = '___'
+    CLASS_SEPARATOR = Settings.get_key('NAME', 'CLASS_SEPARATOR')
 
     _CAMEL_TO_SNAKE = r'(?<!^)(?=[A-Z])'
     _SNAKE_TO_CAMEL = r'(.+?)_([a-z])'

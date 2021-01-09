@@ -93,6 +93,18 @@ class Doc(Dic):
         doc = YAML.loads(yaml_string)
         return cls.from_doc(doc)
 
+    def add_yaml(self,
+                 yaml_string: str,
+                 ignore_private=True):
+        dic = YAML.loads(yaml_string)
+        self.add(dic, ignore_private=ignore_private)
+
+    def add_json(self,
+                 json_string: str,
+                 ignore_private=True):
+        dic = JSON.loads(json_string)
+        self.add(dic, ignore_private=ignore_private)
+
     def to_doc(self,
                ignore_private: bool = True):
         """
