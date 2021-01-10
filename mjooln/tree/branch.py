@@ -71,17 +71,17 @@ class Branch(Doc):
                   data: dict):
         return cls(**data)
 
-    def _get(self,
-             atom: Atom):
+    def _grow(self,
+              atom: Atom):
         return {
             self.KEYS: atom.key_elements(self.__keys),
             self.DATES: atom.date_elements(self.__dates),
             self.TIMES: atom.time_elements(self.__times),
         }
 
-    def get(self,
-            atom: Atom):
-        dic = self._get(atom)
+    def grow(self,
+             atom: Atom):
+        dic = self._grow(atom)
         branch = []
         for element in self.__order:
             branch += dic[element]

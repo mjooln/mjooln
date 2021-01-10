@@ -13,7 +13,7 @@ def test_values():
     }
     b = Branch.from_dict(dic)
     assert b.to_dict() == dic
-    assert b.get(atom) == ['test_me', 'now', '2020', '10', '01']
+    assert b.grow(atom) == ['test_me', 'now', '2020', '10', '01']
 
     dic = {
         'keys': 2,
@@ -23,7 +23,7 @@ def test_values():
     }
     b = Branch.from_dict(dic)
     assert b.to_dict() == dic
-    assert b.get(atom) == ['test_me', 'now', '2020', '10', '01', '03', '04']
+    assert b.grow(atom) == ['test_me', 'now', '2020', '10', '01', '03', '04']
 
     dic = {
         'keys': 2,
@@ -33,7 +33,7 @@ def test_values():
     }
     b = Branch.from_dict(dic)
     assert b.to_dict() == dic
-    assert b.get(atom) == ['test_me', 'now', '20201001', '0304']
+    assert b.grow(atom) == ['test_me', 'now', '20201001', '0304']
 
 def test_order():
     atom = Atom('test_me__now', zulu=Zulu(2020, 10, 1))
@@ -46,7 +46,7 @@ def test_order():
     }
     b = Branch.from_dict(dic)
     assert b.to_dict() == dic
-    assert b.get(atom) == ['test_me__now', '2020', '10', '01']
+    assert b.grow(atom) == ['test_me__now', '2020', '10', '01']
 
     dic = {
         'keys': None,
@@ -56,4 +56,4 @@ def test_order():
     }
     b = Branch.from_dict(dic)
     assert b.to_dict() == dic
-    assert b.get(atom) == ['2020', '10', '01', 'test_me__now']
+    assert b.grow(atom) == ['2020', '10', '01', 'test_me__now']

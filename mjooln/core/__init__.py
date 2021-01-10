@@ -26,6 +26,11 @@ class Settings:
                 'MINIMUM_ELEMENT_LENGTH': 2,
                 'ELEMENT_SEPARATOR': '__',
                 'CLASS_SEPARATOR': '___',
+            },
+            'CRIB': {
+                'LOG': True,
+                'LOG_DAYS': None,
+                'LOG_COUNT': 10,
             }
         }
 
@@ -105,3 +110,7 @@ class Settings:
                 f'Available keys: {dic.keys()}'
             )
         return dic[key]
+
+
+if __name__ == '__main__':
+    Settings.create_default(force=True)

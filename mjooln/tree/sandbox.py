@@ -2,7 +2,7 @@ import mjooln as mj
 
 from pmucore.location import Location
 
-loc = Location.get()
+loc = Location.grow()
 
 
 class KeyTasks(mj.Doc):

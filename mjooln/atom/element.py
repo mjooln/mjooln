@@ -56,6 +56,8 @@ class Element(str, Seed, Glass):
         else:
             return super().is_seed(str_)
 
+    NONE = 'n_o_n_e'
+
     def __new__(cls,
                 element: str):
         # TODO: Add list as input, creating key with separator
