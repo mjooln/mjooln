@@ -33,7 +33,7 @@ def test_is_seed():
     assert Element.is_seed('valid2')
     assert Element.is_seed('2_valid')
     assert Element.is_seed('2valid')
-    assert not Element.is_seed('a')
+    assert Element.is_seed('a')
     assert Element.is_seed('ab')
     assert Element.is_seed('abc')
     assert not Element.is_seed('_ab')
