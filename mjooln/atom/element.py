@@ -46,6 +46,16 @@ class Element(str, Seed, Glass):
     #: Allowed last characters
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
+    @classmethod
+    def is_seed(cls, str_: str):
+        if len(str_) == 1:
+            if Name.MINIMUM_ELEMENT_LENGTH > 1:
+                return False
+            else:
+                return str_ in cls.ALLOWED_STARTSWITH
+        else:
+            return super().is_seed(str_)
+
     def __new__(cls,
                 element: str):
         # TODO: Add list as input, creating key with separator

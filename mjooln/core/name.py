@@ -6,7 +6,7 @@ class Name:
     Module constants
     """
     #: Minimum length of Elements in Key
-    MINIMUM_ELEMENT_LENGTH = 2
+    MINIMUM_ELEMENT_LENGTH = 1
 
     #: Element separator in Key
     ELEMENT_SEPARATOR = '__'
