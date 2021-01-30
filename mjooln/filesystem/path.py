@@ -163,6 +163,7 @@ class Path(str, Glass):
         :return: Volume of path
         :rtype: Path
         """
+        # TODO: Consider removing this, since it does not handle network drives
         mountpoints = self.mountpoints()
         candidates = [x for x in mountpoints if self.startswith(x)]
         if len(candidates) > 1:
@@ -171,7 +172,19 @@ class Path(str, Glass):
         if len(candidates) == 1:
             return Path(candidates[0])
         else:
-            raise PathError(f'Could not determine volume: {mountpoints}')
+            # Find the longest matching candidate (should be the one)
+            lens = [(len(x), x) for x in candidates]
+            lens.sort(reverse=True)
+            # Check that the two longest don't have same length
+            # (this should not happen, since that would mean there were
+            # two identical mountpoints)
+            if lens[0][0] > lens[1][0]:
+                return lens[0][1]
+            else:
+                raise PathError(
+                    f'Could not determine volume for path: {self}; '
+                    f'Based on candidates: {candidates};'
+                    f'Avaliable mountpoints: {mountpoints}')
 
     def exists(self):
         """ Check if path exists
