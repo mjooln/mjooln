@@ -21,7 +21,7 @@ class Crib:
 
     LOG = Settings.get_key('CRIB', 'LOG')
     LOG_DAYS = Settings.get_key('CRIB', 'LOG_DAYS')
-    LOG_COUNT = Settings.get_key('CRIB', "LOG_COUNT")
+    LOG_COUNT = Settings.get_key('CRIB', 'LOG_COUNT')
 
     _last_cleanup = Zulu().add(days=-1)
 

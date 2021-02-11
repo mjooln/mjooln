@@ -10,6 +10,7 @@ class MjoolnException(Exception):
 def _path():
     home = os.path.expanduser('~')
     mjooln = os.path.join(home, '.mjooln')
+    # Create .mjooln folder if it doesn't exist
     os.makedirs(mjooln, exist_ok=True)
     file = os.path.join(mjooln, 'settings.yaml').replace('\\', '/')
     ground_file = os.path.join(mjooln, 'ground.yaml').replace('\\', '/')

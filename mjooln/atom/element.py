@@ -46,6 +46,8 @@ class Element(str, Seed, Glass):
     #: Allowed last characters
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
+    NONE = 'n_o_n_e'
+
     @classmethod
     def is_seed(cls, str_: str):
         if len(str_) == 1:
@@ -56,8 +58,6 @@ class Element(str, Seed, Glass):
         else:
             return super().is_seed(str_)
 
-    NONE = 'n_o_n_e'
-
     def __new__(cls,
                 element: str):
         # TODO: Add list as input, creating key with separator
@@ -67,13 +67,6 @@ class Element(str, Seed, Glass):
 
     def __repr__(self):
         return f'Element(\'{self}\')'
-
-    def stub(self):
-        return self.__str__()
-
-    @classmethod
-    def from_stub(cls, stub: str):
-        return cls(stub)
 
     @classmethod
     def verify_element(cls, str_: str):
