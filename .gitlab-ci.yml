@@ -12,7 +12,7 @@ test python 3.6:
     before_script:
         - echo "Install requirements"
         - pip3 install --upgrade pip
-        - pip3 install -r requirements-test.txt
+        - pip3 install -r requirements_test.txt
     script:
         - echo "Testing commit $CI_COMMIT_SHORT_SHA"
         - pytest
@@ -25,7 +25,7 @@ test python 3.7:
     before_script:
         - echo "Install requirements"
         - pip3 install --upgrade pip
-        - pip3 install -r requirements-test.txt
+        - pip3 install -r requirements_test.txt
     script:
         - echo "Testing commit $CI_COMMIT_SHORT_SHA"
         - pytest
@@ -38,7 +38,7 @@ test python 3.8:
     before_script:
         - echo "Install requirements"
         - pip3 install --upgrade pip
-        - pip3 install -r requirements-test.txt
+        - pip3 install -r requirements_test.txt
     script:
         - echo "Test commit $CI_COMMIT_SHORT_SHA"
         - pytest
@@ -52,7 +52,7 @@ test python latest:
     before_script:
         - echo "Install requirements"
         - pip3 install --upgrade pip
-        - pip3 install -r requirements-test.txt
+        - pip3 install -r requirements_test.txt
     script:
         - echo "Test commit $CI_COMMIT_SHORT_SHA"
         - pytest
