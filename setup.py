@@ -1,6 +1,6 @@
 from distutils.core import setup
 
-VERSION = '0.5.0.29'
+VERSION = '0.5.0.30'
 
 with open('README') as f:
     long_description = f.read()
