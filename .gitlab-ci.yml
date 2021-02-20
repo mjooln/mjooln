@@ -77,11 +77,10 @@ testpypi install:
     only:
         - master
     before_script:
+        - echo "Install test requirements"
+        - pip install -r requirements_test.txt
         - echo "Remove local repository"
         - rm -rf mjooln
-        - echo "Install requirements from testpypi"
-        - pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple mjooln
-        - pip install pytest
     script:
         - echo "Test downloaded package"
         - pytest
