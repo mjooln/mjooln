@@ -129,3 +129,13 @@ def test_is_atom():
     assert not Atom.is_seed(not_astr)
     not_astr = '12B6F700_7D40_4EEB_B688_3389AB95AC53'
     assert not Atom.is_seed(not_astr)
+
+
+def test_elf():
+    # TODO: More tests
+    a = Atom.elf('test')
+    b = Atom('test')
+    assert a.key() == b.key()
+    assert a.zulu().epoch() == pytest.approx(b.zulu().epoch())
+    c = Atom.elf(str(b))
+    assert b == c

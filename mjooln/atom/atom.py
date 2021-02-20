@@ -62,7 +62,7 @@ class Atom(Doc, Seed, Glass):
 
     @classmethod
     def elf(cls, *args, **kwargs):
-        if len(args) == 1 and kwargs is None:
+        if len(args) == 1 and not kwargs:
             arg = args[0]
             if isinstance(arg, Atom):
                 return arg

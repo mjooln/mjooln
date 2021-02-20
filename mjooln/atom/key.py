@@ -123,19 +123,41 @@ class Key(str, Seed, Glass):
         """
         return separator.join(self.elements())
 
-    # TODO: Make elf that can create a valid key from given input
-    # @classmethod
-    # def elf(cls, key):
-    #     """ Allows key class to pass through instead of throwing exception
-    #
-    #     :param key: Input key string or key class
-    #     :type key: str or Key
-    #     :return: Key
-    #     """
-    #     if isinstance(key, Key):
-    #         return key
-    #     else:
-    #         return cls(key)
+    @classmethod
+    def elf(cls, key):
+        """ Allows key class to pass through instead of throwing exception
+
+        :param key: Input key string or key class
+        :type key: str or Key
+        :return: Key
+        """
+        if isinstance(key, Key):
+            return key
+        else:
+            _original_class = None
+            if not isinstance(key, str):
+                _original_class = type(key).__name__
+                key = str(key)
+
+            _original = key
+            if Key.is_seed(key):
+                return cls(key)
+            key = key.strip()
+            if Key.is_seed(key):
+                return cls(key)
+            key = key.replace(' ', '_')
+            if Key.is_seed(key):
+                return cls(key)
+            key = key.lower()
+            if Key.is_seed(key):
+                return cls(key)
+            if _original_class:
+                raise InvalidKey(f'Creating '
+                                 f'a key from \'{_original_class}\' is, as '
+                                 f'you should have known, not meant to be. '
+                                 f'Resulting string was: {_original}')
+            raise InvalidKey(f'I tried but no way I can make a key out of '
+                             f'this excuse of a string: {_original}')
 
 
 class InvalidKey(Exception):
