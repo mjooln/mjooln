@@ -93,9 +93,11 @@ class Path(str, Glass):
         :return: Valid mountpoints or drives
         :rtype: list
         """
-        return [x.mountpoint.replace('\\', cls.FOLDER_SEPARATOR)
-                for x in psutil.disk_partitions(all=True)
-                if os.path.isdir(x.mountpoint)]
+        mps = [x.mountpoint.replace('\\', cls.FOLDER_SEPARATOR)
+               for x in psutil.disk_partitions(all=True)
+               if os.path.isdir(x.mountpoint)]
+        # Remove duplicates (got double instance of root in a terraform vm)
+        return list(set(mps))
 
     @classmethod
     def has_valid_mountpoint(cls, path_str):

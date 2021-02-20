@@ -1,5 +1,6 @@
 import pytest
 import mjooln as mj
+import pandas as pd
 from mjooln import FileSystem as fs
 
 
@@ -57,6 +58,7 @@ def test_delete(tmp_folder, tmp_files):
             path.delete()
             num_files -= 1
         assert len(tmp_folder.list()) == num_files
+
 
 def test_overwrite(tmp_folder, tmp_files):
     path_list = tmp_folder.list()
@@ -350,3 +352,11 @@ def test_read_lines(tmp_folder, tmp_files):
     assert lines[1] == 'line2'
     assert isinstance(lines[1], str)
 
+
+def test_pandas_compatibility(tmp_folder):
+    # Make sure nothing in the File object interfers with pandas file handling
+    df = pd.DataFrame(columns=['a', 'b'], data=[[1, 2], [3, 4]])
+    fi = mj.File.join(tmp_folder, 'test.csv')
+    df.to_csv(fi)
+    df2 = pd.read_csv(fi, index_col=0)
+    assert df.equals(df2)
