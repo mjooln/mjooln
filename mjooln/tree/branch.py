@@ -2,22 +2,22 @@ from mjooln import Atom, Doc
 
 
 class Branch(Doc):
-    KEYS = 'keys'
-    DATES = 'dates'
-    TIMES = 'times'
+    KEY_ELEMENTS = 'keys'
+    DATE_ELEMENTS = 'dates'
+    TIME_ELEMENTS = 'times'
 
-    KEY_DATE_TIME = [KEYS, DATES, TIMES]
-    DATE_TIME_KEY = [DATES, TIMES, KEYS]
+    KEY_DATE_TIME = [KEY_ELEMENTS, DATE_ELEMENTS, TIME_ELEMENTS]
+    DATE_TIME_KEY = [DATE_ELEMENTS, TIME_ELEMENTS, KEY_ELEMENTS]
     _ORDER = KEY_DATE_TIME
 
     def __init__(self,
-                 keys=None,
-                 dates=3,
-                 times=0,
+                 key_elements=None,
+                 date_elements=3,
+                 time_elements=0,
                  order=None):
-        self.__keys = keys
-        self.__dates = dates
-        self.__times = times
+        self.__key_elements = key_elements
+        self.__date_elements = date_elements
+        self.__time_elements = time_elements
         if not order:
             order = self._ORDER
         self.__order = order
@@ -31,13 +31,16 @@ class Branch(Doc):
     #     order =
 
     def __repr__(self):
-        return f'Branch(keys={self.__keys}, ' \
-               f'dates={self.__dates}, ' \
-               f'times={self.__times}, ' \
+        return f'Branch(key_elements={self.__key_elements}, ' \
+               f'date_elements={self.__date_elements}, ' \
+               f'time_elements={self.__time_elements}, ' \
                f'order={self.__order}'
 
     def __hash__(self):
-        return hash((self.__keys, self.__dates, self.__times, self.__order))
+        return hash((self.__key_elements,
+                     self.__date_elements,
+                     self.__time_elements,
+                     self.__order))
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):
@@ -52,9 +55,9 @@ class Branch(Doc):
                 ignore_private: bool = True,
                 recursive: bool = False):
         return {
-            'keys': self.__keys,
-            'dates': self.__dates,
-            'times': self.__times,
+            'key_elements': self.__key_elements,
+            'date_elements': self.__date_elements,
+            'time_elements': self.__time_elements,
             'order': self.__order,
         }
 
@@ -74,9 +77,9 @@ class Branch(Doc):
     def _grow(self,
               atom: Atom):
         return {
-            self.KEYS: atom.key_elements(self.__keys),
-            self.DATES: atom.date_elements(self.__dates),
-            self.TIMES: atom.time_elements(self.__times),
+            self.KEY_ELEMENTS: atom.key_elements(self.__key_elements),
+            self.DATE_ELEMENTS: atom.date_elements(self.__date_elements),
+            self.TIME_ELEMENTS: atom.time_elements(self.__time_elements),
         }
 
     def grow(self,
