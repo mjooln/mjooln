@@ -4,6 +4,7 @@ import shutil
 import glob
 
 from mjooln.filesystem.path import Path
+from mjooln.filesystem.file import File
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +127,9 @@ class Folder(Path):
                 return Folder.join(self, arg)
         else:
             return Folder.join(self, *args)
+
+    def file(self, name):
+        return File.join(self, name)
 
     def is_empty(self):
         """ Check if folder is empty
