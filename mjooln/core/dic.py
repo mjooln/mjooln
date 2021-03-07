@@ -20,13 +20,16 @@ class Dic:
     # configuration, or serialization
     _PRIVATE_STARTSWITH = '_'
 
+    def __init__(self, *args, **kwargs):
+        pass
+
     @classmethod
     def from_dict(cls,
                   data: dict):
         """
         Create a new object from input dictionary
         """
-        doc = cls()
+        doc = cls(**data)
         doc.add(data)
         return doc
 
