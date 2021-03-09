@@ -1,6 +1,6 @@
 import re
 
-from mjooln.core import Settings
+from mjooln.core.settings import Settings
 
 
 class Name:

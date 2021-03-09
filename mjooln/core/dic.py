@@ -1,8 +1,5 @@
+from mjooln.exception import DicError
 from mjooln.core.name import Name
-
-
-class DicError(Exception):
-    pass
 
 
 class Dic:
@@ -16,12 +13,10 @@ class Dic:
     # TODO: Consider moving ignore_private to a private class attribute
     # TODO: Consider deprecation. Or removing force equal/add only existing.
     # TODO: Require equal keys, except private.
+    # TODO: Make unflatten
     # Maybe even require equal keys if adding. I.e. only to be used for
     # configuration, or serialization
     _PRIVATE_STARTSWITH = '_'
-
-    def __init__(self, *args, **kwargs):
-        pass
 
     @classmethod
     def from_dict(cls,
@@ -29,9 +24,7 @@ class Dic:
         """
         Create a new object from input dictionary
         """
-        doc = cls(**data)
-        doc.add(data)
-        return doc
+        return cls(**data)
 
     @classmethod
     def default(cls):
@@ -150,7 +143,7 @@ class Dic:
         if not flatten:
             dic = self.to_dict(ignore_private=ignore_private)
         else:
-            dic = self.flatten(sep=separator)
+            dic = self.to_flat(sep=separator)
         self._print(dic, level=0)
         print(width * '-')
 
@@ -168,12 +161,15 @@ class Dic:
                    separator=Name.ELEMENT_SEPARATOR):
         self.print(ignore_private=ignore_private,
                    separator=separator, flatten=True)
+
     # TODO: Move to flag in to_dict etc., and unflatten in from_dict etc
     # TODO: Replace sep with Key sep.
     # TODO: Require var names not to have double underscores
     # TODO: Figure out how to handle __vars__, what is the difference with _vars
 
-    def flatten(self, sep=Name.ELEMENT_SEPARATOR, ignore_private=True):
+    def to_flat(self,
+                sep=Name.ELEMENT_SEPARATOR,
+                ignore_private=True):
         """
         Flatten dictionary to top level only by combining keys with the
         given separator
@@ -185,24 +181,48 @@ class Dic:
         :return: Flattened dictionary
         :rtype: dict
         """
-        dic = self.to_dict(ignore_private=ignore_private)
-        flat_dic = dict()
-        flat_dic = self._flatten(flat_dic=flat_dic, parent_key='',
-                                 dic=dic, sep=sep)
-        return flat_dic
+        di = self.to_dict(ignore_private=ignore_private)
+        return self.flatten(di, sep=sep)
 
-    def _flatten(self,
-                 flat_dic, parent_key, dic, sep=Name.ELEMENT_SEPARATOR):
-        for key, item in dic.items():
-            if isinstance(item, dict):
-                flat_dic = self._flatten(flat_dic=flat_dic, parent_key=key,
-                                         dic=item, sep=sep)
+    @classmethod
+    def from_flat(cls,
+                  di_flat: dict,
+                  sep=Name.ELEMENT_SEPARATOR):
+        return cls.from_dict(cls.unflatten(di_flat,
+                                           sep=sep))
+
+    @classmethod
+    def flatten(cls, di: dict, sep=Name.ELEMENT_SEPARATOR):
+        return cls._flatten(di, sep=sep)
+
+    @classmethod
+    def _flatten(cls, di: dict, parent_key='', sep=Name.ELEMENT_SEPARATOR):
+        items = []
+        for key, item in di.items():
+            if parent_key:
+                new_key = parent_key + sep + key
             else:
-                if sep in key:
-                    raise DicError(f'Separator \'{sep}\' found in '
-                                   f'key: {key}')
-                if parent_key:
-                    flat_dic[parent_key + sep + key] = item
-                else:
-                    flat_dic[key] = item
-        return flat_dic
+                new_key = key
+            if isinstance(item, dict):
+                items.extend(cls._flatten(item, new_key, sep=sep).items())
+            else:
+                items.append((new_key, item))
+        return dict(items)
+
+    @classmethod
+    def unflatten(cls, di_flat: dict, sep=Name.ELEMENT_SEPARATOR):
+        di = dict()
+        for flat_key, item in di_flat.items():
+            keys = flat_key.split(sep)
+            di_tmp = di
+            for key in keys[:-1]:
+                if key not in di_tmp:
+                    di_tmp[key] = dict()
+                di_tmp = di_tmp[key]
+            di_tmp[keys[-1]] = item
+        return di
+
+#
+# if __name__ == '__main__':
+#     d = {'a': {'b': 2, 'c': 3}, 'g': {'d': {'e': 55, 'f': 33}}}
+#     dic = Dic(d)

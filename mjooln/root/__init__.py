@@ -8,3 +8,6 @@ ignore .trunk. For example, use the fast version to ignore trunk, and then
 add the proper class.
 
 """
+
+class Root:
+

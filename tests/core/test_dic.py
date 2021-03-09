@@ -93,10 +93,10 @@ def test_flatten():
     }
     dic = Dic()
     dic.add(d)
-    fdic = dic.flatten()
+    fdic = dic.to_flat()
     tfdic = {'one__two': 2, 'one__three': 3, 'four': 4, 'five': 5}
     assert fdic == tfdic
-    fdic = dic.flatten(sep='/')
+    fdic = dic.to_flat(sep='/')
     tfdic = {'one/two': 2, 'one/three': 3, 'four': 4, 'five': 5}
     assert fdic == tfdic
 
@@ -104,6 +104,6 @@ def test_flatten():
     d['bad' + sep + 'key'] = 6
     dic.add(d)
     with pytest.raises(DicError):
-        dic.flatten(sep=sep)
+        dic.to_flat(sep=sep)
 
 
