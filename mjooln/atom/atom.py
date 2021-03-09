@@ -190,7 +190,8 @@ class Atom(Doc, Seed, Glass):
         return self.__identity
 
     def to_dict(self,
-                ignore_private: bool = True):
+                ignore_private: bool = True,
+                recursive: bool = False):
         return {
             'zulu': self.__zulu,
             'key': self.__key,
