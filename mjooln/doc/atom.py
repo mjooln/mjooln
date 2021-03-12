@@ -1,13 +1,13 @@
 import logging
 
-from mjooln.core.name import Name
+from mjooln.core.settings import Settings
 from mjooln.seed.seed import Seed
 from mjooln.doc.doc import Doc
 from mjooln.core.glass import Glass
 
-from mjooln.atom.zulu import Zulu
-from mjooln.atom.key import Key
-from mjooln.atom.identity import Identity
+from mjooln.seed.zulu import Zulu
+from mjooln.seed.key import Key
+from mjooln.seed.identity import Identity
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +55,7 @@ class Atom(Doc, Seed, Glass):
                   str_: str):
         if not cls.is_seed(str_):
             raise AtomError(f'Invalid atom seed: {str_}')
-        zulu, key, identity = str_.split(Name.CLASS_SEPARATOR)
+        zulu, key, identity = str_.split(Settings.CLASS_SEPARATOR)
         return cls(key=Key(key),
                    zulu=Zulu.from_seed(zulu),
                    identity=Identity(identity))
@@ -160,9 +160,9 @@ class Atom(Doc, Seed, Glass):
         return not self.__eq__(other)
 
     def __str__(self):
-        return Name.CLASS_SEPARATOR.join([str(self.__zulu),
-                                          str(self.__key),
-                                          str(self.__identity)])
+        return Settings.CLASS_SEPARATOR.join([str(self.__zulu),
+                                              str(self.__key),
+                                              str(self.__identity)])
 
     def __repr__(self):
         return f'Atom(key=\'{self.__key}\', ' \
@@ -215,17 +215,17 @@ class Atom(Doc, Seed, Glass):
             identity=Identity(doc['identity']),
         )
 
-    def with_separator(self,
-                       separator: str):
+    def with_sep(self,
+                 sep: str):
         """ Atom string with custom separator
 
-        :param separator: Custom separator
+        :param sep: Custom separator
         :return: str
         """
-        return separator.join(str(self).split(Name.CLASS_SEPARATOR))
+        return sep.join(str(self).split(Settings.CLASS_SEPARATOR))
 
     @classmethod
-    def level_count(self,
+    def level_count(cls,
                     level: int = None):
         if level is None or level < 0:
             return 1
@@ -301,7 +301,6 @@ class Atom(Doc, Seed, Glass):
     #     return keys + dates + times
     #
 
-
     @classmethod
     def _elements(cls, parts, level, sep=''):
         if level == 0:
@@ -316,7 +315,7 @@ class Atom(Doc, Seed, Glass):
             return [str(self.__key)]
             # TODO: Use key sep. At least as default
         return self._elements(self.__key.elements(), elements,
-                              sep=Name.ELEMENT_SEPARATOR)
+                              sep=Settings.ELEMENT_SEPARATOR)
 
     def date_elements(self, elements=3):
         if elements is None:
