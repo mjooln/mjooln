@@ -1,8 +1,8 @@
 import logging
 import string
 
-from mjooln.core.name import Name
-from mjooln.core.seed import Seed
+from mjooln.core.settings import Settings
+from mjooln.seed.seed import Seed
 from mjooln.core.glass import Glass
 
 logger = logging.getLogger(__name__)
@@ -51,7 +51,7 @@ class Element(str, Seed, Glass):
     @classmethod
     def is_seed(cls, str_: str):
         if len(str_) == 1:
-            if Name.MINIMUM_ELEMENT_LENGTH > 1:
+            if Settings.MINIMUM_ELEMENT_LENGTH > 1:
                 return False
             else:
                 return str_ in cls.ALLOWED_STARTSWITH
@@ -76,11 +76,11 @@ class Element(str, Seed, Glass):
         :param str_: String to verify
         :return: True if str_ is valid element, False if not
         """
-        if not len(str_) >= Name.MINIMUM_ELEMENT_LENGTH:
+        if not len(str_) >= Settings.MINIMUM_ELEMENT_LENGTH:
             raise InvalidElement(
                 f'Element too short. Element \'{str_}\' has '
                 f'length {len(str_)}, while minimum length '
-                f'is {Name.MINIMUM_ELEMENT_LENGTH}')
+                f'is {Settings.MINIMUM_ELEMENT_LENGTH}')
         if not str_[0] in cls.ALLOWED_STARTSWITH:
             raise InvalidElement(f'Invalid startswith. Element \'{str_}\' '
                                  f'cannot start with \'{str_[0]}\'. '
@@ -99,12 +99,12 @@ class Element(str, Seed, Glass):
                 f'contain any of {invalid_characters}. '
                 f'Allowed characters are: '
                 f'{cls.ALLOWED_CHARACTERS}')
-        if Name.ELEMENT_SEPARATOR in str_:
+        if Settings.ELEMENT_SEPARATOR in str_:
             raise InvalidElement(
                 f'Element contains element separator, which is '
                 f'reserved for separating Elements in a Key.'
                 f'Element \'{str_}\' cannot contain '
-                f'\'{Name.CLASS_SEPARATOR}\'')
+                f'\'{Settings.CLASS_SEPARATOR}\'')
 
 
     # @classmethod

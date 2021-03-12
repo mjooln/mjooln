@@ -2,7 +2,7 @@ import logging
 import string
 
 from mjooln.core.name import Name
-from mjooln.core.seed import Seed
+from mjooln.seed.seed import Seed
 from mjooln.core.glass import Glass
 from mjooln.atom.element import Element, InvalidElement
 

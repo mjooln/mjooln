@@ -3,7 +3,7 @@ import simplejson
 import yaml
 
 from mjooln.core.dic import Dic, DicError
-from mjooln.core.seed import Seed
+from mjooln.seed.seed import Seed
 
 
 class DocError(DicError):
@@ -108,7 +108,7 @@ class Doc(Dic):
     def to_doc(self,
                ignore_private: bool = True):
         """
-        Converts class attributes to dictionary of serialized attributes
+        Converts class attributes to dictionary of serializable attributes
 
         ..note:: Override in child class to handle custom types
 

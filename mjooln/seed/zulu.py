@@ -6,7 +6,7 @@ from dateutil.parser import parse as dateparser
 import re
 from collections import namedtuple
 
-from mjooln.core.seed import Seed
+from mjooln.seed.seed import Seed
 from mjooln.core.glass import Glass
 
 logger = logging.getLogger(__name__)

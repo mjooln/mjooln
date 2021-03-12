@@ -1,5 +1,5 @@
 from mjooln.exception import DicError
-from mjooln.core.name import Name
+from mjooln.core.settings import Settings
 
 
 class Dic:
@@ -13,10 +13,23 @@ class Dic:
     # TODO: Consider moving ignore_private to a private class attribute
     # TODO: Consider deprecation. Or removing force equal/add only existing.
     # TODO: Require equal keys, except private.
-    # TODO: Make unflatten
     # Maybe even require equal keys if adding. I.e. only to be used for
     # configuration, or serialization
     _PRIVATE_STARTSWITH = '_'
+
+    def __init__(self, *args, **kwargs):
+        if len(args) == 1:
+            if isinstance(args[0], dict):
+                self.add(args[0])
+                self.add(kwargs)
+            else:
+                raise DicError('Only allowed argument for constructor is '
+                               'a dict. Use inheritance for customization')
+        elif len(args) > 1:
+            raise DicError('Dic cannot be instantiated with args, only '
+                           'kwargs. Use inheritance for customization')
+
+        self.add(kwargs)
 
     @classmethod
     def from_dict(cls,
@@ -25,19 +38,6 @@ class Dic:
         Create a new object from input dictionary
         """
         return cls(**data)
-
-    @classmethod
-    def default(cls):
-        """
-        Returns object with default values. Meant to be overridden in child
-        class
-        """
-        return cls()
-
-    @classmethod
-    def default_dict(cls):
-        dic = cls.default()
-        return dic.to_dict()
 
     def to_vars(self,
                 ignore_private: bool = True):
@@ -127,7 +127,7 @@ class Dic:
               indent=4 * ' ',
               width=80,
               flatten=False,
-              separator=Name.ELEMENT_SEPARATOR):
+              separator=Settings.ELEMENT_SEPARATOR):
         """
         Pretty print object attributes in terminal
 
@@ -158,7 +158,7 @@ class Dic:
 
     def print_flat(self,
                    ignore_private=True,
-                   separator=Name.ELEMENT_SEPARATOR):
+                   separator=Settings.ELEMENT_SEPARATOR):
         self.print(ignore_private=ignore_private,
                    separator=separator, flatten=True)
 
@@ -168,7 +168,7 @@ class Dic:
     # TODO: Figure out how to handle __vars__, what is the difference with _vars
 
     def to_flat(self,
-                sep=Name.ELEMENT_SEPARATOR,
+                sep=Settings.ELEMENT_SEPARATOR,
                 ignore_private=True):
         """
         Flatten dictionary to top level only by combining keys with the
@@ -187,16 +187,16 @@ class Dic:
     @classmethod
     def from_flat(cls,
                   di_flat: dict,
-                  sep=Name.ELEMENT_SEPARATOR):
+                  sep=Settings.ELEMENT_SEPARATOR):
         return cls.from_dict(cls.unflatten(di_flat,
                                            sep=sep))
 
     @classmethod
-    def flatten(cls, di: dict, sep=Name.ELEMENT_SEPARATOR):
+    def flatten(cls, di: dict, sep=Settings.ELEMENT_SEPARATOR):
         return cls._flatten(di, sep=sep)
 
     @classmethod
-    def _flatten(cls, di: dict, parent_key='', sep=Name.ELEMENT_SEPARATOR):
+    def _flatten(cls, di: dict, parent_key='', sep=Settings.ELEMENT_SEPARATOR):
         items = []
         for key, item in di.items():
             if parent_key:
@@ -210,7 +210,7 @@ class Dic:
         return dict(items)
 
     @classmethod
-    def unflatten(cls, di_flat: dict, sep=Name.ELEMENT_SEPARATOR):
+    def unflatten(cls, di_flat: dict, sep=Settings.ELEMENT_SEPARATOR):
         di = dict()
         for flat_key, item in di_flat.items():
             keys = flat_key.split(sep)
@@ -221,8 +221,3 @@ class Dic:
                 di_tmp = di_tmp[key]
             di_tmp[keys[-1]] = item
         return di
-
-#
-# if __name__ == '__main__':
-#     d = {'a': {'b': 2, 'c': 3}, 'g': {'d': {'e': 55, 'f': 33}}}
-#     dic = Dic(d)

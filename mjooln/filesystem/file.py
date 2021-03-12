@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path as Path_
 
 from mjooln.core.crypt import Crypt
-from mjooln.core.doc import Doc, JSON, YAML
+from mjooln.doc.doc import Doc, JSON, YAML
 from mjooln.filesystem.path import Path
 from mjooln.filesystem.folder import Folder
 

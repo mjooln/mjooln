@@ -1,11 +1,9 @@
 import logging
-from functools import lru_cache
 
 from mjooln.core import Settings
-from mjooln.core.doc import Doc
 from mjooln.atom.zulu import Zulu
 from mjooln.atom.key import Key
-from mjooln.atom.atom import Atom
+from mjooln.doc.atom import Atom
 from mjooln.filesystem.file import FileName, File
 from mjooln.tree.ground import Ground
 
