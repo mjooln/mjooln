@@ -56,19 +56,14 @@ def test_dic_add():
 
 
 def test_ignore_startswith():
-    d = Dic()
+    d = Dic(b=4, c=6)
     d._a = 'no'
-    d.b = 4
-    d.c = 6
     assert d.to_dict() == {'b': 4, 'c': 6}
     assert d._a == 'no'
 
 
 def test_exists_only():
-    d = Dic()
-    d.a = 2
-    d.b = 3
-    d.c = 4
+    d = Dic(a=2, b=3, c=4)
     d.add_only_existing({'b': 5, 'bb': 6})
     assert d.to_dict() == {'a': 2, 'b': 5, 'c': 4}
 
@@ -91,8 +86,7 @@ def test_flatten():
         'four': 4,
         'five': 5,
     }
-    dic = Dic()
-    dic.add(d)
+    dic = Dic(d)
     fdic = dic.to_flat()
     tfdic = {'one__two': 2, 'one__three': 3, 'four': 4, 'five': 5}
     assert fdic == tfdic
@@ -100,10 +94,22 @@ def test_flatten():
     tfdic = {'one/two': 2, 'one/three': 3, 'four': 4, 'five': 5}
     assert fdic == tfdic
 
-    sep = '/'
-    d['bad' + sep + 'key'] = 6
-    dic.add(d)
-    with pytest.raises(DicError):
-        dic.to_flat(sep=sep)
 
+def test_unflatten():
+    d = {
+        'one': {
+            'two': 2,
+            'three': 3,
+            'four': {
+                'five': 5,
+                'six': 6,
 
+            },
+        },
+        'seven': 7,
+        'eight': 8,
+    }
+    dic = Dic(d)
+    fdic = dic.to_flat()
+    ndic = Dic.from_flat(fdic)
+    assert ndic.to_dict() == d

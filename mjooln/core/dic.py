@@ -9,7 +9,6 @@ class Dic:
 
     .. note:: Meant for inheritance and not direct use
     """
-
     # TODO: Consider moving ignore_private to a private class attribute
     # TODO: Consider deprecation. Or removing force equal/add only existing.
     # TODO: Require equal keys, except private.
@@ -33,21 +32,21 @@ class Dic:
 
     @classmethod
     def from_dict(cls,
-                  data: dict):
+                  di: dict):
         """
         Create a new object from input dictionary
         """
-        return cls(**data)
+        return cls(**di)
 
     def to_vars(self,
                 ignore_private: bool = True):
-        dic = vars(self).copy()
+        di = vars(self).copy()
         if ignore_private:
-            pop_keys = [x for x in dic
+            pop_keys = [x for x in di
                         if x.startswith(self._PRIVATE_STARTSWITH)]
             for key in pop_keys:
-                dic.pop(key)
-        return dic
+                di.pop(key)
+        return di
 
     def to_dict(self,
                 ignore_private: bool = True,
@@ -58,17 +57,17 @@ class Dic:
         :param ignore_private: Ignore private attributes flag
         :return: dict
         """
-        dic = self.to_vars(ignore_private=ignore_private)
+        di = self.to_vars(ignore_private=ignore_private)
         if recursive:
-            for key, item in dic.items():
+            for key, item in di.items():
                 if isinstance(item, Dic):
-                    dic[key] = item.to_vars(ignore_private=ignore_private)
-        return dic
+                    di[key] = item.to_vars(ignore_private=ignore_private)
+        return di
 
     def __repr__(self):
-        dic = self.to_vars()
+        di = self.to_vars()
         dicstr = []
-        for key, item in dic.items():
+        for key, item in di.items():
             dicstr.append(f'{key}={item.__repr__()}')
         dicstr = ', '.join(dicstr)
         return f'{type(self).__name__}({dicstr})'
@@ -78,9 +77,9 @@ class Dic:
         if not ignore_private or not key.startswith(self._PRIVATE_STARTSWITH):
             self.__setattr__(key, item)
 
-    def _add_dic(self,
-                 dic: dict,
-                 ignore_private: bool = True):
+    def _add_dict(self,
+                  dic: dict,
+                  ignore_private: bool = True):
         for key, item in dic.items():
             self._add_item(key, item, ignore_private=ignore_private)
 
@@ -93,7 +92,7 @@ class Dic:
         :param ignore_private: Ignore private attributes flag
         :return: None
         """
-        self._add_dic(dic, ignore_private=ignore_private)
+        self._add_dict(dic, ignore_private=ignore_private)
 
     def add_only_existing(self, dic, ignore_private=True):
         """ Add dictionary keys and items as attributes if they already exist
@@ -107,7 +106,7 @@ class Dic:
         for key in dic:
             if hasattr(self, key):
                 dic_to_add[key] = dic[key]
-        self._add_dic(dic_to_add, ignore_private=ignore_private)
+        self._add_dict(dic_to_add, ignore_private=ignore_private)
 
     def force_equal(self, dic, ignore_private=True):
         """ Add all dictionary keys and items as attributes in object, and
@@ -117,7 +116,7 @@ class Dic:
         :param ignore_private: Ignore private attributes flag
         :return: None
         """
-        self._add_dic(dic, ignore_private=ignore_private)
+        self._add_dict(dic, ignore_private=ignore_private)
         for key in self.to_dict(ignore_private=ignore_private):
             if key not in dic:
                 self.__delattr__(key)
