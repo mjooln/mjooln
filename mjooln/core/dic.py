@@ -192,10 +192,6 @@ class Dic:
                                            sep=sep))
 
     @classmethod
-    def flatten(cls, di: dict, sep=Settings.ELEMENT_SEPARATOR):
-        return cls._flatten(di, sep=sep)
-
-    @classmethod
     def _flatten(cls, di: dict, parent_key='', sep=Settings.ELEMENT_SEPARATOR):
         items = []
         for key, item in di.items():
@@ -208,6 +204,10 @@ class Dic:
             else:
                 items.append((new_key, item))
         return dict(items)
+
+    @classmethod
+    def flatten(cls, di: dict, sep=Settings.ELEMENT_SEPARATOR):
+        return cls._flatten(di, sep=sep)
 
     @classmethod
     def unflatten(cls, di_flat: dict, sep=Settings.ELEMENT_SEPARATOR):

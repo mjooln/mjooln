@@ -4,14 +4,12 @@ import psutil
 import socket
 from sys import platform
 
+from mjooln.exception import PixieInPipeline, PathError
+from mjooln.core.settings import Settings
 from mjooln.core.glass import Glass
-from mjooln.atom.zulu import Zulu
+from mjooln.seed.zulu import Zulu
 
 logger = logging.getLogger(__name__)
-
-
-class PathError(Exception):
-    pass
 
 
 # TODO: Handle network drives (i.e. not mounted)?
@@ -25,6 +23,8 @@ class Path(str, Glass):
 
     All backslashes are replaced with forward slash.
     """
+
+    __pixie = Settings.PIXIE_IN_PIPELINE
 
     FOLDER_SEPARATOR = '/'
     PATH_CHARACTER_LIMIT = 256
@@ -122,21 +122,19 @@ class Path(str, Glass):
         return os.listdir(path_str)
 
     def __new__(cls, path: str):
-        if not isinstance(path, str):
+        if cls.__pixie and not isinstance(path, str):
             raise PathError(f'Input to constructor must be of type str')
         if not os.path.isabs(path):
             path = path.replace('\\', cls.FOLDER_SEPARATOR)
             path = os.path.abspath(path)
         path = path.replace('\\', cls.FOLDER_SEPARATOR)
-        if len(path) > cls.PATH_CHARACTER_LIMIT:
-            logger.warning(f'Path exceeds {cls.PATH_CHARACTER_LIMIT} '
-                           f'characters, which may cause problems on some '
-                           f'platforms')
+        if cls.__pixie and len(path) > cls.PATH_CHARACTER_LIMIT:
+            raise PixieInPipeline(
+                f'Path exceeds {cls.PATH_CHARACTER_LIMIT} '
+                f'characters, which may cause problems on '
+                f'some platforms')
         # TODO: Add check on valid names/characters
         self = super().__new__(cls, path)
-        if not cls.has_valid_mountpoint(path):
-            raise PathError(f'Path does not have valid mountpoint '
-                            f'for this platform: {path}')
         return self
 
     # Make pandas (and other libraries) recognize Path class as pathlike
@@ -177,7 +175,10 @@ class Path(str, Glass):
         :return: Volume of path
         :rtype: Path
         """
-        # TODO: Consider removing this, since it does not handle network drives
+        try:
+            return self.network_drive()
+        except PathError:
+            pass
         mountpoints = self.mountpoints()
         candidates = [x for x in mountpoints if self.startswith(x)]
         if len(candidates) > 1:
@@ -228,10 +229,25 @@ class Path(str, Glass):
         :rtype: bool
         """
         if self.exists():
-            return self in self.mountpoints()
+            return self.is_network_drive() or self in self.mountpoints()
         else:
             raise PathError(f'Cannot see if non existent path '
                             f'is a volume or not: {self}')
+
+    def on_network_drive(self):
+        return self.startswith('//')
+
+    def network_drive(self):
+        if self.on_network_drive():
+            return self.__class__('//' + self.parts()[0] )
+        else:
+            raise PathError(f'Path is not on a network drive: {self}')
+
+    def is_network_drive(self):
+        try:
+            return self.network_drive() == self
+        except PathError:
+            return False
 
     def is_folder(self):
         """ Check if path is a folder
