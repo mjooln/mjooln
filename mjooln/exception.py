@@ -16,5 +16,17 @@ class DicError(MjoolnException):
     pass
 
 
+class ZuluError(MjoolnException):
+    pass
+
+
+class DocError(MjoolnException):
+    pass
+
+
+class AtomError(MjoolnException):
+    pass
+
+
 class PathError(MjoolnException):
     pass
