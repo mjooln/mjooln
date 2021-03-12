@@ -9,9 +9,6 @@ class Dic:
 
     .. note:: Meant for inheritance and not direct use
     """
-    # TODO: Consider moving ignore_private to a private class attribute
-    # TODO: Consider deprecation. Or removing force equal/add only existing.
-    # TODO: Require equal keys, except private.
     # Maybe even require equal keys if adding. I.e. only to be used for
     # configuration, or serialization
     _PRIVATE_STARTSWITH = '_'
@@ -94,6 +91,7 @@ class Dic:
         """
         self._add_dict(dic, ignore_private=ignore_private)
 
+    # TODO: Consider always requiring equal
     def add_only_existing(self, dic, ignore_private=True):
         """ Add dictionary keys and items as attributes if they already exist
         as attributes
@@ -108,6 +106,7 @@ class Dic:
                 dic_to_add[key] = dic[key]
         self._add_dict(dic_to_add, ignore_private=ignore_private)
 
+    # TODO: Consider decprecation
     def force_equal(self, dic, ignore_private=True):
         """ Add all dictionary keys and items as attributes in object, and
         delete existing attributes that are not keys in the input dictionary

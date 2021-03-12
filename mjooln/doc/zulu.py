@@ -6,6 +6,7 @@ from dateutil.parser import parse as dateparser
 import re
 from collections import namedtuple
 
+from mjooln.exception import ZuluError
 from mjooln.seed.seed import Seed
 from mjooln.core.glass import Glass
 
@@ -14,10 +15,6 @@ logger = logging.getLogger(__name__)
 
 # TODO: Same date in all examples?
 # TODO: Move examples to separate documentation page?
-
-
-class ZuluError(Exception):
-    pass
 
 
 class Zulu(datetime.datetime, Seed, Glass):
@@ -387,8 +384,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         args = list(args)
         args[-1] = pytz.utc
         return tuple(args)
-
-
 
     @classmethod
     def elf(cls, *args, tz='local'):

@@ -2,12 +2,9 @@ import json
 import simplejson
 import yaml
 
-from mjooln.core.dic import Dic, DicError
+from mjooln.exception import DocError
 from mjooln.seed.seed import Seed
 
-
-class DocError(DicError):
-    pass
 
 
 class JSON:

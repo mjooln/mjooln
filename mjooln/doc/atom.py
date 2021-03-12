@@ -1,19 +1,16 @@
 import logging
 
+from mjooln.exception import AtomError
 from mjooln.core.settings import Settings
 from mjooln.seed.seed import Seed
 from mjooln.doc.doc import Doc
 from mjooln.core.glass import Glass
 
-from mjooln.seed.zulu import Zulu
+from mjooln.doc.zulu import Zulu
 from mjooln.seed.key import Key
 from mjooln.seed.identity import Identity
 
 logger = logging.getLogger(__name__)
-
-
-class AtomError(Exception):
-    pass
 
 
 class Atom(Doc, Seed, Glass):
@@ -52,10 +49,10 @@ class Atom(Doc, Seed, Glass):
 
     @classmethod
     def from_seed(cls,
-                  str_: str):
-        if not cls.is_seed(str_):
-            raise AtomError(f'Invalid atom seed: {str_}')
-        zulu, key, identity = str_.split(Settings.CLASS_SEPARATOR)
+                  seed: str):
+        if not cls.is_seed(seed):
+            raise AtomError(f'Invalid atom seed: {seed}')
+        zulu, key, identity = seed.split(Settings.CLASS_SEPARATOR)
         return cls(key=Key(key),
                    zulu=Zulu.from_seed(zulu),
                    identity=Identity(identity))
@@ -107,15 +104,11 @@ class Atom(Doc, Seed, Glass):
 
     @classmethod
     def from_dict(cls,
-                  data: dict):
-        zulu = data.pop('zulu')
-        key = data.pop('key')
-        identity = data.pop('identity')
-        atom = cls(key=key, zulu=zulu, identity=identity)
-        atom.add(data)
-        return atom
+                  di: dict):
+        return cls(key=di['key'],
+                   zulu=di['zulu'],
+                   identity=di['identity'])
 
-    # TODO: Make key, identity, zulu private, with getters (keep hashable)
     def __init__(self,
                  key,
                  zulu: Zulu = None,
@@ -128,7 +121,6 @@ class Atom(Doc, Seed, Glass):
         identity are created if not supplied.
         """
         super().__init__()
-        # TODO: Replace with Key.glass()?
         if isinstance(key, str):
             if Key.is_seed(key):
                 key = Key(key)
@@ -200,7 +192,6 @@ class Atom(Doc, Seed, Glass):
 
     def to_doc(self,
                ignore_private: bool = True):
-        # TODO: Replace stub with to_doc/from_doc (from Doc)
         return {
             'zulu': self.__zulu.iso(),
             'key': self.__key.seed(),
@@ -232,75 +223,6 @@ class Atom(Doc, Seed, Glass):
         else:
             return level
 
-    # def levels(self,
-    #            key_level: int = None,
-    #            date_level: int = None,
-    #            time_level: int = 0):
-    #     """ Create list of levels representing the Atom
-    #
-    #     Intended usage is for creating folder paths for atom files
-    #
-    #     **None**: Full value
-    #
-    #     **0**: No value
-    #
-    #     **Negative**: Number of elements as string
-    #
-    #     **Positive**: Number of elements as list
-    #
-    #     Example::
-    #
-    #         a = Atom(key='this__is__a_key')
-    #         str(a)
-    #             '20200522T181551u626184Z___this__is__a_key___F45A9C74_DC5D_48A6_9468_FC7E343EC554'
-    #         a.levels()
-    #             ['this__is__a_key', '20200522']
-    #         a.levels(None, None, None)
-    #             ['this__is__a_key', '20200522', '181551']
-    #         a.levels(0, 0, 0)
-    #             []
-    #         a.levels(3, 2, 1)
-    #             ['this', 'is', 'a_key', '2020', '05', '18']
-    #         a.levels(-3, -2, -1)
-    #             ['this__is__a_key', '202005', '18']
-    #
-    #     :param key_level: Key levels
-    #     :param date_level: Date levels
-    #     :param time_level: Time levels
-    #     :return: List of level strings
-    #     :rtype: list
-    #     """
-    #
-    #     # TODO: Use this to make  level counter as well
-    #     # TODO: Make this as classmethod
-    #     def make(parts, level, sep=''):
-    #         if level == 0:
-    #             return []
-    #         elif level > 0:
-    #             return parts[:level]
-    #         else:
-    #             return [sep.join(parts[:-level])]
-    #
-    #     if key_level is None:
-    #         keys = [str(self.__key)]
-    #     else:
-    #         # TODO: Use key sep. At least as default
-    #         keys = make(self.__key.elements(), key_level,
-    #                     sep=Name.ELEMENT_SEPARATOR)
-    #
-    #     zs = self.__zulu.str
-    #     if date_level is None:
-    #         dates = [zs.date]
-    #     else:
-    #         dates = make([zs.year, zs.month, zs.day], date_level)
-    #     if time_level is None:
-    #         times = [zs.time]
-    #     else:
-    #         times = make([zs.hour, zs.minute, zs.second], time_level)
-    #
-    #     return keys + dates + times
-    #
-
     @classmethod
     def _elements(cls, parts, level, sep=''):
         if level == 0:
@@ -313,7 +235,6 @@ class Atom(Doc, Seed, Glass):
     def key_elements(self, elements=None):
         if elements is None:
             return [str(self.__key)]
-            # TODO: Use key sep. At least as default
         return self._elements(self.__key.elements(), elements,
                               sep=Settings.ELEMENT_SEPARATOR)
 

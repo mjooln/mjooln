@@ -7,7 +7,7 @@ from sys import platform
 from mjooln.exception import PixieInPipeline, PathError
 from mjooln.core.settings import Settings
 from mjooln.core.glass import Glass
-from mjooln.seed.zulu import Zulu
+from mjooln.doc.zulu import Zulu
 
 logger = logging.getLogger(__name__)
 
