@@ -1,6 +1,6 @@
 import uuid
 
-from mjooln.core.seed import Seed, re
+from mjooln.seed.seed import Seed, re
 from mjooln.core.glass import Glass
 
 

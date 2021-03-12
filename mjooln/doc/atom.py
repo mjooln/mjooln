@@ -1,8 +1,8 @@
 import logging
 
 from mjooln.core.name import Name
-from mjooln.core.seed import Seed
-from mjooln.core.doc import Doc
+from mjooln.seed.seed import Seed
+from mjooln.doc.doc import Doc
 from mjooln.core.glass import Glass
 
 from mjooln.atom.zulu import Zulu
