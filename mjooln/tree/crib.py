@@ -3,7 +3,7 @@ import logging
 from mjooln.core import Settings
 from mjooln.atom.zulu import Zulu
 from mjooln.atom.key import Key
-from mjooln.doc.atom import Atom
+from mjooln.atom.atom import Atom
 from mjooln.filesystem.file import FileName, File
 from mjooln.tree.ground import Ground
 

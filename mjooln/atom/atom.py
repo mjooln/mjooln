@@ -2,13 +2,13 @@ import logging
 
 from mjooln.exception import AtomError
 from mjooln.core.settings import Settings
-from mjooln.seed.seed import Seed
-from mjooln.doc.doc import Doc
+from mjooln.core.seed import Seed
+from mjooln.core.doc import Doc
 from mjooln.core.glass import Glass
 
-from mjooln.doc.zulu import Zulu
-from mjooln.seed.key import Key
-from mjooln.seed.identity import Identity
+from mjooln.atom.zulu import Zulu
+from mjooln.atom.key import Key
+from mjooln.atom.identity import Identity
 
 logger = logging.getLogger(__name__)
 

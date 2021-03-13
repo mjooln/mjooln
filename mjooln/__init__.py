@@ -1,7 +1,7 @@
-# from mjooln.core.name import Name
+from mjooln.core.name import Name
 from mjooln.core.dic import Dic, DicError
-from mjooln.doc.doc import Doc, JSON, YAML, DocError
-from mjooln.seed.seed import Seed, BadSeed
+from mjooln.core.doc import Doc, JSON, YAML, DocError
+from mjooln.core.seed import Seed, BadSeed
 from mjooln.core.crypt import Crypt, CryptError
 
 # from mjooln.atom.identity import Identity, IdentityError
