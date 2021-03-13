@@ -4,59 +4,62 @@ import logging
 
 from mjooln.exception import MjoolnException
 
-logger = logging.getLogger(__name__)
 
+class Config:
+    logger = logging.getLogger(__name__)
 
-def _path():
     # Get paths for module configuration files
     if 'MJOOLN_HOME' in os.environ:
-        mjooln_home = os.environ.get('MJOOLN_HOME')
+        _mjooln_home = os.environ.get('MJOOLN_HOME')
     else:
-        home = os.path.expanduser('~')
-        mjooln_home = os.path.join(home, '.mjooln')
+        _mjooln_home = os.path.join(os.path.expanduser('~'), '.mjooln')
         logger.info(f'\'MJOOLN_HOME\' not found in environment variables, '
-                    f'using default: {mjooln_home}')
+                    f'using default: {_mjooln_home}')
     # Create .mjooln folder if it doesn't exist
-    os.makedirs(mjooln_home, exist_ok=True)
-    file = os.path.join(mjooln_home,
-                        'settings.yaml').replace('\\', '/')
-    ground_file = os.path.join(mjooln_home,
-                               'ground.yaml').replace('\\', '/')
-    return file, ground_file
-
-
-class Settings:
-    _settings_path, _ground_path = _path()
-
+    os.makedirs(_mjooln_home, exist_ok=True)
+    _path = os.path.join(_mjooln_home,
+                         'config.yaml').replace('\\', '/')
+    _root_path = os.path.join(_mjooln_home,
+                              'root.yaml').replace('\\', '/')
     ############################################################################
     # Defaults (must be uppercase only, see to_dict for why)
-    PIXIE_IN_PIPELINE = True
-    MINIMUM_ELEMENT_LENGTH = 2
-    ELEMENT_SEPARATOR = '__'
-    CLASS_SEPARATOR = '___'
+    # New elements must be added in from_dict method
+    _default = {
+        'PIXIE_IN_PIPELINE': True,
+        'MINIMUM_ELEMENT_LENGTH': 1,
+        'ELEMENT_SEPARATOR': '__',
+        'CLASS_SEPARATOR': '___',
+        'ROOT_PATH': _root_path,
+    }
 
-    GROUND_PATH = _ground_path
+    ############################################################################
+    # Class variables
+    PIXIE_IN_PIPELINE = _default['PIXIE_IN_PIPELINE']
+    MINIMUM_ELEMENT_LENGTH = _default['MINIMUM_ELEMENT_LENGTH']
+    ELEMENT_SEPARATOR = _default['ELEMENT_SEPARATOR']
+    CLASS_SEPARATOR = _default['CLASS_SEPARATOR']
+    ROOT_PATH = _default['ROOT_PATH']
 
     ############################################################################
     # Load settings from file if exists
-    if os.path.exists(_settings_path):
-        with open(_settings_path) as file:
+    if os.path.exists(_path):
+        with open(_path) as file:
+            logger.info(f'Load config from file: {_path}')
             di = yaml.safe_load(file)
             try:
                 PIXIE_IN_PIPELINE = di['PIXIE_IN_PIPELINE']
                 MINIMUM_ELEMENT_LENGTH = di['MINIMUM_ELEMENT_LENGTH']
                 ELEMENT_SEPARATOR = di['ELEMENT_SEPARATOR']
                 CLASS_SEPARATOR = di['CLASS_SEPARATOR']
-                GROUND_PATH = di['GROUND_PATH']
+                ROOT_PATH = di['ROOT_PATH']
             except KeyError as ke:
-                logger.error(f'Missing key in settings file: {ke}; '
-                             f'Path: {_settings_path}; '
-                             f'Use Settings.create() to create default ')
+                logger.error(f'Missing key in config file: {ke}; '
+                             f'Path: {_path}; '
+                             f'Use Config.create() to create default ')
     else:
-        logger.warning(f'No settings file at: {_settings_path}; '
-                       f'Using default. Call Settings.create() '
-                       f'to create a default settings file')
-
+        logger.warning(f'No config file at: {_path}; '
+                       f'Using default. Call Config.create() '
+                       f'to create a default config file')
 
     @classmethod
     def to_dict(cls):
@@ -65,20 +68,22 @@ class Settings:
 
     @classmethod
     def create(cls, force=False, touch=False):
-        exists = os.path.exists(cls._settings_path)
+        exists = os.path.exists(cls._path)
         if force or not exists:
-            with open(cls._settings_path, 'w') as file:
-                yaml.dump(cls().to_dict(), file)
-            logger.debug(f'Created default settings file:'
-                         f' {cls._settings_path}')
-            logger.warning(f'Module must '
-                           f'be reloaded to implement new settings')
+            if exists:
+                os.remove(cls._path)
+            with open(cls._path, 'w') as file:
+                yaml.dump(cls._default, file)
+            cls.logger.debug(f'Created default config file:'
+                             f' {cls._path}')
+            cls.logger.warning(f'Module must '
+                               f'be reloaded to implement new configuration')
         else:
             if not touch:
                 raise MjoolnException(
                     f'Settings file already exists. '
                     f'Use force=True, '
-                    f'or edit file directly: {cls._settings_path}')
+                    f'or edit file directly: {cls._path}')
 
     @classmethod
     def touch(cls):
@@ -86,8 +91,9 @@ class Settings:
 
 
 if __name__ == '__main__':
-    # Settings.create(force=True)
-    print(Settings.to_dict())
+    logging.basicConfig(level=logging.DEBUG)
+    Config.create(force=True, touch=False)
+    print(Config.to_dict())
 
 #     @classmethod
 #     def clear_cache(cls):

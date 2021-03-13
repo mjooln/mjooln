@@ -1,21 +1,35 @@
 import pytest
 
+from mjooln import PixieInPipeline
 from mjooln import Element, InvalidElement
+from mjooln import Config
 
 
 def test_element():
     element = Element('some_element')
     assert element == 'some_element'
-    with pytest.raises(InvalidElement):
-        Element('Invalidelement')
-    with pytest.raises(InvalidElement):
-        Element('invalid element')
-    with pytest.raises(InvalidElement):
-        Element('3 invalidelement')
-    with pytest.raises(InvalidElement):
-        Element('_invalidelement')
-    with pytest.raises(InvalidElement):
-        Element('invalid__separator')
+    if Config.PIXIE_IN_PIPELINE:
+        with pytest.raises(PixieInPipeline):
+            Element('Invalidelement')
+        with pytest.raises(PixieInPipeline):
+            Element('invalid element')
+        with pytest.raises(PixieInPipeline):
+            Element('3 invalidelement')
+        with pytest.raises(PixieInPipeline):
+            Element('_invalidelement')
+        with pytest.raises(PixieInPipeline):
+            Element('invalid__separator')
+    else:
+        with pytest.raises(InvalidElement):
+            Element.verify_element('Invalidelement')
+        with pytest.raises(InvalidElement):
+            Element.verify_element('invalid element')
+        with pytest.raises(InvalidElement):
+            Element.verify_element('3 invalidelement')
+        with pytest.raises(InvalidElement):
+            Element.verify_element('_invalidelement')
+        with pytest.raises(InvalidElement):
+            Element.verify_element('invalid__separator')
 
 
 def test_is_seed():
@@ -33,8 +47,15 @@ def test_is_seed():
     assert Element.is_seed('valid2')
     assert Element.is_seed('2_valid')
     assert Element.is_seed('2valid')
-    assert Element.is_seed('a')
-    assert Element.is_seed('ab')
+    # Handle lower element lenghts specifically. Should never be more than 3
+    if Config.MINIMUM_ELEMENT_LENGTH == 1:
+        assert Element.is_seed('a')
+    else:
+        assert not Element.is_seed('a')
+    if Config.MINIMUM_ELEMENT_LENGTH <= 2:
+        assert Element.is_seed('ab')
+    elif Config.MINIMUM_ELEMENT_LENGTH < 2:
+        assert not Element.is_seed('ab')
     assert Element.is_seed('abc')
     assert not Element.is_seed('_ab')
     assert not Element.is_seed('_a')
