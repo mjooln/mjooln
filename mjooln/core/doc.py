@@ -119,11 +119,6 @@ class Doc(Dic):
                         if x.startswith(self._PRIVATE_STARTSWITH)]
             for key in pop_keys:
                 doc.pop(key)
-        for key, item in doc.items():
-            if isinstance(item, Doc):
-                doc[key] = item.to_doc(ignore_private=ignore_private)
-            elif isinstance(item, Seed):
-                doc[key] = item.seed()
 
         return doc
 
