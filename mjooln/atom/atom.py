@@ -1,7 +1,7 @@
 import logging
 
 from mjooln.exception import AtomError
-from mjooln.core.settings import Settings
+from mjooln.core.config import Config
 from mjooln.core.seed import Seed
 from mjooln.core.doc import Doc
 from mjooln.core.glass import Glass
@@ -52,7 +52,7 @@ class Atom(Doc, Seed, Glass):
                   seed: str):
         if not cls.is_seed(seed):
             raise AtomError(f'Invalid atom seed: {seed}')
-        zulu, key, identity = seed.split(Settings.CLASS_SEPARATOR)
+        zulu, key, identity = seed.split(Config.CLASS_SEPARATOR)
         return cls(key=Key(key),
                    zulu=Zulu.from_seed(zulu),
                    identity=Identity(identity))
@@ -125,7 +125,7 @@ class Atom(Doc, Seed, Glass):
             if Key.is_seed(key):
                 key = Key(key)
             elif Atom.is_seed(key):
-                raise AtomError(f'Cannot instantiate with Atom seed. '
+                raise AtomError(f'Cannot instantiate Atom with seed. '
                                 f'Use Atom.from_seed()')
             else:
                 raise AtomError(f'Invalid key: {key} [{type(key).__name__}]')
@@ -152,9 +152,9 @@ class Atom(Doc, Seed, Glass):
         return not self.__eq__(other)
 
     def __str__(self):
-        return Settings.CLASS_SEPARATOR.join([str(self.__zulu),
-                                              str(self.__key),
-                                              str(self.__identity)])
+        return Config.CLASS_SEPARATOR.join([str(self.__zulu),
+                                            str(self.__key),
+                                            str(self.__identity)])
 
     def __repr__(self):
         return f'Atom(key=\'{self.__key}\', ' \
@@ -213,7 +213,7 @@ class Atom(Doc, Seed, Glass):
         :param sep: Custom separator
         :return: str
         """
-        return sep.join(str(self).split(Settings.CLASS_SEPARATOR))
+        return sep.join(str(self).split(Config.CLASS_SEPARATOR))
 
     @classmethod
     def level_count(cls,
@@ -236,7 +236,7 @@ class Atom(Doc, Seed, Glass):
         if elements is None:
             return [str(self.__key)]
         return self._elements(self.__key.elements(), elements,
-                              sep=Settings.ELEMENT_SEPARATOR)
+                              sep=Config.ELEMENT_SEPARATOR)
 
     def date_elements(self, elements=3):
         if elements is None:

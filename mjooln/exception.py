@@ -16,11 +16,21 @@ class DicError(MjoolnException):
     pass
 
 
-class ZuluError(MjoolnException):
+class DocError(MjoolnException):
     pass
 
 
-class DocError(MjoolnException):
+class IdentityError(Exception):
+    pass
+
+class InvalidElement(MjoolnException):
+    pass
+
+
+class InvalidKey(Exception):
+    pass
+
+class ZuluError(MjoolnException):
     pass
 
 

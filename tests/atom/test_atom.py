@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln import Atom, AtomError, Zulu, Key, Identity, Name
+from mjooln import Config, Atom, AtomError, Zulu, Key, Identity, Name
 
 
 def test_atom():
@@ -8,8 +8,8 @@ def test_atom():
     z = Zulu()
     i = Identity()
     s = Atom(k, zulu=z, identity=i)
-    assert str(s) == f'{str(z)}{Name.CLASS_SEPARATOR}{str(k)}' \
-                     f'{Name.CLASS_SEPARATOR}{str(i)}'
+    assert str(s) == f'{str(z)}{Config.CLASS_SEPARATOR}{str(k)}' \
+                     f'{Config.CLASS_SEPARATOR}{str(i)}'
     assert Atom.is_seed(str(s))
     assert s.key() == k
     assert s.zulu() == z
@@ -25,10 +25,10 @@ def test_atom():
         Atom(zulu=z, identity=i)
 
     with pytest.raises(AtomError):
-        Atom(f'{z}{k}{Name.CLASS_SEPARATOR}{i}')
+        Atom(f'{z}{k}{Config.CLASS_SEPARATOR}{i}')
 
     with pytest.raises(AtomError):
-        Atom(f'{z}{Name.CLASS_SEPARATOR}{k}{i}')
+        Atom(f'{z}{Config.CLASS_SEPARATOR}{k}{i}')
 
     with pytest.raises(AtomError):
         Atom('This is not at all an atom')

@@ -5,7 +5,7 @@ import socket
 from sys import platform
 
 from mjooln.exception import PixieInPipeline, PathError
-from mjooln.core.settings import Settings
+from mjooln.core.config import Config
 from mjooln.core.glass import Glass
 from mjooln.atom.zulu import Zulu
 
@@ -24,7 +24,7 @@ class Path(str, Glass):
     All backslashes are replaced with forward slash.
     """
 
-    __pixie = Settings.PIXIE_IN_PIPELINE
+    __pixie = Config.PIXIE_IN_PIPELINE
 
     FOLDER_SEPARATOR = '/'
     PATH_CHARACTER_LIMIT = 256

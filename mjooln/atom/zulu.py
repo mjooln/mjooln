@@ -7,7 +7,7 @@ import re
 from collections import namedtuple
 
 from mjooln.exception import ZuluError
-from mjooln.seed.seed import Seed
+from mjooln.core.seed import Seed
 from mjooln.core.glass import Glass
 
 logger = logging.getLogger(__name__)
@@ -506,8 +506,7 @@ class Zulu(datetime.datetime, Seed, Glass):
                                 f'use Zulu.from_epoch()')
             elif isinstance(arg, Zulu):
                 raise ZuluError(f'Input argument is already Zulu: {arg}. '
-                                f'Use Zulu.elf() for a softer, but more '
-                                f'fickle approach')
+                                f'Use Zulu.glass() to allow passthrough')
             elif isinstance(arg, datetime.datetime):
                 ts = arg
                 if not ts.tzinfo:

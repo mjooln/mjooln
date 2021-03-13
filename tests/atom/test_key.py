@@ -1,21 +1,35 @@
 import pytest
 
+from mjooln.exception import PixieInPipeline
+from mjooln.core.config import Config
 from mjooln import Key, InvalidKey
 
 
 def test_key():
     key = Key('some_key')
     assert key == 'some_key'
-    with pytest.raises(InvalidKey):
-        Key('Invalidkey')
-    with pytest.raises(InvalidKey):
-        Key('invalid key')
-    with pytest.raises(InvalidKey):
-        Key('3invalidkey')
-    with pytest.raises(InvalidKey):
-        Key('_invalidkey')
-    with pytest.raises(InvalidKey):
-        Key('invalid___separator')
+    if Config.PIXIE_IN_PIPELINE:
+        with pytest.raises(PixieInPipeline):
+            Key('Invalidkey')
+        with pytest.raises(PixieInPipeline):
+            Key('invalid key')
+        with pytest.raises(PixieInPipeline):
+            Key('3invalidkey')
+        with pytest.raises(PixieInPipeline):
+            Key('_invalidkey')
+        with pytest.raises(PixieInPipeline):
+            Key('invalid___separator')
+    else:
+        with pytest.raises(InvalidKey):
+            Key('Invalidkey')
+        with pytest.raises(InvalidKey):
+            Key('invalid key')
+        with pytest.raises(InvalidKey):
+            Key('3invalidkey')
+        with pytest.raises(InvalidKey):
+            Key('_invalidkey')
+        with pytest.raises(InvalidKey):
+            Key('invalid___separator')
 
     assert ['aaa', 'bbb', 'ccc'] == Key('aaa__bbb__ccc').elements()
     assert ['a_b', 'c_d', 'e_f'] == Key('a_b__c_d__e_f').elements()

@@ -1,15 +1,10 @@
 import logging
 import string
 
-from mjooln.core.settings import Settings
-from mjooln.seed.seed import Seed
+from mjooln.exception import PixieInPipeline, AngryElf, InvalidElement
+from mjooln.core.config import Config
+from mjooln.core.seed import Seed
 from mjooln.core.glass import Glass
-
-logger = logging.getLogger(__name__)
-
-
-class InvalidElement(Exception):
-    pass
 
 
 class Element(str, Seed, Glass):
@@ -35,6 +30,9 @@ class Element(str, Seed, Glass):
         'longer_digit2'
 
     """
+    __pixie = Config.PIXIE_IN_PIPELINE
+    logger = logging.getLogger(__name__)
+
     REGEX = r'(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]'
 
     #: Allowed characters
@@ -51,22 +49,18 @@ class Element(str, Seed, Glass):
     @classmethod
     def is_seed(cls, str_: str):
         if len(str_) == 1:
-            if Settings.MINIMUM_ELEMENT_LENGTH > 1:
+            if Config.MINIMUM_ELEMENT_LENGTH > 1:
                 return False
             else:
                 return str_ in cls.ALLOWED_STARTSWITH
         else:
             return super().is_seed(str_)
 
-    def __new__(cls,
-                element: str):
-        # TODO: Add list as input, creating key with separator
-        cls.verify_element(element)
-        self = super().__new__(cls, element)
-        return self
-
-    def __repr__(self):
-        return f'Element(\'{self}\')'
+    @classmethod
+    def pixie(cls, str_: str):
+        if not cls.__pixie:
+            cls.verify_element(str_)
+        return cls(str_)
 
     @classmethod
     def verify_element(cls, str_: str):
@@ -76,11 +70,11 @@ class Element(str, Seed, Glass):
         :param str_: String to verify
         :return: True if str_ is valid element, False if not
         """
-        if not len(str_) >= Settings.MINIMUM_ELEMENT_LENGTH:
+        if len(str_) < Config.MINIMUM_ELEMENT_LENGTH:
             raise InvalidElement(
                 f'Element too short. Element \'{str_}\' has '
                 f'length {len(str_)}, while minimum length '
-                f'is {Settings.MINIMUM_ELEMENT_LENGTH}')
+                f'is {Config.MINIMUM_ELEMENT_LENGTH}')
         if not str_[0] in cls.ALLOWED_STARTSWITH:
             raise InvalidElement(f'Invalid startswith. Element \'{str_}\' '
                                  f'cannot start with \'{str_[0]}\'. '
@@ -99,13 +93,12 @@ class Element(str, Seed, Glass):
                 f'contain any of {invalid_characters}. '
                 f'Allowed characters are: '
                 f'{cls.ALLOWED_CHARACTERS}')
-        if Settings.ELEMENT_SEPARATOR in str_:
+        if Config.ELEMENT_SEPARATOR in str_:
             raise InvalidElement(
                 f'Element contains element separator, which is '
                 f'reserved for separating Elements in a Key.'
                 f'Element \'{str_}\' cannot contain '
-                f'\'{Settings.CLASS_SEPARATOR}\'')
-
+                f'\'{Config.CLASS_SEPARATOR}\'')
 
     # @classmethod
     # def elf(cls, element):
@@ -115,8 +108,26 @@ class Element(str, Seed, Glass):
     #     :type element: str or Element
     #     :return: Element
     #     """
+    #     # Convert to snake_case if is CamelCase
+    #     if not element[0].isdigit() and
     #     # TODO: Handle input and guess a conversion that would match criteria
     #     if isinstance(element, Element):
     #         return element
     #     else:
     #         return cls(element)
+
+    def __new__(cls,
+                element: str):
+        if cls.__pixie:
+            try:
+                cls.verify_element(element)
+            except InvalidElement as ie:
+                raise PixieInPipeline('Invalid element') from ie
+        else:
+            if not cls.is_seed(element):
+                raise InvalidElement(f'Invalid element: {element}')
+        self = super().__new__(cls, element)
+        return self
+
+    def __repr__(self):
+        return f'Element(\'{self}\')'

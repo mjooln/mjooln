@@ -1,8 +1,10 @@
 import logging
 import string
 
+from mjooln.exception import PixieInPipeline, InvalidKey
+from mjooln.core.config import Config
 from mjooln.core.name import Name
-from mjooln.seed.seed import Seed
+from mjooln.core.seed import Seed
 from mjooln.core.glass import Glass
 from mjooln.atom.element import Element, InvalidElement
 
@@ -39,6 +41,8 @@ class Key(str, Seed, Glass):
 
     """
 
+    __pixie = Config.PIXIE_IN_PIPELINE
+
     #: Allowed characters
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
 
@@ -49,11 +53,19 @@ class Key(str, Seed, Glass):
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
     #: Regular expression for verifying and finding keys
-    REGEX = rf'(?!.*{Name.CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
+    REGEX = rf'(?!.*{Config.CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
 
     def __new__(cls,
                 key: str):
-        cls.verify_key(key)
+        if cls.__pixie:
+            try:
+                cls.verify_key(key)
+            except InvalidElement as ie:
+                raise PixieInPipeline('Invalid element in key') from ie
+            except InvalidKey as ik:
+                raise PixieInPipeline('Invalid key') from ik
+        if not cls.is_seed(key):
+            raise InvalidKey(f'Invalid key: {key}')
         self = super().__new__(cls, key)
         return self
 
@@ -68,28 +80,24 @@ class Key(str, Seed, Glass):
         :param key: String to check
         :return: True if string is valid key, False if not
         """
-        if not len(key) >= Name.MINIMUM_ELEMENT_LENGTH:
+        if not len(key) >= Config.MINIMUM_ELEMENT_LENGTH:
             raise InvalidKey(f'Key too short. Key \'{key}\' has length '
                              f'{len(key)}, while minimum length is '
-                             f'{Name.MINIMUM_ELEMENT_LENGTH}')
-        if Name.CLASS_SEPARATOR in key:
+                             f'{Config.MINIMUM_ELEMENT_LENGTH}')
+        if Config.CLASS_SEPARATOR in key:
             raise InvalidKey(f'Key contains element reserved as class '
                              f'separator. '
                              f'Key \'{key}\' cannot contain '
-                             f'\'{Name.CLASS_SEPARATOR}\'')
+                             f'\'{Config.CLASS_SEPARATOR}\'')
         if not key[0] in cls.ALLOWED_STARTSWITH:
             raise InvalidKey(f'Invalid startswith. Key \'{key}\' '
                              f'cannot start with \'{key[0]}\'. '
                              f'Allowed startswith characters are: '
                              f'{cls.ALLOWED_STARTSWITH}')
 
-        elements = key.split(Name.ELEMENT_SEPARATOR)
+        elements = key.split(Config.ELEMENT_SEPARATOR)
         for element in elements:
-            try:
-                Element.verify_element(element)
-            except InvalidElement as ee:
-                raise InvalidKey(f'Error with element \'{element}\': {ee}') \
-                    from ee
+            Element.verify_element(element)
 
     def elements(self):
         """
@@ -105,7 +113,7 @@ class Key(str, Seed, Glass):
 
         :returns: [Element]
         """
-        return [Element(x) for x in self.split(Name.ELEMENT_SEPARATOR)]
+        return [Element(x) for x in self.split(Config.ELEMENT_SEPARATOR)]
 
     def with_separator(self,
                        separator: str):
@@ -159,6 +167,3 @@ class Key(str, Seed, Glass):
             raise InvalidKey(f'I tried but no way I can make a key out of '
                              f'this excuse of a string: {_original}')
 
-
-class InvalidKey(Exception):
-    pass

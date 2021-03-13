@@ -1,5 +1,5 @@
 from mjooln.exception import DicError
-from mjooln.core.settings import Settings
+from mjooln.core.config import Config
 
 
 class Dic:
@@ -125,7 +125,7 @@ class Dic:
               indent=4 * ' ',
               width=80,
               flatten=False,
-              separator=Settings.ELEMENT_SEPARATOR):
+              separator=Config.ELEMENT_SEPARATOR):
         """
         Pretty print object attributes in terminal
 
@@ -156,7 +156,7 @@ class Dic:
 
     def print_flat(self,
                    ignore_private=True,
-                   separator=Settings.ELEMENT_SEPARATOR):
+                   separator=Config.ELEMENT_SEPARATOR):
         self.print(ignore_private=ignore_private,
                    separator=separator, flatten=True)
 
@@ -166,7 +166,7 @@ class Dic:
     # TODO: Figure out how to handle __vars__, what is the difference with _vars
 
     def to_flat(self,
-                sep=Settings.ELEMENT_SEPARATOR,
+                sep=Config.ELEMENT_SEPARATOR,
                 ignore_private=True):
         """
         Flatten dictionary to top level only by combining keys with the
@@ -185,12 +185,12 @@ class Dic:
     @classmethod
     def from_flat(cls,
                   di_flat: dict,
-                  sep=Settings.ELEMENT_SEPARATOR):
+                  sep=Config.ELEMENT_SEPARATOR):
         return cls.from_dict(cls.unflatten(di_flat,
                                            sep=sep))
 
     @classmethod
-    def _flatten(cls, di: dict, parent_key='', sep=Settings.ELEMENT_SEPARATOR):
+    def _flatten(cls, di: dict, parent_key='', sep=Config.ELEMENT_SEPARATOR):
         items = []
         for key, item in di.items():
             if parent_key:
@@ -204,11 +204,11 @@ class Dic:
         return dict(items)
 
     @classmethod
-    def flatten(cls, di: dict, sep=Settings.ELEMENT_SEPARATOR):
+    def flatten(cls, di: dict, sep=Config.ELEMENT_SEPARATOR):
         return cls._flatten(di, sep=sep)
 
     @classmethod
-    def unflatten(cls, di_flat: dict, sep=Settings.ELEMENT_SEPARATOR):
+    def unflatten(cls, di_flat: dict, sep=Config.ELEMENT_SEPARATOR):
         di = dict()
         for flat_key, item in di_flat.items():
             keys = flat_key.split(sep)
