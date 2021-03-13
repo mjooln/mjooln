@@ -3,8 +3,8 @@ import simplejson
 import yaml
 
 from mjooln.exception import DocError
-from mjooln.seed.seed import Seed
-
+from mjooln.core.dic import Dic
+from mjooln.core.seed import Seed
 
 
 class JSON:
@@ -137,4 +137,3 @@ class Doc(Dic):
                 ignore_private: bool = True):
         doc = self.to_doc(ignore_private=ignore_private)
         return YAML.dumps(doc)
-
