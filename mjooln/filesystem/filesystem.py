@@ -2,9 +2,9 @@ import os
 import glob
 import logging
 
-from mjooln.filesystem.folder import Folder, FolderError
-from mjooln.filesystem.file import File, FileError
-from mjooln.filesystem.path import Path, PathError
+from mjooln.filesystem import Folder, FolderError
+from mjooln.filesystem import File, FileError
+from mjooln.filesystem import Path, PathError
 
 logger = logging.getLogger(__name__)
 

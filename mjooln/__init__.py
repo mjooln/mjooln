@@ -11,12 +11,11 @@ from mjooln.atom.element import Element, InvalidElement
 from mjooln.atom.key import Key, InvalidKey
 from mjooln.atom.zulu import Zulu, ZuluError
 from mjooln.atom.atom import Atom, AtomError
-#
-# from mjooln.filesystem.path import Path, PathError
-# from mjooln.filesystem.archive import Archive, ArchiveError
-# from mjooln.filesystem.folder import Folder, FolderError
-# from mjooln.filesystem.file import File, FileName, FileError
-# from mjooln.filesystem.filesystem import FileSystem, FileSystemError
+
+from mjooln.filesystem import Path, PathError, Folder, FolderError, \
+    File, FileName, FileError
+from mjooln.filesystem.archive import Archive, ArchiveError
+from mjooln.filesystem.filesystem import FileSystem, FileSystemError
 #
 # from mjooln.tree.root import Root, RootError, NotRootException, ErraticWakeSleep
 # from mjooln.tree.crib import Crib

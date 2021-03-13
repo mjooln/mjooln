@@ -40,3 +40,12 @@ class AtomError(MjoolnException):
 
 class PathError(MjoolnException):
     pass
+
+
+class FileError(MjoolnException):
+    pass
+
+
+class FolderError(MjoolnException):
+    pass
+
