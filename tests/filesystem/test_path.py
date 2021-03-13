@@ -63,6 +63,13 @@ def test_drives():
     # assert mj.Path('dev/dummy').drive() == ''
 
 
+def test_network_drive():
+    nd =  mj.Path('\\\\some network drive')
+    assert nd == '//some network drive'
+    assert nd.is_network_drive()
+    assert nd.on_network_drive()
+
+
 def test_name():
     assert mj.Path('this/is/a/path.txt').name() == 'path.txt'
     assert mj.Path('another/path/here').name() == 'here'

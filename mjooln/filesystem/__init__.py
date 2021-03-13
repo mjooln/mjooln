@@ -9,7 +9,6 @@ import gzip
 import hashlib
 from pathlib import Path as Path_
 
-
 from mjooln.exception import PixieInPipeline, PathError, FolderError, FileError
 from mjooln.core.config import Config
 from mjooln.core.glass import Glass
@@ -20,7 +19,6 @@ from mjooln.atom.zulu import Zulu
 logger = logging.getLogger(__name__)
 
 
-# TODO: Handle network drives (i.e. not mounted)?
 # TODO: Add the lack of speed in documentation. Not meant to be used for
 # TODO: for large folders (thats the whole point)
 class Path(str, Glass):
@@ -256,7 +254,7 @@ class Path(str, Glass):
 
     def network_drive(self):
         if self.on_network_drive():
-            return self.__class__('//' + self.parts()[0])
+            return Folder('//' + self.parts()[0])
         else:
             raise PathError(f'Path is not on a network drive: {self}')
 
@@ -337,14 +335,15 @@ class Path(str, Glass):
         # Remove empty first part (if path starts with /)
         if parts[0] == '':
             parts = parts[1:]
+        # Once more in case this is a network drive
+        if parts[0] == '':
+            parts = parts[1:]
         return parts
 
 
-
-
-
-# TODO: Allow volume as folder
 class Folder(Path):
+
+    __pixie = Config.PIXIE_IN_PIPELINE
 
     @classmethod
     def join(cls, *args):
@@ -375,13 +374,11 @@ class Folder(Path):
 
     def __new__(cls, path, *args, **kwargs):
         self = super().__new__(cls, path)
-        # if cls.RESERVED in instance:
-        #     raise FolderError(f'Folder path cannot contain \'{cls.RESERVED}\''
-        #                       f'but was found here: {cls.RESERVED}')
-        if self.exists():
-            if self.is_file():
-                raise FolderError(f'Path is a file, '
-                                  f'not a folder: {self}')
+        if cls.__pixie:
+            if self.exists():
+                if self.is_file():
+                    raise PixieInPipeline(f'Path is a file, '
+                                          f'not a folder: {self}')
         return self
 
     def __repr__(self):
@@ -533,8 +530,6 @@ class Folder(Path):
         else:
             paths = glob.glob(self.append(pattern))
         return [Path(x) for x in paths]
-
-
 
 
 class FileName(str):
@@ -716,8 +711,8 @@ class File(Path):
     .. warning:: \'123\' is not a real password
 
     """
+    __pixie = Config.PIXIE_IN_PIPELINE
     _salt = b'O89ogfFYLGUts3BM1dat4vcQ'
-
 
     # TODO: Add binary flag based on extension (all other than text is binary..)
     # TODO: Facilitate child classes with custom read/write needs
@@ -776,16 +771,14 @@ class File(Path):
                 path: str,
                 is_binary: bool = False,
                 *args, **kwargs):
-        # TODO: Constructor very slow now (0.01 s). Consider separating naming
-        # to child class. Or inherit Path (python)
-        # TODO: Raise exception if reserved extensions are used inappropriately
         self = Path.__new__(cls, path)
-        if self.exists():
-            if self.is_volume():
-                raise FileError(f'Path is volume, not file: {path}')
-            elif self.is_folder():
-                raise FileError(f'Path is existing folder, '
-                                f'not file: {path}')
+        if cls.__pixie:
+            if self.exists():
+                if self.is_volume():
+                    raise PixieInPipeline(f'Path is volume, not file: {path}')
+                elif self.is_folder():
+                    raise PixieInPipeline(f'Path is existing folder, '
+                                          f'not file: {path}')
 
         self._name = FileName(self.name())
         return self
@@ -1276,7 +1269,8 @@ class File(Path):
             raise FileError(f'Cannot decompress encrypted file: {self}. '
                             f'Decrypt file first.')
         logger.debug(f'Decompress file: {self}')
-        new_file = File(str(self).replace('.' + self._name.COMPRESSED_EXTENSION, ''))
+        new_file = File(
+            str(self).replace('.' + self._name.COMPRESSED_EXTENSION, ''))
         if new_file.exists():
             if replace_if_exists:
                 logger.debug('Overwrite existing file: {}'.format(new_file))

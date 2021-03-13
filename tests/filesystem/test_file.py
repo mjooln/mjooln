@@ -2,6 +2,7 @@ import pytest
 import mjooln as mj
 import pandas as pd
 from mjooln import FileSystem as fs
+from mjooln import Config
 
 
 def test_volume():
@@ -14,8 +15,9 @@ def test_extensions():
 
 def test_folder(tmp_folder, tmp_files):
     _num_test_files = len(tmp_files)
-    with pytest.raises(mj.FolderError):
-        mj.Folder(str(tmp_files[0]))
+    if Config.PIXIE_IN_PIPELINE:
+        with pytest.raises(mj.PixieInPipeline):
+            mj.Folder(str(tmp_files[0]))
     folder = mj.Folder.join(tmp_folder, 'new_folder')
     assert len(fs.list_files(tmp_folder)) == _num_test_files
     folder.create()
@@ -32,8 +34,9 @@ def test_folder(tmp_folder, tmp_files):
 def test_file_error(tmp_folder):
     folder = tmp_folder.append('new_folder')
     folder.create()
-    with pytest.raises(mj.FileError):
-        mj.File(str(folder))
+    if Config.PIXIE_IN_PIPELINE:
+        with pytest.raises(mj.PixieInPipeline):
+            mj.File(str(folder))
     file = mj.File.join(folder, 'somefile.txt')
     assert file == mj.File(file)
     assert file == mj.File.glass(file)
