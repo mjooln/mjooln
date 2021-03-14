@@ -456,6 +456,9 @@ class Folder(Path):
             return Folder.join(self, *args)
 
     def file(self, name):
+        if self.__pixie:
+            if os.path.abspath(name) == name:
+                raise PixieInPipeline(f'File name is already full path: {name}')
         return File.join(self, name)
 
     def is_empty(self):

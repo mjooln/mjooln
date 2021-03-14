@@ -37,6 +37,11 @@ def test_file_error(tmp_folder):
     if Config.PIXIE_IN_PIPELINE:
         with pytest.raises(mj.PixieInPipeline):
             mj.File(str(folder))
+
+
+def test_glass(tmp_folder):
+    folder = tmp_folder.append('new_folder')
+    folder.create()
     file = mj.File.join(folder, 'somefile.txt')
     assert file == mj.File(file)
     assert file == mj.File.glass(file)
