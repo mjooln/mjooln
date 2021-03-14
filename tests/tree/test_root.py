@@ -12,7 +12,7 @@ def test_plant(tmp_folder):
     atom = Atom.from_doc(dic['atom'])
     assert atom.key() == 'my_root'
     assert file.folder().name() == 'my_root'
-    assert root._folder.name() == 'my_root'
+    assert root.folder.name() == 'my_root'
 
     root = Root(tmp_folder.append('my_root'))
     assert root._key == 'my_root'
@@ -153,7 +153,7 @@ def test_list(tmp_folder, tmp_files):
     num_files = len(tmp_files)
     root = Root.plant(tmp_folder, 'my_root')
     for file in tmp_files:
-        file.move(root._folder)
+        file.move(root.folder)
     rfiles = root.list()
     assert len(rfiles) == num_files
 
@@ -162,7 +162,7 @@ def test_walk(tmp_folder, tmp_files):
     num_files = len(tmp_files)
     root = Root.plant(tmp_folder, 'my_root')
     for file in tmp_files:
-        file.move(root._folder)
+        file.move(root.folder)
     rfiles = []
     for x in root.walk():
         rfiles.append(x)
@@ -192,7 +192,7 @@ def test_uproot(tmp_folder, tmp_files):
     root.uproot()
     root = Root.plant(tmp_folder, 'my_root')
     for file in tmp_files:
-        file.move(root._folder)
+        file.move(root.folder)
     with pytest.raises(RootError):
         root.uproot()
     with pytest.raises(RootError):

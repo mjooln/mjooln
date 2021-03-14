@@ -7,7 +7,7 @@ def test_plant(tmp_folder):
     tree = mj.Tree.plant(tmp_folder, mj.Key('my_first_tree'))
     assert tree.atom.key() == 'my_first_tree'
     assert len(tmp_folder.list()) == 1
-    assert tree._folder.list() == []
+    assert tree.folder.list() == []
     assert list(tree.leaves()) == []
 
 
@@ -160,42 +160,42 @@ def test_prune(error, tmp_folder, several_atom_files):
     assert len(leaves) == num_files
     weeds = tree.weeds()
     assert weeds['total_weeds'] == 0
-    assert len(tree._folder.list()) == 1
+    assert len(tree.folder.list()) == 1
 
     tree.reshape(key_level=0, date_level=0, time_level=0)
     leaves = list(tree.leaves())
     assert len(leaves) == num_files
     weeds = tree.weeds()
     assert weeds['total_weeds'] == 0
-    assert len(tree._folder.list()) == num_files
+    assert len(tree.folder.list()) == num_files
 
     tree.reshape(key_level=0, date_level=3, time_level=0)
     leaves = list(tree.leaves())
     assert len(leaves) == num_files
     weeds = tree.weeds()
     assert weeds['total_weeds'] == 0
-    assert len(tree._folder.list()) == 1
+    assert len(tree.folder.list()) == 1
 
     tree.reshape(key_level=0, date_level=0, time_level=0)
     leaves = list(tree.leaves())
     assert len(leaves) == num_files
     weeds = tree.weeds()
     assert weeds['total_weeds'] == 0
-    assert len(tree._folder.list()) == num_files
+    assert len(tree.folder.list()) == num_files
 
     tree.reshape(key_level=2, date_level=2, time_level=0)
     leaves = list(tree.leaves())
     assert len(leaves) == num_files
     weeds = tree.weeds()
     assert weeds['total_weeds'] == 0
-    assert len(tree._folder.list()) == 1
+    assert len(tree.folder.list()) == 1
 
     tree.reshape(key_level=1, date_level=2, time_level=2)
     leaves = list(tree.leaves())
     assert len(leaves) == num_files
     weeds = tree.weeds()
     assert weeds['total_weeds'] == 0
-    assert len(tree._folder.list()) == 1
+    assert len(tree.folder.list()) == 1
 
 
 def test_weed(tmp_folder, several_tmp_files, several_atoms):
