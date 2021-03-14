@@ -99,7 +99,7 @@ class Path(str, Glass):
         :return: Valid mountpoints or drives
         :rtype: list
         """
-        mps = [x.mountpoint.replace('\\', cls.FOLDER_SEPARATOR)
+        mps = [Folder(x.mountpoint.replace('\\', cls.FOLDER_SEPARATOR))
                for x in psutil.disk_partitions(all=True)
                if os.path.isdir(x.mountpoint)]
         # Remove duplicates (got double instance of root in a terraform vm)
