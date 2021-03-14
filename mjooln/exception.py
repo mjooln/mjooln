@@ -49,3 +49,5 @@ class FileError(MjoolnException):
 class FolderError(MjoolnException):
     pass
 
+class RootError(MjoolnException):
+    pass
