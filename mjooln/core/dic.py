@@ -1,5 +1,6 @@
 from mjooln.exception import DicError, PixieInPipeline
 from mjooln.core.config import Config
+from mjooln.core.seed import Seed
 
 
 class Dic:
@@ -151,6 +152,10 @@ class Dic:
         for key, item in dic.items():
             if isinstance(item, dict):
                 print(level * indent + f'{key}: [dict]')
+                self._print(item, level=level + 1)
+            elif isinstance(item, Dic) and not isinstance(item, Seed):
+                item = item.to_dict()
+                print(level * indent + f'{key}: [{type(item).__name__}]')
                 self._print(item, level=level + 1)
             else:
                 print(level * indent + f'{key}: '

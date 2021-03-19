@@ -21,13 +21,12 @@ from mjooln.filesystem import Path, File, Folder
 
 
 class Trunk(Folder, Doc):
-
-
     __pixie = Config.PIXIE_IN_PIPELINE
     __NAME = 'trunk'
     __EXTENSION = Config.TRUNK_EXTENSION
     __FOLDER = f'.{__NAME}'
     __FILE = f'.{__NAME}.{__EXTENSION}'
+    __HOME = 'home'
 
     __GROUND = Key('ground')
     __TREE = Key('tree')
@@ -42,24 +41,58 @@ class Trunk(Folder, Doc):
         return folder, trunk_folder, trunk_file
 
     @classmethod
-    def is_trunk(cls, folder):
+    def is_valid(cls, folder):
         folder, trunk_folder, trunk_file = cls._paths(folder)
+        if not folder.exists():
+            raise ImaginaryTrunk(f'Containing folder does not exist: '
+                                 f'{folder}')
         if not trunk_folder.exists():
-            return False
+            raise ImaginaryTrunk(f'Trunk folder does not exist: '
+                                 f'{trunk_folder}')
         if not trunk_file.exists():
-            return False
-        doc = trunk_file.read()
+            raise ImaginaryTrunk(f'Trunk file does not exist: '
+                                 f'{trunk_file}')
+        if trunk_file.size() == 0:
+            raise ImaginaryTrunk(f'Trunk file is empty: '
+                                 f'{trunk_file}')
+        try:
+            doc = trunk_file.read()
+        except Exception as e:
+            raise ImaginaryTrunk(f'Cannot read trunk file: '
+                                 f'{trunk_file}; '
+                                 f'Exception: {e}') from e
+
         if not 'atom' in doc:
-            return False
+            raise ImaginaryTrunk(f'No \'atom\' in trunk file: '
+                                 f'{trunk_file}; '
+                                 f'Keys found: {doc.keys()}')
         try:
             _ = Atom.from_doc(doc['atom'])
-        except Exception:
-            return False
+        except Exception as e:
+            atom_entry = doc['atom']
+            raise ImaginaryTrunk(f'Could not parse atom: '
+                                 f'{atom_entry}; '
+                                 f'Exception: {e}') from e
         if not 'origin' in doc:
-            return False
+            raise ImaginaryTrunk(f'No \'origin\' in trunk file: '
+                                 f'{trunk_file}; '
+                                 f'Keys found: {doc.keys()}')
         if not doc['origin'] in cls.__ORIGINS:
+            origin = doc['origin']
+            raise ImaginaryTrunk(f'Invalid \'origin\' in trunk file: '
+                                 f'{origin}; '
+                                 f'Allowed origins:: {cls.__ORIGINS}')
+        if doc['folder'] != folder:
+            fo = doc['folder']
+            raise ImaginaryTrunk(f'Invalid folder in trunk file: {fo}')
+
+    @classmethod
+    def is_in(cls, folder):
+        try:
+            cls.is_valid(folder)
+            return True
+        except ImaginaryTrunk:
             return False
-        return True
 
     # @classmethod
     # def list_seeds(cls, folder):
@@ -78,14 +111,15 @@ class Trunk(Folder, Doc):
     #         return file.name() == cls.__TRUNKFILE and \
     #                file.folder().name() == cls.__TRUNKFOLDER
     #
-    @classmethod
-    def folder_to_trunk(cls, folder):
-        if cls.is_trunk(folder):
-            if cls.__pixie:
-                raise PixieInPipeline(f'Folder is already trunk: {folder}')
-            return folder
-        else:
-            return folder.append(cls.__FOLDER)
+    # @classmethod
+    # def folder_to_trunk(cls, folder):
+    #     if cls.is_trunk(folder):
+    #         if cls.__pixie:
+    #             raise PixieInPipeline(f'Folder is already trunk: {folder}')
+    #         return folder
+    #     else:
+    #         return folder.append(cls.__FOLDER)
+
     #
     #     @classmethod
     #     def trunk_to_folder(cls, trunk):
@@ -116,6 +150,13 @@ class Trunk(Folder, Doc):
                                       f'Allowed origins: {cls.__ORIGINS}')
         return cls(folder, atom, **doc)
 
+    #
+    # @classmethod
+    # def home(cls):
+    #     trunk = cls(Folder.home(), Atom(cls.__HOME))
+    #     trunk.touch()
+    #     return trunk
+
     def __new__(cls, folder, atom, **kwargs):
         folder, trunk_folder, trunk_file = cls._paths(folder)
         self = Folder.__new__(cls, trunk_folder)
@@ -131,6 +172,10 @@ class Trunk(Folder, Doc):
             if 'origin' in kwargs:
                 raise PixieInPipeline('Cannot insert \'origin\' in '
                                       'constructor')
+            # try:
+            #     self.is_valid(folder)
+            # except ImaginaryTrunk as it:
+            #     raise PixieInPipeline(f'Invalid trunk: {it}') from it
         Doc.__init__(self, **kwargs)
 
     def to_doc(self,
@@ -140,12 +185,13 @@ class Trunk(Folder, Doc):
         doc['folder'] = str(doc['folder'])
         doc['atom'] = doc['atom'].to_doc()
         return doc
-    # def __str__(self):
-    #     return str(self.__folder)
-    #
-    # def __repr__(self):
-    #     return f'Trunk(\'{self.__folder}\', {self.atom.__repr__()})'
-    #
+
+    def __str__(self):
+        return str(f'{self.folder} [{self.atom.key()}]')
+
+    def __repr__(self):
+        return f'Trunk(\'{self.folder}\', Atom(\'{self.atom.key()}\'))'
+
     # def verify(self):
     #     if not self.__file.exists():
     #         raise ImaginaryTrunk(f'No trunk file: {self.__file}')
@@ -185,6 +231,9 @@ class Trunk(Folder, Doc):
                     raise PixieInPipeline(f'Key mismatch. '
                                           f'In object: {atom.key()}; '
                                           f'In file: {self.atom.key()}')
+                if origin != self.__ORIGIN:
+                    raise ImaginaryTrunk(f'Invalid origin: {origin}; '
+                                         f'Valid origins are: {self.__ORIGINS}')
         else:
             self.__file.write(self.to_doc())
 
@@ -198,9 +247,9 @@ if __name__ == '__main__':
     logging.basicConfig(level=logging.DEBUG)
     # print(Trunk.is_trunk(Folder.home()))
     t = Trunk(Folder.home(), Atom('test'))
-    t.touch()
     t.print()
     print(t)
+    print(t.__repr__())
     # t = Trunk(Folder.home(), Atom('test'))
     # t.print()
 
@@ -235,10 +284,10 @@ if __name__ == '__main__':
 #         if not key.seed() in cls.roots:
 #             raise NoRoot(f'No root called {key}')
 #         return Folder(cls.roots[key.seed()]['folder'])
-    # self.scan = scan or True
-    # self.scan_folders = scan_folders or Path.mountpoints()
+# self.scan = scan or True
+# self.scan_folders = scan_folders or Path.mountpoints()
 
-    # def roots(self):
+# def roots(self):
 
 
 #
@@ -425,4 +474,3 @@ if __name__ == '__main__':
 #                                   f'Species class: {self._species()};'
 #                                   f'Species on disk: {self.species}')
 #
-
