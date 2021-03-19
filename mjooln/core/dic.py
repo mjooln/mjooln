@@ -1,4 +1,4 @@
-from mjooln.exception import DicError
+from mjooln.exception import DicError, PixieInPipeline
 from mjooln.core.config import Config
 
 
@@ -13,18 +13,20 @@ class Dic:
     # configuration, or serialization
     _PRIVATE_STARTSWITH = '_'
 
-    def __init__(self, *args, **kwargs):
-        if len(args) == 1:
-            if isinstance(args[0], dict):
-                self.add(args[0])
-                self.add(kwargs)
-            else:
-                raise DicError('Only allowed argument for constructor is '
-                               'a dict. Use inheritance for customization')
-        elif len(args) > 1:
-            raise DicError('Dic cannot be instantiated with args, only '
-                           'kwargs. Use inheritance for customization')
+    __pixie = Config.PIXIE_IN_PIPELINE
 
+    def __init__(self, *args, **kwargs):
+        # if len(args) == 1:
+        #     if isinstance(args[0], dict):
+        #         self.add(args[0])
+        #     elif self.__pixie:
+        #         raise PixieInPipeline(
+        #             'Only allowed argument for constructor is '
+        #             'a dict. Use inheritance for customization')
+        # elif len(args) > 1 and self.__pixie:
+        #     raise PixieInPipeline(
+        #         'Dic cannot be instantiated with args, only '
+        #         'kwargs. Use inheritance for customization')
         self.add(kwargs)
 
     @classmethod
