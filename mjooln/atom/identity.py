@@ -104,13 +104,3 @@ class Identity(str, Seed, Glass):
 
     def classic(self):
         return str(self).replace('_', '-').lower()
-
-            # Try to find one or more identities in string
-            ids = cls.find_seeds(str_)
-            if len(ids) > 0:
-                # If found, return the first
-                return ids[0]
-        raise IdentityError(
-            f'This useless excuse for a string has no soul, '
-            f'and hence no identity: \'{str_}\''
-        )

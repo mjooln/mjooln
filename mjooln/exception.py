@@ -49,5 +49,22 @@ class FileError(MjoolnException):
 class FolderError(MjoolnException):
     pass
 
+
+class ImaginaryTrunk(MjoolnException):
+    pass
+
+
 class RootError(MjoolnException):
+    pass
+
+
+class NoRoot(RootError):
+    pass
+
+
+class DuplicateRoot(RootError):
+    pass
+
+
+class GroundProblem(RootError):
     pass
