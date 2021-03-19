@@ -19,8 +19,8 @@ class Config:
     os.makedirs(_mjooln_home, exist_ok=True)
     _path = os.path.join(_mjooln_home,
                          'config.yaml').replace('\\', '/')
-    _root_path = os.path.join(_mjooln_home,
-                              'root.yaml').replace('\\', '/')
+    _trunk_path = os.path.join(_mjooln_home,
+                              'trunk.yaml').replace('\\', '/')
     ############################################################################
     # Defaults (must be uppercase only, see to_dict for why)
     # New elements must be added in from_dict method
@@ -29,7 +29,8 @@ class Config:
         'MINIMUM_ELEMENT_LENGTH': 1,
         'ELEMENT_SEPARATOR': '__',
         'CLASS_SEPARATOR': '___',
-        'ROOT_PATH': _root_path,
+        'TRUNK_PATH': _trunk_path,
+        'TRUNK_EXTENSION': 'yaml',
     }
 
     ############################################################################
@@ -38,7 +39,8 @@ class Config:
     MINIMUM_ELEMENT_LENGTH = _default['MINIMUM_ELEMENT_LENGTH']
     ELEMENT_SEPARATOR = _default['ELEMENT_SEPARATOR']
     CLASS_SEPARATOR = _default['CLASS_SEPARATOR']
-    ROOT_PATH = _default['ROOT_PATH']
+    TRUNK_PATH = _default['TRUNK_PATH']
+    TRUNK_EXTENSION = _default['TRUNK_EXTENSION']
 
     ############################################################################
     # Load settings from file if exists
@@ -51,7 +53,8 @@ class Config:
                 MINIMUM_ELEMENT_LENGTH = di['MINIMUM_ELEMENT_LENGTH']
                 ELEMENT_SEPARATOR = di['ELEMENT_SEPARATOR']
                 CLASS_SEPARATOR = di['CLASS_SEPARATOR']
-                ROOT_PATH = di['ROOT_PATH']
+                TRUNK_PATH = di['TRUNK_PATH']
+                TRUNK_EXTENSION = di['TRUNK_EXTENSION']
             except KeyError as ke:
                 logger.error(f'Missing key in config file: {ke}; '
                              f'Path: {_path}; '
