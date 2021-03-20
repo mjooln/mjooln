@@ -16,6 +16,8 @@ from mjooln.filesystem import Path, PathError, Folder, FolderError, \
     File, FileName, FileError
 from mjooln.filesystem.archive import Archive, ArchiveError
 from mjooln.filesystem.filesystem import FileSystem, FileSystemError
+
+from mjooln.root import Cave, Trunk, Ground
 #
 # from mjooln.tree.root import Root, RootError, NotRootException, ErraticWakeSleep
 # from mjooln.tree.crib import Crib

@@ -374,11 +374,11 @@ class Folder(Path):
 
     def __new__(cls, path, *args, **kwargs):
         self = super().__new__(cls, path)
-        if cls.__pixie:
-            if self.exists():
-                if self.is_file():
-                    raise PixieInPipeline(f'Path is a file, '
-                                          f'not a folder: {self}')
+        # if cls.__pixie:
+        #     if self.exists():
+        #         if self.is_file():
+        #             raise PixieInPipeline(f'Path is a file, '
+        #                                   f'not a folder: {self}')
         return self
 
     def __repr__(self):
