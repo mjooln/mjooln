@@ -31,6 +31,8 @@ class Config:
         'CLASS_SEPARATOR': '___',
         'TRUNK_PATH': _trunk_path,
         'TRUNK_EXTENSION': 'yaml',
+        'TRUNK_AUTO_SCAN': True,
+        'TRUNK_AUTO_SCAN_FOLDERS': None,  # None will use all mountpoints
     }
 
     ############################################################################
@@ -41,6 +43,8 @@ class Config:
     CLASS_SEPARATOR = _default['CLASS_SEPARATOR']
     TRUNK_PATH = _default['TRUNK_PATH']
     TRUNK_EXTENSION = _default['TRUNK_EXTENSION']
+    TRUNK_AUTO_SCAN = _default['TRUNK_AUTO_SCAN']
+    TRUNK_AUTO_SCAN_FOLDERS = _default['TRUNK_AUTO_SCAN_FOLDERS']
 
     ############################################################################
     # Load settings from file if exists
@@ -55,6 +59,8 @@ class Config:
                 CLASS_SEPARATOR = di['CLASS_SEPARATOR']
                 TRUNK_PATH = di['TRUNK_PATH']
                 TRUNK_EXTENSION = di['TRUNK_EXTENSION']
+                TRUNK_AUTO_SCAN = di['TRUNK_AUTO_SCAN']
+                TRUNK_AUTO_SCAN_FOLDERS = di['TRUNK_AUTO_SCAN_FOLDERS']
             except KeyError as ke:
                 logger.error(f'Missing key in config file: {ke}; '
                              f'Path: {_path}; '

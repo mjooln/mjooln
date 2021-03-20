@@ -9,8 +9,8 @@ add the proper class.
 
 """
 import logging
-from mjooln.exception import RootError, PixieInPipeline, NoRoot, DuplicateRoot, \
-    GroundProblem, ImaginaryTrunk, AtomError
+from mjooln.exception import RootError, PixieInPipeline, NoRoot, DuplicateTrunk, \
+    GroundProblem, ImaginaryTrunk, AtomError, NoTrunk
 from mjooln.core.config import Config
 from mjooln.core.doc import Doc
 from mjooln.core.name import Name
@@ -137,6 +137,7 @@ class Trunk(Folder, Doc):
         atom = Atom.glass(atom)
         trunk = cls(folder, atom, **kwargs)
         trunk.create()
+        Cave.add(trunk)
         return trunk
 
     @classmethod
@@ -203,7 +204,6 @@ class Trunk(Folder, Doc):
     #         raise ImaginaryTrunk(f'Atom mismatch')
 
     def create(self, error_if_exists=True):
-        self.folder.create(error_if_exists=error_if_exists)
         super().create(error_if_exists=error_if_exists)
         self._create_file(force=not error_if_exists)
 
@@ -241,55 +241,34 @@ class Trunk(Folder, Doc):
         self.create(error_if_exists=False)
 
 
-if __name__ == '__main__':
-    # f = Folder.home().append('test_root_again')
-    # r = Root.plant(f, 'test_me')
-    logging.basicConfig(level=logging.DEBUG)
-    # print(Trunk.is_trunk(Folder.home()))
-    t = Trunk(Folder.home(), Atom('test'))
-    t.print()
-    print(t)
-    print(t.__repr__())
-    # t = Trunk(Folder.home(), Atom('test'))
-    # t.print()
-
-#
-# class RootConfig:
-#     __path = File(Config.ROOT_PATH)
-#
-#     _default = {
-#         'scan': True,
-#         'scan_folders': Path.mountpoints(),
-#     }
-#
-#     roots = dict()
-#
-#     if __path.exists():
-#         roots = __path.read()
-#
-#     @classmethod
-#     def add(cls, atom, folder):
-#         key = atom.key()
-#         if key.seed() in cls.roots:
-#             raise DuplicateRoot(f'Key {key} already exists. Try again')
-#         cls.roots[key.seed()] = {
-#             'atom': atom.to_doc(),
-#             'folder': str(folder),
-#         }
-#         cls.__path.write(cls.roots)
-#
-#     @classmethod
-#     def root_folder(cls, key):
-#         key = Key.glass(key)
-#         if not key.seed() in cls.roots:
-#             raise NoRoot(f'No root called {key}')
-#         return Folder(cls.roots[key.seed()]['folder'])
-# self.scan = scan or True
-# self.scan_folders = scan_folders or Path.mountpoints()
-
-# def roots(self):
 
 
+class Cave:
+    __path = File(Config.TRUNK_PATH)
+
+    trunks = dict()
+
+    if __path.exists():
+        trunks = __path.read()
+
+    @classmethod
+    def add(cls, trunk: Trunk):
+        key = trunk.atom.key()
+        if key.seed() in cls.trunks:
+            raise DuplicateTrunk(f'Key {key} already exists in cave. '
+                                 f'Try again')
+        cls.trunks[key.seed()] = trunk.to_doc()
+        cls.__path.write(cls.trunks)
+
+    @classmethod
+    def get(cls, key):
+        key = Key.glass(key)
+        if key.seed() not in cls.trunks:
+            raise NoTrunk(f'No trunk with key \'{key}\'; '
+                          f'Existing trunks: {cls.trunks.keys()}')
+        else:
+            return Trunk.from_doc(cls.trunks[key.seed()])
+        
 #
 # class Ground(Root):
 #     __pixie = Config.PIXIE_IN_PIPELINE
@@ -325,6 +304,27 @@ if __name__ == '__main__':
 #                       key=key,
 #                       **kwargs)
 #
+
+if __name__ == '__main__':
+    # f = Folder.home().append('test_root_again')
+    # r = Root.plant(f, 'test_me')
+    logging.basicConfig(level=logging.DEBUG)
+    # print(Trunk.is_trunk(Folder.home()))
+    t = Cave.get('test')
+    t.print()
+    print(t)
+    print(t.__repr__())
+    # t = Trunk(Folder.home(), Atom('test'))
+    # t.print()
+
+
+# self.scan = scan or True
+# self.scan_folders = scan_folders or Path.mountpoints()
+#
+# def roots(self):
+
+
+
 # #
 # class Root(Doc):
 #

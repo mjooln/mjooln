@@ -54,6 +54,14 @@ class ImaginaryTrunk(MjoolnException):
     pass
 
 
+class DuplicateTrunk(ImaginaryTrunk):
+    pass
+
+
+class NoTrunk(ImaginaryTrunk):
+    pass
+
+
 class RootError(MjoolnException):
     pass
 
@@ -62,8 +70,6 @@ class NoRoot(RootError):
     pass
 
 
-class DuplicateRoot(RootError):
-    pass
 
 
 class GroundProblem(RootError):
