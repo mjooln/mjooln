@@ -82,6 +82,16 @@ def several_atom_files(tmp_folder):
 
 
 @pytest.fixture()
+def trunk_keys():
+    keys = ('test_zxw1cn4_trunk_1',
+            'test_zxw1cn4_trunk_2',
+            'test_zxw1cn4_trunk_3')
+    yield keys
+    for key in keys:
+        mj.Cave.delete(key, ignore_missing=True)
+
+
+@pytest.fixture()
 def medium_tree(tmp_folder):
     zulus = mj.Zulu.range(n=500)
     atom = [mj.Atom(key='test_files__heaps', zulu=x) for x in zulus]

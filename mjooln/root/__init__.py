@@ -22,16 +22,19 @@ from mjooln.filesystem import Path, File, Folder
 
 class Trunk(Folder, Doc):
     __pixie = Config.PIXIE_IN_PIPELINE
-    __NAME = 'trunk'
-    __EXTENSION = Config.TRUNK_EXTENSION
-    __FOLDER = f'.{__NAME}'
-    __FILE = f'.{__NAME}.{__EXTENSION}'
-    __HOME = 'home'
 
-    __GROUND = Key('ground')
-    __TREE = Key('tree')
-    __ORIGIN = Key(__NAME)
-    __ORIGINS = [__ORIGIN, __GROUND, __TREE]
+    logger = logging.getLogger(__name__)
+
+    TRUNK = Key('trunk')
+    GROUND = Key('ground')
+    TREE = Key('tree')
+    ORIGINS = [TRUNK, GROUND, TREE]
+    ORIGIN = TRUNK
+
+    __EXTENSION = Config.TRUNK_EXTENSION
+    __FOLDER = f'.{TRUNK}'
+    __FILE = f'.{TRUNK}.{__EXTENSION}'
+
 
     @classmethod
     def _paths(cls, folder):
@@ -77,11 +80,11 @@ class Trunk(Folder, Doc):
             raise ImaginaryTrunk(f'No \'origin\' in trunk file: '
                                  f'{trunk_file}; '
                                  f'Keys found: {doc.keys()}')
-        if not doc['origin'] in cls.__ORIGINS:
+        if not doc['origin'] in cls.ORIGINS:
             origin = doc['origin']
             raise ImaginaryTrunk(f'Invalid \'origin\' in trunk file: '
                                  f'{origin}; '
-                                 f'Allowed origins:: {cls.__ORIGINS}')
+                                 f'Allowed origins:: {cls.ORIGINS}')
         if doc['folder'] != folder:
             fo = doc['folder']
             raise ImaginaryTrunk(f'Invalid folder in trunk file: {fo}')
@@ -146,9 +149,9 @@ class Trunk(Folder, Doc):
         atom = Atom.from_doc(doc.pop('atom'))
         origin = Key.glass(doc.pop('origin'))
         if cls.__pixie:
-            if origin not in cls.__ORIGINS:
+            if origin not in cls.ORIGINS:
                 raise PixieInPipeline(f'Invalid origin: {origin}; '
-                                      f'Allowed origins: {cls.__ORIGINS}')
+                                      f'Allowed origins: {cls.ORIGINS}')
         return cls(folder, atom, **doc)
 
     #
@@ -161,10 +164,10 @@ class Trunk(Folder, Doc):
     def __new__(cls, folder, atom, **kwargs):
         folder, trunk_folder, trunk_file = cls._paths(folder)
         self = Folder.__new__(cls, trunk_folder)
-        self.origin = cls.__ORIGIN
+        self.origin = cls.ORIGIN
         self.folder = folder
         self.atom = atom
-        self.__file = trunk_file
+        self._file = trunk_file
         return self
 
     def __init__(self, folder, atom, **kwargs):
@@ -193,6 +196,12 @@ class Trunk(Folder, Doc):
     def __repr__(self):
         return f'Trunk(\'{self.folder}\', Atom(\'{self.atom.key()}\'))'
 
+    def exists(self):
+        # TODO: Add check on file contents?
+        # TODO: Create Docfile, which handles mirroring file and object contents
+        # TODO: (possible by programmatically detect changes in object and file)
+        return super().exists() and self._file.exists()
+
     # def verify(self):
     #     if not self.__file.exists():
     #         raise ImaginaryTrunk(f'No trunk file: {self.__file}')
@@ -213,13 +222,13 @@ class Trunk(Folder, Doc):
         self.atom = Atom.from_doc(self.atom)
 
     def _create_file(self, force=True):
-        if self.__file.exists() and self.__file.size() > 0:
+        if self._file.exists() and self._file.size() > 0:
             if not force:
-                raise ImaginaryTrunk(f'Trunk file exists: {self.__file}; '
+                raise ImaginaryTrunk(f'Trunk file exists: {self._file}; '
                                      f'Use touch()')
             atom = self.atom
             origin = self.origin
-            doc = self.__file.read()
+            doc = self._file.read()
             self.add(doc)
             self._cast()
             if self.__pixie:
@@ -231,14 +240,28 @@ class Trunk(Folder, Doc):
                     raise PixieInPipeline(f'Key mismatch. '
                                           f'In object: {atom.key()}; '
                                           f'In file: {self.atom.key()}')
-                if origin != self.__ORIGIN:
+                if origin != self.ORIGIN:
                     raise ImaginaryTrunk(f'Invalid origin: {origin}; '
-                                         f'Valid origins are: {self.__ORIGINS}')
+                                         f'Valid origins are: {self.ORIGINS}')
         else:
-            self.__file.write(self.to_doc())
+            self._file.write(self.to_doc())
 
     def touch(self):
         self.create(error_if_exists=False)
+
+    def destroy(self, empty=False, identity=None):
+        if self.list():
+            raise ImaginaryTrunk(f'Cannot destroy trunk which is not empty: '
+                                 f'{self.atom}')
+        else:
+            self.logger.info(f'Destroying trunk: {self.atom}')
+            self._file.delete()
+            self.remove()
+
+
+
+
+
 
 
 
@@ -252,13 +275,18 @@ class Cave:
         trunks = __path.read()
 
     @classmethod
+    def _save(cls):
+        cls.__path.write(cls.trunks)
+
+
+    @classmethod
     def add(cls, trunk: Trunk):
         key = trunk.atom.key()
         if key.seed() in cls.trunks:
             raise DuplicateTrunk(f'Key {key} already exists in cave. '
                                  f'Try again')
         cls.trunks[key.seed()] = trunk.to_doc()
-        cls.__path.write(cls.trunks)
+        cls._save()
 
     @classmethod
     def get(cls, key):
@@ -268,50 +296,183 @@ class Cave:
                           f'Existing trunks: {cls.trunks.keys()}')
         else:
             return Trunk.from_doc(cls.trunks[key.seed()])
-        
-#
-# class Ground(Root):
-#     __pixie = Config.PIXIE_IN_PIPELINE
-#
-#     _origin = 'ground'
-#     _species = None
-#
-#     def plant(cls,
-#               folder,
-#               key,
-#               **kwargs):
-#         raise GroundProblem('Cannot plant ground. Use settle()')
-#
-#     @classmethod
-#     def _settle_at_home(cls):
-#         return super().plant(Folder.home(), cls.HOME)
-#
-#     @classmethod
-#     def home(cls):
-#         try:
-#             return cls(cls.HOME)
-#         except NoRoot:
-#             cls.logger.info(f'Settle ground \'home\' in home folder: '
-#                             f'{Folder.home()}')
-#             return cls._settle_at_home()
-#
-#     @classmethod
-#     def settle(cls,
-#                folder,
-#                key,
-#                **kwargs):
-#         super().plant(folder=folder,
-#                       key=key,
-#                       **kwargs)
-#
+
+    @classmethod
+    def delete(cls, key, ignore_missing=False):
+        key = Key.glass(key)
+        if key.seed() in cls.trunks:
+            cls.trunks.pop(key.seed())
+            cls._save()
+        else:
+            if not ignore_missing:
+                raise ImaginaryTrunk(f'Key \'{key}\' not found in cave')
+
+
+class Ground(Trunk):
+    __pixie = Config.PIXIE_IN_PIPELINE
+
+    logger = logging.getLogger(__name__)
+
+    ORIGIN = Trunk.GROUND
+
+    HOME = 'home'
+
+    # TODO: Consider making Structure a child class of Key (same for species)
+    FOLDER = 'folder'
+    STRUCTURES = [FOLDER]
+    __STRUCTURE = FOLDER  # Simple folder, but with trunk
+
+    @classmethod
+    def make(cls, folder, atom, **kwargs):
+        raise GroundProblem(f'Cannot make ground. Use settle()')
+
+    @classmethod
+    def settle(cls, folder, atom, **kwargs):
+        return super().make(folder, atom, **kwargs)
+
+    @classmethod
+    def home(cls):
+        try:
+            return Cave.get(cls.HOME)
+        except NoTrunk:
+            cls.logger.info(f'Settle ground \'home\' in home folder: '
+                            f'{Folder.home()}')
+            return cls.settle(Folder.home(), Atom(cls.HOME))
+
+    @classmethod
+    def from_doc(cls, doc: dict):
+        structure = Key.glass(doc['structure'])
+        if cls.__pixie:
+            if structure not in cls.STRUCTURES:
+                raise PixieInPipeline(f'Invalid structure: {structure}; '
+                                      f'Allowed structure: {cls.STRUCTURES}')
+
+        return cls.from_doc(**doc)
+
+    def __new__(cls, folder, atom, **kwargs):
+        self = super().__new__(cls, folder, atom, **kwargs)
+        self.structure = cls.__STRUCTURE
+        return self
+
+    def __init__(self, folder, atom, **kwargs):
+        if self.__pixie:
+            if 'structure' in kwargs:
+                raise PixieInPipeline('Cannot insert \'structure\' in '
+                                      'constructor')
+        super().__init__(folder, atom, **kwargs)
+
+    def to_doc(self,
+               ignore_private: bool = True):
+        doc = super().to_doc(ignore_private=ignore_private)
+        doc['structure'] = str(doc['structure'])
+        return doc
+
+
+from mjooln import Atom, Doc
+
+
+class Branch(Doc):
+    KEY_ELEMENTS = 'keys'
+    DATE_ELEMENTS = 'dates'
+    TIME_ELEMENTS = 'times'
+
+    KEY_DATE_TIME = [KEY_ELEMENTS, DATE_ELEMENTS, TIME_ELEMENTS]
+    DATE_TIME_KEY = [DATE_ELEMENTS, TIME_ELEMENTS, KEY_ELEMENTS]
+    _ORDER = KEY_DATE_TIME
+
+    def __init__(self,
+                 key_elements=None,
+                 date_elements=3,
+                 time_elements=0,
+                 order=None):
+        super(Branch, self).__init__()
+        self.__key_elements = key_elements
+        self.__date_elements = date_elements
+        self.__time_elements = time_elements
+        if not order:
+            order = self._ORDER
+        self.__order = order
+
+    # def __str__(self):
+    #     dic = {
+    #         self.KEYS: self.__keys,
+    #         self.DATES: self.__dates,
+    #         self.TIMES: self.__times,
+    #     }
+    #     order =
+
+    def __repr__(self):
+        return f'Branch(key_elements={self.__key_elements}, ' \
+               f'date_elements={self.__date_elements}, ' \
+               f'time_elements={self.__time_elements}, ' \
+               f'order={self.__order}'
+
+    def __hash__(self):
+        return hash((self.__key_elements,
+                     self.__date_elements,
+                     self.__time_elements,
+                     self.__order))
+
+    def __eq__(self, other):
+        if isinstance(other, self.__class__):
+            return self.__dict__ == other.__dict__
+        else:
+            return False
+
+    def __ne__(self, other):
+        return not self.__eq__(other)
+
+    def to_dict(self,
+                ignore_private: bool = True,
+                recursive: bool = False):
+        return {
+            'key_elements': self.__key_elements,
+            'date_elements': self.__date_elements,
+            'time_elements': self.__time_elements,
+            'order': self.__order,
+        }
+
+    def to_doc(self,
+               ignore_private: bool = True):
+        return self.to_dict()
+
+    @classmethod
+    def from_doc(cls, doc: dict):
+        return cls.from_dict(doc)
+
+    @classmethod
+    def from_dict(cls,
+                  data: dict):
+        return cls(**data)
+
+    def _grow(self,
+              atom: Atom):
+        return {
+            self.KEY_ELEMENTS: atom.key_elements(self.__key_elements),
+            self.DATE_ELEMENTS: atom.date_elements(self.__date_elements),
+            self.TIME_ELEMENTS: atom.time_elements(self.__time_elements),
+        }
+
+    def grow(self,
+             atom: Atom):
+        dic = self._grow(atom)
+        branch = []
+        for element in self.__order:
+            branch += dic[element]
+        return branch
+
+    # def levels_to_date(self):
+
+
 
 if __name__ == '__main__':
     # f = Folder.home().append('test_root_again')
     # r = Root.plant(f, 'test_me')
     logging.basicConfig(level=logging.DEBUG)
     # print(Trunk.is_trunk(Folder.home()))
-    t = Cave.get('test')
+    t = Ground.home()
     t.print()
+    print(t.exists())
     print(t)
     print(t.__repr__())
     # t = Trunk(Folder.home(), Atom('test'))
