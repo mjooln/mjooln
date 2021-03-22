@@ -545,6 +545,10 @@ class FileName(str):
     MODE_TEXT = 't'
     MODE_BINARY = 'b'
 
+    class Name:
+
+        pass
+
     TYPE = {
         'json': {
             'extensions': ['json'],

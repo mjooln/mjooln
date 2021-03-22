@@ -10,7 +10,7 @@ add the proper class.
 """
 import logging
 from mjooln.exception import RootError, PixieInPipeline, NoRoot, DuplicateTrunk, \
-    GroundProblem, ImaginaryTrunk, AtomError, NoTrunk
+    GroundProblem, ImaginaryTrunk, AtomError, NoTrunk, FolderError
 from mjooln.core.config import Config
 from mjooln.core.doc import Doc
 from mjooln.core.name import Name
@@ -29,12 +29,11 @@ class Trunk(Folder, Doc):
     GROUND = Key('ground')
     TREE = Key('tree')
     ORIGINS = [TRUNK, GROUND, TREE]
-    ORIGIN = TRUNK
 
     __EXTENSION = Config.TRUNK_EXTENSION
     __FOLDER = f'.{TRUNK}'
     __FILE = f'.{TRUNK}.{__EXTENSION}'
-
+    __ORIGIN = TRUNK
 
     @classmethod
     def _paths(cls, folder):
@@ -161,10 +160,14 @@ class Trunk(Folder, Doc):
     #     trunk.touch()
     #     return trunk
 
+    @classmethod
+    def _origin(cls):
+        return cls.__ORIGIN
+
     def __new__(cls, folder, atom, **kwargs):
         folder, trunk_folder, trunk_file = cls._paths(folder)
         self = Folder.__new__(cls, trunk_folder)
-        self.origin = cls.ORIGIN
+        self.origin = cls._origin()
         self.folder = folder
         self.atom = atom
         self._file = trunk_file
@@ -240,7 +243,7 @@ class Trunk(Folder, Doc):
                     raise PixieInPipeline(f'Key mismatch. '
                                           f'In object: {atom.key()}; '
                                           f'In file: {self.atom.key()}')
-                if origin != self.ORIGIN:
+                if origin != self.__ORIGIN:
                     raise ImaginaryTrunk(f'Invalid origin: {origin}; '
                                          f'Valid origins are: {self.ORIGINS}')
         else:
@@ -259,13 +262,6 @@ class Trunk(Folder, Doc):
             self.remove()
 
 
-
-
-
-
-
-
-
 class Cave:
     __path = File(Config.TRUNK_PATH)
 
@@ -277,7 +273,6 @@ class Cave:
     @classmethod
     def _save(cls):
         cls.__path.write(cls.trunks)
-
 
     @classmethod
     def add(cls, trunk: Trunk):
@@ -313,14 +308,10 @@ class Ground(Trunk):
 
     logger = logging.getLogger(__name__)
 
-    ORIGIN = Trunk.GROUND
+    __ORIGIN = Trunk.GROUND
 
     HOME = 'home'
 
-    # TODO: Consider making Structure a child class of Key (same for species)
-    FOLDER = 'folder'
-    STRUCTURES = [FOLDER]
-    __STRUCTURE = FOLDER  # Simple folder, but with trunk
 
     @classmethod
     def make(cls, folder, atom, **kwargs):
@@ -340,18 +331,26 @@ class Ground(Trunk):
             return cls.settle(Folder.home(), Atom(cls.HOME))
 
     @classmethod
+    def _structure(cls):
+        return cls.__name__
+
+    @classmethod
     def from_doc(cls, doc: dict):
         structure = Key.glass(doc['structure'])
         if cls.__pixie:
-            if structure not in cls.STRUCTURES:
+            if structure != cls._structure():
                 raise PixieInPipeline(f'Invalid structure: {structure}; '
-                                      f'Allowed structure: {cls.STRUCTURES}')
+                                      f'Allowed structure: {cls._structure()}')
 
         return cls.from_doc(**doc)
 
+    @classmethod
+    def _origin(cls):
+        return cls.__ORIGIN
+
     def __new__(cls, folder, atom, **kwargs):
         self = super().__new__(cls, folder, atom, **kwargs)
-        self.structure = cls.__STRUCTURE
+        self.structure = cls._structure()
         return self
 
     def __init__(self, folder, atom, **kwargs):
@@ -366,9 +365,6 @@ class Ground(Trunk):
         doc = super().to_doc(ignore_private=ignore_private)
         doc['structure'] = str(doc['structure'])
         return doc
-
-
-from mjooln import Atom, Doc
 
 
 class Branch(Doc):
@@ -464,174 +460,129 @@ class Branch(Doc):
     # def levels_to_date(self):
 
 
+class LeafError(Exception):
+    pass
+
+
+class Leaf(File, Atom):
+    """ Existing file within a tree that follows atom naming."""
+
+    def __init__(self, file):
+        File.__init__(self, file)
+        if not self.exists():
+            raise LeafError(f'Leaf path does not exist: {self}')
+        if not Atom.is_seed(self.stub()):
+            raise LeafError(f'File is not leaf: {self}')
+        atom = Atom.from_seed(self.stub())
+        Atom.__init__(self,
+                      key=atom.key(),
+                      identity=atom.identity(),
+                      zulu=atom.zulu())
+
+class TreeError(Exception):
+    pass
+
+
+class Tree(Trunk):
+    __pixie = Config.PIXIE_IN_PIPELINE
+
+    logger = logging.getLogger(__name__)
+
+    __ORIGIN = Trunk.TREE
+
+    @classmethod
+    def make(cls, folder, atom, **kwargs):
+        raise TreeError(f'Cannot make tree. Use plant()')
+
+    @classmethod
+    def plant(cls, folder, atom, **kwargs):
+        return super().make(folder, atom, **kwargs)
+
+    @classmethod
+    def _species(cls):
+        return cls.__name__
+
+    @classmethod
+    def from_doc(cls, doc: dict):
+        species = Key.glass(doc['species'])
+        if cls.__pixie:
+            if species != cls._species():
+                raise PixieInPipeline(f'Invalid species: {species}; '
+                                      f'Expected: {cls._species()}')
+        doc['branch'] = Branch.from_doc(doc['branch'])
+        return cls.from_doc(**doc)
+
+    @classmethod
+    def _origin(cls):
+        return cls.__ORIGIN
+
+    def __new__(cls, folder, atom, branch=Branch(), **kwargs):
+        folder = Folder.glass(folder)
+        atom = Atom.glass(atom)
+        tree_folder = folder.append(atom.key().seed())
+        if tree_folder.exists():
+            raise TreeError(f'Tree folder already exists: {tree_folder}')
+        tree_folder.create()
+        self = super().__new__(cls, tree_folder, atom, **kwargs)
+        self.species = cls._species()
+        self.branch = branch
+        return self
+
+    def __init__(self, folder, atom, branch=Branch(), **kwargs):
+        if self.__pixie:
+            if 'species' in kwargs:
+                raise PixieInPipeline('Cannot insert \'species\' in '
+                                      'constructor')
+        super().__init__(folder, atom, **kwargs)
+
+    def to_doc(self,
+               ignore_private: bool = True):
+        doc = super().to_doc(ignore_private=ignore_private)
+        doc['species'] = str(doc['species'])
+        doc['branch'] = doc['branch'].to_doc()
+        return doc
+
+    def grow(self, nutrient, atom=None, **kwargs):
+        nutrient = File.glass(nutrient)
+        if atom:
+            atom = Atom.glass(atom)
+        else:
+            atom = Atom.from_seed(nutrient.stub())
+            extensions = nutrient.extensions()
+
+
+
+        # folder =
+
+
+
+
+
+
+
+
 
 if __name__ == '__main__':
     # f = Folder.home().append('test_root_again')
     # r = Root.plant(f, 'test_me')
     logging.basicConfig(level=logging.DEBUG)
+    b = Branch()
+    a = Atom('test')
+
+
+    def test():
+        b.grow(a)
+
+
+    import timeit
+
+    print(timeit.Timer(test).timeit(number=1000) / 1000)
+    print(b.grow(a))
     # print(Trunk.is_trunk(Folder.home()))
-    t = Ground.home()
-    t.print()
-    print(t.exists())
-    print(t)
-    print(t.__repr__())
+    # t = Ground.home()
+    # t.print()
+    # print(t.exists())
+    # print(t)
+    # print(t.__repr__())
     # t = Trunk(Folder.home(), Atom('test'))
     # t.print()
-
-
-# self.scan = scan or True
-# self.scan_folders = scan_folders or Path.mountpoints()
-#
-# def roots(self):
-
-
-
-# #
-# class Root(Doc):
-#
-#     __pixie = Config.PIXIE_IN_PIPELINE
-#     __origin = 'root'
-#
-#     logger = logging.getLogger(__name__)
-#
-#     HOME = Key('home')
-#
-
-#
-#     @classmethod
-#     def _species(cls):
-#         return Name.camel_to_snake(cls.__name__)
-#
-#     @classmethod
-#     def plant(cls,
-#               folder,
-#               key,
-#               zulu=None,
-#               identity=None,
-#               **kwargs):
-#         """
-#         Create a new root in folder, with given key and kwargs
-#
-#         :param folder: Folder where the root will be created
-#         :type folder: Folder
-#         :param key: Root key, following :class:`.Key` limitations
-#         :type key: Key
-#         :param kwargs: Attributes to add to root
-#         :return: Created root
-#         :rtype: Root
-#         """
-#
-#         # TODO: Require Ground to plant Root?
-#         folder = Folder.glass(folder)
-#         if cls.__pixie:
-#             if cls.__TRUNKFOLDER in folder:
-#                 raise PixieInPipeline(f'Cannot create root within root: '
-#                                       f'{folder}')
-#         folder.touch()
-#         key = Key.glass(key)
-#         trunk_folder = folder.append(cls.__TRUNKFOLDER)
-#         if trunk_folder.exists():
-#             raise RootError(f'Cannot plant root in folder which is already'
-#                             f'root: {folder}')
-#         atom = Atom(key)
-#         root = Doc(atom=atom.to_doc(),
-#                    origin=cls.__origin,
-#                    species=cls._species(),
-#                    lock=None).to_doc()
-#         file = trunk_folder.file(cls.__TRUNKFILE)
-#         file.write(root)
-#         trunk = trunk_folder.append(cls.__TRUNK)
-#         trunk.touch()
-#         RootConfig.add(atom, folder)
-#         return Root(key)
-#
-#     @classmethod
-#     def from_doc(cls, doc: dict):
-#         root = cls(doc['atom']['key'])
-#         if cls.__pixie:
-#             if root.atom.identity() != doc['atom']['identity']:
-#                 raise PixieInPipeline(f'Identity mismatch between ')
-#
-#     @classmethod
-#     def trunk_in_folder(cls, folder):
-#         return cls.__TRUNKFOLDER in Folder.listdir(folder)
-#
-#     @classmethod
-#     def get(cls, folder):
-#         folder = Folder.glass(folder)
-#         if cls.is_trunk(folder):
-#             return cls.from_trunk_folder(folder)
-#         elif cls.trunk_in_folder(folder):
-#             return cls.from_folder(folder)
-#         else:
-#             return cls.from_parents(folder)
-#
-#     @classmethod
-#     def from_parents(cls, folder):
-#         folder = Folder.glass(folder)
-#         while folder != folder.parent():
-#             folder = folder.parent()
-#             if cls.trunk_in_folder(folder):
-#                 return cls.from_folder(folder)
-#         raise NoRoot(f'No root found in parents: {folder}')
-#
-#     @classmethod
-#     def from_folder(cls, folder):
-#         folder = Folder.glass(folder)
-#         return cls.from_trunk_folder(
-#             folder.append(cls.__TRUNKFOLDER))
-#
-#     @classmethod
-#     def from_trunk_folder(cls, folder):
-#         folder = Folder.glass(folder)
-#         return cls.from_trunk_file(
-#             folder.file(cls.__TRUNKFILE))
-#
-#     @classmethod
-#     def from_trunk_file(cls, trunk_file):
-#         trunk_file = File.glass(trunk_file)
-#         doc = trunk_file.read()
-#         atom = Atom.from_doc(doc['atom'])
-#         return cls(atom.key())
-#
-#     @classmethod
-#     def get(cls, key):
-#         key = Key.glass(key)
-#         root = cls(folder=RootConfig.root_folder(key),
-#                    atom=None)
-#
-#     @classmethod
-#     def from_dict(cls,
-#                   di: dict):
-#
-#
-#     def __init__(self,
-#                  atom,
-#                  folder,
-#                  origin=__origin,
-#                  species=_species(),
-#                  **kwargs):
-#         super().__init__(**kwargs)
-#         self.atom = atom
-#         self.folder = Folder.glass(folder)
-#         self.folder.touch()
-#         self.__trunk_folder = self.folder.append(self.__TRUNKFOLDER)
-#         self.__trunk_file = self.__trunk_folder.file(self.__TRUNKFILE)
-#         self.trunk = self.__trunk_folder.append(self.__TRUNK)
-#         self.trunk.touch()
-#
-#         self.origin = doc['origin']
-#
-#
-#
-#         if self.__pixie and self.origin != self.__origin:
-#             raise PixieInPipeline(f'Origin mismatch. '
-#                                   f'Origin class: {self.__origin};'
-#                                   f'Origin on disk: {self.origin}')
-#
-#         self.species = doc['species']
-#         if self.__pixie and self.species != self._species():
-#             raise PixieInPipeline(f'Species mismatch. '
-#                                   f'Species class: {self._species()};'
-#                                   f'Species on disk: {self.species}')
-#

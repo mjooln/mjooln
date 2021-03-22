@@ -64,6 +64,10 @@ class Dic:
                     di[key] = item.to_vars(ignore_private=ignore_private)
         return di
 
+    def keys(self, ignore_private=True):
+        dic = self.to_dict(ignore_private=ignore_private)
+        return [str(x) for x in dic.keys()]
+
     def __repr__(self):
         di = self.to_vars()
         dicstr = []
