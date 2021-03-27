@@ -2,7 +2,8 @@ import os
 import yaml
 import logging
 
-from mjooln.exception import MjoolnException
+class MjoolnException(Exception):
+    pass
 
 
 class Config:
@@ -20,7 +21,7 @@ class Config:
     _path = os.path.join(_mjooln_home,
                          'config.yaml').replace('\\', '/')
     _trunk_path = os.path.join(_mjooln_home,
-                              'trunk.yaml').replace('\\', '/')
+                               'trunk.yaml').replace('\\', '/')
     ############################################################################
     # Defaults (must be uppercase only, see to_dict for why)
     # New elements must be added in from_dict method
@@ -29,6 +30,8 @@ class Config:
         'MINIMUM_ELEMENT_LENGTH': 1,
         'ELEMENT_SEPARATOR': '__',
         'CLASS_SEPARATOR': '___',
+        'COMPRESSED_EXTENSION': 'gz',
+        'ENCRYPTED_EXTENSION': 'aes',
         'TRUNK_PATH': _trunk_path,
         'TRUNK_EXTENSION': 'yaml',
         'TRUNK_AUTO_SCAN': True,
@@ -41,6 +44,8 @@ class Config:
     MINIMUM_ELEMENT_LENGTH = _default['MINIMUM_ELEMENT_LENGTH']
     ELEMENT_SEPARATOR = _default['ELEMENT_SEPARATOR']
     CLASS_SEPARATOR = _default['CLASS_SEPARATOR']
+    COMPRESSED_EXTENSION = _default['COMPRESSED_EXTENSION']
+    ENCRYPTED_EXTENSION = _default['ENCRYPTED_EXTENSION']
     TRUNK_PATH = _default['TRUNK_PATH']
     TRUNK_EXTENSION = _default['TRUNK_EXTENSION']
     TRUNK_AUTO_SCAN = _default['TRUNK_AUTO_SCAN']
@@ -57,6 +62,8 @@ class Config:
                 MINIMUM_ELEMENT_LENGTH = di['MINIMUM_ELEMENT_LENGTH']
                 ELEMENT_SEPARATOR = di['ELEMENT_SEPARATOR']
                 CLASS_SEPARATOR = di['CLASS_SEPARATOR']
+                COMPRESSED_EXTENSION = di['COMPRESSED_EXTENSION']
+                ENCRYPTED_EXTENSION = di['ENCRYPTED_EXTENSION']
                 TRUNK_PATH = di['TRUNK_PATH']
                 TRUNK_EXTENSION = di['TRUNK_EXTENSION']
                 TRUNK_AUTO_SCAN = di['TRUNK_AUTO_SCAN']

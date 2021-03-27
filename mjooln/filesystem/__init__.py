@@ -1171,7 +1171,7 @@ class File(Path):
 
     def move(self,
              new_folder: Folder,
-             new_name: bool = None,
+             new_name = None,
              overwrite: bool = False):
         """
         Move file to a new folder, and optionally a new name
