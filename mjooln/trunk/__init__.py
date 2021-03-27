@@ -367,6 +367,42 @@ class Ground(Trunk):
         return doc
 
 
+class Nutrient(File, Doc):
+    """ Existing file within a tree that follows atom naming."""
+
+    def __init__(self,
+                path: str,
+                is_binary: bool = False,
+                atom=None,
+                **kwargs):
+        super(Nutrient, self).__init__()
+        if atom:
+            atom = Atom.glass(atom)
+        else:
+            atom = Atom.find_seed(self.name())
+        self.__atom = atom
+
+    def to_dict(self,
+                ignore_private: bool = True,
+                recursive: bool = False):
+        return {
+            'path': str(self),
+            'atom': self.__atom,
+        }
+
+    def to_doc(self,
+               ignore_private: bool = True):
+        doc = self.to_dict()
+        doc['atom'] = doc['atom'].to_doc()
+
+    def from_doc(cls, doc: dict):
+        doc['atom'] = Atom.from_doc(doc['atom'])
+        return cls.from_dict(doc)
+
+    def atom(self):
+        return self.__atom
+
+
 class Branch(Doc):
     KEY_ELEMENTS = 'keys'
     DATE_ELEMENTS = 'dates'
@@ -450,8 +486,8 @@ class Branch(Doc):
         }
 
     def grow(self,
-             atom: Atom):
-        dic = self._grow(atom)
+             nutrient: Nutrient):
+        dic = self._grow(nutrient.atom())
         branch = []
         for element in self.__order:
             branch += dic[element]
@@ -464,20 +500,40 @@ class LeafError(Exception):
     pass
 
 
-class Leaf(File, Atom):
+class Leaf(Doc):
     """ Existing file within a tree that follows atom naming."""
 
-    def __init__(self, file):
-        File.__init__(self, file)
-        if not self.exists():
-            raise LeafError(f'Leaf path does not exist: {self}')
-        if not Atom.is_seed(self.stub()):
-            raise LeafError(f'File is not leaf: {self}')
-        atom = Atom.from_seed(self.stub())
-        Atom.__init__(self,
-                      key=atom.key(),
-                      identity=atom.identity(),
-                      zulu=atom.zulu())
+    COMPRESSED_EXTENSION = Config.COMPRESSED_EXTENSION
+    ENCRYPTED_EXTENSION = Config.ENCRYPTED_EXTENSION
+
+    def __init__(self,
+                 extension='csv',
+                 compress=False,
+                 encrypt=False):
+        super(Leaf, self).__init__()
+        self.__extension = extension
+        self.__compress = compress
+        self.__encrypt = encrypt
+
+    def to_dict(self,
+                ignore_private: bool = True,
+                recursive: bool = False):
+        return {
+            'extension': self.__extension,
+            'compress': self.__compress,
+            'encrypt': self.__encrypt,
+        }
+
+    def grow(self, nutrient: Nutrient):
+        parts = [nutrient.atom().seed(), self.__extension]
+        if self.__compress:
+            parts += self.COMPRESSED_EXTENSION
+        if self.__encrypt:
+            parts += self.ENCRYPTED_EXTENSION
+        return '.'.join(parts)
+
+
+
 
 class TreeError(Exception):
     pass
@@ -510,13 +566,17 @@ class Tree(Trunk):
                 raise PixieInPipeline(f'Invalid species: {species}; '
                                       f'Expected: {cls._species()}')
         doc['branch'] = Branch.from_doc(doc['branch'])
+        doc['leaf'] = Leaf.from_doc(doc['leaf'])
         return cls.from_doc(**doc)
 
     @classmethod
     def _origin(cls):
         return cls.__ORIGIN
 
-    def __new__(cls, folder, atom, branch=Branch(), **kwargs):
+    def __new__(cls, folder, atom,
+                branch=Branch(),
+                leaf=Leaf(),
+                **kwargs):
         folder = Folder.glass(folder)
         atom = Atom.glass(atom)
         tree_folder = folder.append(atom.key().seed())
@@ -526,9 +586,13 @@ class Tree(Trunk):
         self = super().__new__(cls, tree_folder, atom, **kwargs)
         self.species = cls._species()
         self.branch = branch
+        self.leaf = leaf
         return self
 
-    def __init__(self, folder, atom, branch=Branch(), **kwargs):
+    def __init__(self, folder, atom,
+                 branch=Branch(),
+                 leaf=Leaf(),
+                 **kwargs):
         if self.__pixie:
             if 'species' in kwargs:
                 raise PixieInPipeline('Cannot insert \'species\' in '
@@ -540,15 +604,16 @@ class Tree(Trunk):
         doc = super().to_doc(ignore_private=ignore_private)
         doc['species'] = str(doc['species'])
         doc['branch'] = doc['branch'].to_doc()
+        doc['leaf'] = doc['leaf'].to_doc()
         return doc
 
-    def grow(self, nutrient, atom=None, **kwargs):
-        nutrient = File.glass(nutrient)
-        if atom:
-            atom = Atom.glass(atom)
-        else:
-            atom = Atom.from_seed(nutrient.stub())
-            extensions = nutrient.extensions()
+    def grow(self, nutrient: Nutrient, **kwargs):
+        branch = self.branch.grow(nutrient)
+        folder = self.folder.append(branch)
+        name = self.leaf.grow(nutrient)
+        nutrient.move(folder, name)
+
+
 
 
 

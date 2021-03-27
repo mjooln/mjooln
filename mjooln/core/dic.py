@@ -17,17 +17,17 @@ class Dic:
     __pixie = Config.PIXIE_IN_PIPELINE
 
     def __init__(self, *args, **kwargs):
-        # if len(args) == 1:
-        #     if isinstance(args[0], dict):
-        #         self.add(args[0])
-        #     elif self.__pixie:
-        #         raise PixieInPipeline(
-        #             'Only allowed argument for constructor is '
-        #             'a dict. Use inheritance for customization')
-        # elif len(args) > 1 and self.__pixie:
-        #     raise PixieInPipeline(
-        #         'Dic cannot be instantiated with args, only '
-        #         'kwargs. Use inheritance for customization')
+        if len(args) == 1:
+            if isinstance(args[0], dict):
+                self.add(args[0])
+            elif self.__pixie:
+                raise PixieInPipeline(
+                    'Only allowed argument for constructor is '
+                    'a dict. Use kwargs, or inheritance for customization')
+        elif len(args) > 1 and self.__pixie:
+            raise PixieInPipeline(
+                'Dic cannot be instantiated with multiple args, only '
+                'kwargs. Use inheritance for customization')
         self.add(kwargs)
 
     @classmethod
