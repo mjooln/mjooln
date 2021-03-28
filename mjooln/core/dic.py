@@ -42,10 +42,7 @@ class Dic:
                 ignore_private: bool = True):
         di = vars(self).copy()
         if ignore_private:
-            pop_keys = [x for x in di
-                        if x.startswith(self._PRIVATE_STARTSWITH)]
-            for key in pop_keys:
-                di.pop(key)
+            [di.pop(x) for x in di if x.startswith(self._PRIVATE_STARTSWITH)]
         return di
 
     def to_dict(self,
