@@ -102,8 +102,7 @@ class Doc(Dic):
         dic = JSON.loads(json_string)
         self.add(dic, ignore_private=ignore_private)
 
-    def to_doc(self,
-               ignore_private: bool = True):
+    def to_doc(self):
         """
         Converts class attributes to dictionary of serializable attributes
 
@@ -112,23 +111,13 @@ class Doc(Dic):
         :param ignore_private: Ignore private flag
         :return: Dictionary of serialized objects
         """
-        # doc = self.to_dict(ignore_private=ignore_private)
-        doc = vars(self).copy()
-        if ignore_private:
-            pop_keys = [x for x in doc
-                        if x.startswith(self._PRIVATE_STARTSWITH)]
-            for key in pop_keys:
-                doc.pop(key)
-
+        doc = self.to_dict(ignore_private=True)
         return doc
 
-    def to_json(self,
-                human_readable: bool = False,
-                ignore_private: bool = True):
-        doc = self.to_doc(ignore_private=ignore_private)
-        return JSON.dumps(doc, human=human_readable)
+    def to_json(self, human: bool = False):
+        doc = self.to_doc()
+        return JSON.dumps(doc, human=human)
 
-    def to_yaml(self,
-                ignore_private: bool = True):
-        doc = self.to_doc(ignore_private=ignore_private)
+    def to_yaml(self):
+        doc = self.to_doc()
         return YAML.dumps(doc)
