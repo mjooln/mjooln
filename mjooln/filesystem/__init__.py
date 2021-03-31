@@ -7,16 +7,15 @@ import shutil
 import glob
 import gzip
 import hashlib
-from pathlib import Path as Path_
+from pathlib import Path as Path_, PurePath
 
 from mjooln.exception import PixieInPipeline, PathError, FolderError, FileError
-from mjooln.core.config import Config
+
 from mjooln.core.glass import Glass
 from mjooln.core.crypt import Crypt
 from mjooln.core.doc import Doc, JSON, YAML
 from mjooln.atom.zulu import Zulu
 
-logger = logging.getLogger(__name__)
 
 
 # TODO: Add the lack of speed in documentation. Not meant to be used for
@@ -29,6 +28,7 @@ class Path(str, Glass):
 
     All backslashes are replaced with forward slash.
     """
+    logger = logging.getLogger(__name__)
 
     __pixie = Config.PIXIE_IN_PIPELINE
 
@@ -158,6 +158,23 @@ class Path(str, Glass):
 
     def __repr__(self):
         return f'Path(\'{self}\')'
+
+    def as_path(self):
+        """
+        Get as pathlib.Path object
+        :return: path
+        :rtype: Path
+        """
+        return Path_(str(self))
+
+    def as_pure_path(self):
+        """
+        Get as pathlib.PurePath object
+        :return: path
+        :rtype: PurePath
+        """
+        return PurePath(str(self))
+
 
     def name(self):
         """ Get name of folder or file
@@ -342,7 +359,6 @@ class Path(str, Glass):
 
 
 class Folder(Path):
-
     __pixie = Config.PIXIE_IN_PIPELINE
 
     @classmethod
@@ -374,11 +390,11 @@ class Folder(Path):
 
     def __new__(cls, path, *args, **kwargs):
         self = super().__new__(cls, path)
-        # if cls.__pixie:
-        #     if self.exists():
-        #         if self.is_file():
-        #             raise PixieInPipeline(f'Path is a file, '
-        #                                   f'not a folder: {self}')
+        if cls.__pixie:
+            if self.exists():
+                if self.is_file():
+                    raise PixieInPipeline(f'Path is a file, '
+                                          f'not a folder: {self}')
         return self
 
     def __repr__(self):
@@ -535,43 +551,17 @@ class Folder(Path):
         return [Path(x) for x in paths]
 
 
-class FileName(str):
-    JSON = 'json'
-    YAML = 'yaml'
-    TEXT = 'text'
-
-    TYPES = [JSON, YAML, TEXT]
-
-    MODE_TEXT = 't'
-    MODE_BINARY = 'b'
-
-    class Name:
-
-        pass
-
-    TYPE = {
-        'json': {
-            'extensions': ['json'],
-            'mode': MODE_TEXT,
-        },
-        'yaml': {
-            'extensions': ['yml', 'yaml'],
-            'mode': MODE_TEXT,
-        },
-        'text': {
-            'extensions': ['log', 'txt'],
-            'mode': MODE_TEXT,
-        }
-    }
+class Name(Doc):
+    __pixie = Config.PIXIE_IN_PIPELINE
 
     #: Files with this extension will compress text before writing to file
     #: and decompress after reading
-    COMPRESSED_EXTENSION = 'gz'
+    COMPRESSED_EXTENSION = Config.COMPRESSED_EXTENSION
 
     #: Files with this extension will encrypt before writing to file, and
     #: decrypt after reading. The read/write methods therefore require a
     #: crypt_key
-    ENCRYPTED_EXTENSION = 'aes'
+    ENCRYPTED_EXTENSION = Config.ENCRYPTED_EXTENSION
 
     # #: Extensions reserved for compression and encryption
     # RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
@@ -583,20 +573,12 @@ class FileName(str):
     #: Extension separator. Period
     EXTENSION_SEPARATOR = '.'
 
-    @classmethod
-    def get_type(cls, extension):
-        for key, item in cls.TYPE.items():
-            if extension in item['extensions']:
-                return key
-        return None
-
-    @classmethod
-    def make(cls,
-             stub: str,
-             extension: str,
-             is_hidden: bool = False,
-             is_compressed: bool = False,
-             is_encrypted: bool = False):
+    def __init__(self,
+                 stub: str,
+                 extension: str,
+                 is_hidden: bool = False,
+                 is_compressed: bool = False,
+                 is_encrypted: bool = False):
         """
         Create file name from stub and attributes
 
@@ -608,63 +590,93 @@ class FileName(str):
         :param is_encrypted:
         :return:
         """
-        if stub.startswith(cls.HIDDEN_STARTSWITH):
-            raise FileError(f'Stub cannot start with the hidden flag. '
-                            f'Keep stub clean, and set is_hidden=True')
-        if cls.EXTENSION_SEPARATOR in stub:
-            raise FileError(f'Cannot add stub with extension '
-                            f'separator in it: {stub}. '
-                            f'Need a clean string for this')
-        if cls.EXTENSION_SEPARATOR in extension:
-            raise FileError(f'Cannot add extension with extension '
-                            f'separator in it: {extension}. '
-                            f'Need a clean string for this')
-        names = [stub, extension]
-        if is_compressed:
-            names += [cls.COMPRESSED_EXTENSION]
-        if is_encrypted:
-            names += [cls.ENCRYPTED_EXTENSION]
-        name = cls.EXTENSION_SEPARATOR.join(names)
-        if is_hidden:
-            name = cls.HIDDEN_STARTSWITH + name
-        return cls(name)
+        super().__init__()
+        if self.__pixie:
+            if stub.startswith(self.HIDDEN_STARTSWITH):
+                raise FileError(f'Stub cannot start with the hidden flag. '
+                                f'Keep stub clean, and set is_hidden=True')
+            if self.EXTENSION_SEPARATOR in stub:
+                raise FileError(f'Cannot add stub with extension '
+                                f'separator in it: {stub}. '
+                                f'Need a clean string for this')
+            if self.EXTENSION_SEPARATOR in extension:
+                raise FileError(f'Cannot add extension with extension '
+                                f'separator in it: {extension}. '
+                                f'Need a clean string for this')
+        self.stub = stub
+        self.extension = extension
+        self.is_hidden = is_hidden
+        self.is_compressed = is_compressed
+        self.is_encrypted = is_encrypted
+        self.__str = None
 
-    def __new__(cls, name):
-        self = super().__new__(cls, name)
-        self.hidden = name.startswith(self.HIDDEN_STARTSWITH)
-        if self.hidden:
+    def __str__(self):
+        if not self.__str:
+            names = [self.stub, self.extension]
+            if self.is_compressed:
+                names += [self.COMPRESSED_EXTENSION]
+            if self.is_encrypted:
+                names += [self.ENCRYPTED_EXTENSION]
+            name = self.EXTENSION_SEPARATOR.join(names)
+            if self.is_hidden:
+                name = self.HIDDEN_STARTSWITH + name
+            self.__str = name
+        return self.__str
+
+    def parts(self):
+        parts = [self.stub,
+                 self.extension]
+        if self.is_compressed:
+            parts += self.COMPRESSED_EXTENSION
+        if self.is_encrypted:
+            parts += self.ENCRYPTED_EXTENSION
+        return parts
+
+    @classmethod
+    def parse(cls, name):
+        is_hidden = name.startswith(cls.HIDDEN_STARTSWITH)
+        if is_hidden:
             name = name[1:]
-        parts = name.split('.')
+        parts = name.split(cls.EXTENSION_SEPARATOR)
         while not parts[0]:
             parts = parts[1:]
-        self.stub = parts[0]
-        self.extensions = parts[1:]
-        self.encrypted = self.extensions \
-                         and self.extensions[-1] == cls.ENCRYPTED_EXTENSION
-        if self.encrypted:
-            self.extensions = self.extensions[:-1]
-        self.compressed = self.extensions \
-                          and self.extensions[-1] == cls.COMPRESSED_EXTENSION
-        if self.compressed:
-            self.extensions = self.extensions[:-1]
-        self.extension = None
-        if len(self.extensions) == 1:
-            self.extension = self.extensions[0]
-        self.type = None
-        self.mode = ''
-        if self.extension:
-            self.type = cls.get_type(self.extension)
-        if self.type:
-            self.mode = cls.TYPE[self.type]['mode']
-        return self
+        if cls.__pixie:
+            if len(parts) < 2:
+                raise PixieInPipeline(f'No extension in parts: {parts}')
+        stub = parts[0]
+        extension = parts[1]
+        parts = parts[2:]
+        is_compressed = False
+        is_encrypted = False
+        if parts and parts[-1] == cls.ENCRYPTED_EXTENSION:
+            is_encrypted = True
+            parts = parts[:-1]
+
+        if parts and parts[-1] == cls.COMPRESSED_EXTENSION:
+            is_compressed = True
+            parts = parts[:-1]
+
+        if parts:
+            extension = None
+            if cls.__pixie:
+                raise PixieInPipeline(f'No clear extension in parts: {parts}')
+        return cls(stub=stub,
+                   extension=extension,
+                   is_hidden=is_hidden,
+                   is_compressed=is_compressed,
+                   is_encrypted=is_encrypted)
 
     def __repr__(self):
-        return f'FileName(\'{self}\')'
-
-    # def __init__(self, name: str):
-    #     super(FileName, self).__init__(name)
-
-    # def parts(self):
+        kwargs = [f'\'{self.stub}\'',
+                  f'\'{self.extension}\'']
+        if self.is_hidden:
+            kwargs += f'is_hidden={self.is_hidden}'
+        if self.is_compressed:
+            kwargs += f'is_compressed={self.is_compressed}'
+        if self.is_encrypted:
+            kwargs += f'is_encrypted={self.is_encrypted}'
+        kwargs = ', '.join(kwargs)
+        return f'Name({kwargs})'
 
 
 class File(Path):
@@ -774,10 +786,7 @@ class File(Path):
         else:
             return Crypt.key_from_password(cls._salt, password)
 
-    def __new__(cls,
-                path: str,
-                is_binary: bool = False,
-                *args, **kwargs):
+    def __new__(cls, path: str, *args, **kwargs):
         self = Path.__new__(cls, path)
         if cls.__pixie:
             if self.exists():
@@ -787,11 +796,15 @@ class File(Path):
                     raise PixieInPipeline(f'Path is existing folder, '
                                           f'not file: {path}')
 
-        self._name = FileName(self.name())
-        return self
+        self.__name = None
 
     def __repr__(self):
         return f'File(\'{self}\')'
+
+    def _name(self):
+        if not self.__name:
+            self.__name = Name.parse(super().name())
+        return self.__name
 
     def parts(self):
         """
@@ -799,7 +812,7 @@ class File(Path):
 
         :return: list
         """
-        return self._name.parts
+        return self._name().parts()
 
     def touch(self):
         Path_(self).touch()
@@ -828,7 +841,7 @@ class File(Path):
         :return: List of file extensions
         :rtype: list
         """
-        return self._name.extensions
+        return self._name().extensions
 
     def is_hidden(self):
         """
@@ -837,16 +850,7 @@ class File(Path):
         :return: True if hidden, False if not
         :rtype: bool
         """
-        return self._name.hidden
-
-    def is_encrypted(self):
-        """
-        Check if file is encrypted, i.e. ends with reserved extension \'aes\'
-
-        :return: True if encrypted, False if not
-        :rtype: bool
-        """
-        return self._name.encrypted
+        return self._name().is_hidden
 
     def is_compressed(self):
         """
@@ -855,7 +859,16 @@ class File(Path):
         :return: True if compressed, False if not
         :rtype: bool
         """
-        return self._name.compressed
+        return self._name().is_compressed
+
+    def is_encrypted(self):
+        """
+        Check if file is encrypted, i.e. ends with reserved extension \'aes\'
+
+        :return: True if encrypted, False if not
+        :rtype: bool
+        """
+        return self._name().is_encrypted
 
     def stub(self):
         """
@@ -864,7 +877,7 @@ class File(Path):
         :return: File stub
         :rtype: str
         """
-        return self._name.stub
+        return self._name().stub
 
     def extension(self):
         """
@@ -876,22 +889,7 @@ class File(Path):
         :return: File extension
         :rtype: str
         """
-        return self._name.extension
-
-    def type(self):
-        return self._name.type
-
-    def get_mode(self):
-        # Changed name from mode so as not to break pandas read.
-        # TODO: Use common .mode variable to indicate mode
-        # Apparently, that's the way to do it
-        return self._name.mode
-
-    def set_mode_binary(self):
-        self._name.mode = self._name.MODE_BINARY
-
-    def set_mode_text(self):
-        self._name.mode = self._name.MODE_TEXT
+        return self._name().extension
 
     def md5_checksum(self):
         """
@@ -928,11 +926,12 @@ class File(Path):
             raise FileError(f'Tried to delete file '
                             f'that doesn\'t exist: {self}')
 
+    def delete_if_exists(self):
+        self.delete(missing_ok=True)
+
     def write(self, data, mode='w',
               crypt_key: bytes = None,
               password: str = None,
-              # TODO: Handle JSON vs YAML write. I.e. maybe remove direct write
-              human_readable: bool = True,
               **kwargs):
         """
         Write data to file
@@ -955,50 +954,36 @@ class File(Path):
             new lines and indentation
         :type human_readable: bool
         """
-        # TODO: Require compression if file is encrypted?
-        if self.is_encrypted():
-            crypt_key = self._crypt_key(crypt_key, password)
-        elif crypt_key or password:
-            raise FileError(f'File does not have crypt extension '
-                            f'({self._name.ENCRYPTED_EXTENSION}), '
-                            f'but a crypt_key '
-                            f'or password was sent as input to write.')
-        if self.is_json():
-            if isinstance(data, Doc):
-                data = data.to_json(human_readable=human_readable)
-            elif isinstance(data, dict):
-                data = JSON.dumps(data)
-        elif self.is_yaml():
-            if isinstance(data, Doc):
-                data = data.to_yaml()
-            elif isinstance(data, dict):
-                data = YAML.dumps(data)
+        if self.__pixie and (crypt_key or password) and self.is_encrypted():
+            raise PixieInPipeline(f'File does not have crypt extension '
+                                  f'({Name.ENCRYPTED_EXTENSION}), '
+                                  f'but a crypt_key '
+                                  f'or password was sent as input to write.')
+        # if is_json:
+        #     if isinstance(data, Doc):
+        #         data = data.to_json(human=human_readable)
+        #     elif isinstance(data, dict):
+        #         data = JSON.dumps(data)
+        # elif is_yaml:
+        #     if isinstance(data, Doc):
+        #         data = data.to_yaml()
+        #     elif isinstance(data, dict):
+        #         data = YAML.dumps(data)
 
         self.folder().touch()
         if self.is_compressed():
-            self._write_compressed(data)
             if self.is_encrypted():
-                if self.size() > 100000:
-                    logger.warning('On the fly encrypt/compress not '
-                                   'implemented. There is an extra read/write '
-                                   'from/to disk. In other words, '
-                                   'this is a hack.')
-                # TODO: Refactor to write once, but verify zlib/gzip
-                #  compatibility
-                data = self._read(mode='rb')
-                data = Crypt.encrypt(data, crypt_key)
-                self.delete()
-                self._write(data, mode='wb')
-        else:
-            if self.is_encrypted():
-                if not isinstance(data, bytes):
-                    data = data.encode()
-                data = Crypt.encrypt(data, crypt_key)
-                self._write(data, mode='wb')
+                self._write_compressed_and_encrypted(data,
+                                                     crypt_key=crypt_key,
+                                                     password=password)
             else:
-                if mode and self.get_mode():
-                    mode = mode + self.get_mode()
-                self._write(data, mode=mode)
+                self._write_compressed(data)
+        elif self.is_encrypted():
+            self._write_encrypted(data,
+                                  crypt_key=crypt_key,
+                                  password=password)
+        else:
+            self._write(data, mode=mode)
 
     def _write(self, data, mode='w'):
         with open(self, mode=mode) as f:
@@ -1010,22 +995,39 @@ class File(Path):
         with gzip.open(self, mode='wb') as f:
             f.write(content)
 
+    def _write_encrypted(self,
+                         content,
+                         crypt_key=None,
+                         password=None):
+        crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
+        if not isinstance(content, bytes):
+            content = content.encode()
+        with open(self, mode='wb') as f:
+            f.write(Crypt.encrypt(content, crypt_key))
+
+    def _write_compressed_and_encrypted(self,
+                                        content,
+                                        crypt_key=None,
+                                        password=None):
+        crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
+        if not isinstance(content, bytes):
+            content = content.encode()
+        with gzip.open(self, mode='wb') as f:
+            f.write(Crypt.encrypt(content, crypt_key))
+
     def open(self, mode='r'):
         return open(self, mode=mode)
 
-    def is_text(self):
-        return self._name.type == self._name.TEXT
+    def _is_binary(self, mode):
+        return 'b' in mode
 
-    def is_json(self):
-        return self._name.type == self._name.JSON
-
-    def is_yaml(self):
-        return self._name.type == self._name.YAML
+    def readlines(self, num_lines=1):
+        if self.__pixie and self.is_encrypted():
+            raise PixieInPipeline(f'Cannot read lines in encrypted file')
 
     def read(self, mode='r',
              crypt_key: bytes = None,
              password: str = None,
-             num_lines: int = None,
              *args, **kwargs):
         """
         Read file
@@ -1034,6 +1036,8 @@ class File(Path):
         None or both will raise an exception. Encryption requires the file
         name to end with extension \'aes\'
 
+        :param is_yaml:
+        :param is_json:
         :raise FileError: If trying to decrypt a file without encryption
             extension
         :param mode: Read mode
@@ -1050,11 +1054,10 @@ class File(Path):
         if not self.exists():
             raise FileError(f'Cannot read from file '
                             f'that does not exist: {self}')
-        if self.is_encrypted():
-            crypt_key = self._crypt_key(crypt_key, password)
-        elif crypt_key or password:
-            raise FileError(f'File does not have crypt extension '
-                            f'({self._name.ENCRYPTED_EXTENSION}), '
+        elif self.__pixie and (crypt_key or password) and not \
+                self.is_encrypted():
+            raise PixieInPipeline(f'File does not have crypt extension '
+                            f'({Name.ENCRYPTED_EXTENSION}), '
                             f'but a crypt_key '
                             f'or password was sent as input to write.')
         if self.is_compressed():
@@ -1068,68 +1071,74 @@ class File(Path):
                 data = decrypted_file._read_compressed(mode=mode)
                 decrypted_file.delete()
             else:
-                data = self._read_compressed(mode=mode, num_lines=num_lines)
+                data = self._read_compressed(mode=mode)
         else:
             if self.is_encrypted():
-                if num_lines is not None:
-                    raise FileError(f'Read lines from encrypted file not '
-                                    f'supported')
+                if self.__pixie and num_lines is not None:
+                    raise PixieInPipeline(f'Read lines from encrypted file not '
+                                          f'supported')
                 data = self._read(mode='rb')
                 data = Crypt.decrypt(data, crypt_key)
                 if 'b' not in mode:
                     data = data.decode()
             else:
-                mode = mode + self.get_mode()
-                data = self._read(mode=mode,
-                                  num_lines=num_lines)
+                data = self._read(mode=mode)
 
-        if self.is_json():
-            if num_lines is not None:
-                raise FileError(f'Cannot read lines from a json file: {self}')
+        if is_json:
+            if self.__pixie and num_lines is not None:
+                raise PixieInPipeline(f'Cannot read lines '
+                                      f'from a json file: {self}')
             data = JSON.loads(data)
-        elif self.is_yaml():
-            if num_lines is not None:
-                raise FileError(f'Cannot read lines from a yaml file: {self}')
+        if is_yaml:
+            if self.__pixie and num_lines is not None:
+                raise PixieInPipeline(f'Cannot read lines '
+                                      f'from a yaml file: {self}')
             data = YAML.loads(data)
 
         return data
 
-    def _read(self,
-              mode='r',
-              num_lines: int = None):
+    def _read(self, mode='r'):
         with open(self, mode=mode) as f:
-            if not num_lines:
-                content = f.read()
-            else:
-                content = []
-                for n in range(num_lines):
-                    content.append(f.readline().strip())
-                if len(content) == 1:
-                    content = content[0]
+            return f.read()
+
+    def _read_lines(self, num_lines=1):
+        with open(self, mode='r') as f:
+            content = []
+            for n in range(num_lines):
+                content.append(f.readline().strip())
+            if len(content) == 1:
+                content = content[0]
         return content
 
     def _read_compressed(self,
-                         mode='rb',
-                         num_lines: int = None):
+                         mode='rb'):
         with gzip.open(self, mode=mode) as f:
-            if not num_lines:
-                content = f.read()
-            else:
-                content = []
-                for n in range(num_lines):
-                    content.append(f.readline().strip())
-                if len(content) == 1:
-                    content = content[0]
-        if 'b' not in mode:
-            if not isinstance(content, str):
-                if isinstance(content, list):
-                    for n in range(len(content)):
-                        if isinstance(content[n], bytes):
-                            content[n] = content[n].decode()
-                elif isinstance(content, bytes):
-                    content = content.decode()
+            return f.read()
+
+    def _readlines_compressed(self, num_lines=1):
+        with gzip.open(self, mode='rt') as f:
+            content = []
+            for n in range(num_lines):
+                content.append(f.readline().strip())
+            if len(content) == 1:
+                content = content[0]
+        if not isinstance(content, str):
+            if isinstance(content, list):
+                for n in range(len(content)):
+                    if isinstance(content[n], bytes):
+                        content[n] = content[n].decode()
+            elif isinstance(content, bytes):
+                content = content.decode()
 
         return content
+
+    def make_new_name(self,
+                      stub,
+                      extension,
+                      is_hidden=False,
+                      is_compressed=False,
+                      is_encrypted=False):
+        pass
 
     def rename(self,
                new_name: str):
@@ -1171,7 +1180,7 @@ class File(Path):
 
     def move(self,
              new_folder: Folder,
-             new_name = None,
+             new_name=None,
              overwrite: bool = False):
         """
         Move file to a new folder, and optionally a new name
