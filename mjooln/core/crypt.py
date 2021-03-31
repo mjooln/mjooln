@@ -92,4 +92,3 @@ class Crypt:
 
 class CryptError(Exception):
     pass
-

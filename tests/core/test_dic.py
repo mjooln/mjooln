@@ -1,43 +1,32 @@
 import pytest
-from mjooln import Dic, DicError
+from mjooln import Dic
 
 
-class Dic1(Dic):
-
-    def __init__(self,
-                 a=3,
-                 b=5.5,
-                 c='text'):
-        self.a = a
-        self.b = b
-        self.c = c
+@pytest.fixture()
+def dic1():
+    return Dic(a=3,
+               b=5.5,
+               c='text')
 
 
-class Dic2(Dic):
-
-    def __init__(self,
-                 a=3,
-                 b=5.5,
-                 c='text',
-                 d=Dic1()):
-        self.a = a
-        self.b = b
-        self.c = c
-        self.d = d
+@pytest.fixture()
+def dic2(dic1):
+    return Dic(a=3,
+               b=5.5,
+               c='text',
+               d=dic1)
 
 
-def test_dic1():
-    dic1 = Dic1()
-    assert str(dic1) == 'Dic1(a=3, b=5.5, c=\'text\')'
-    assert dic1.__repr__() == 'Dic1(a=3, b=5.5, c=\'text\')'
+def test_dic1(dic1):
+    assert str(dic1) == 'Dic(a=3, b=5.5, c=\'text\')'
+    assert dic1.__repr__() == 'Dic(a=3, b=5.5, c=\'text\')'
     dic = dic1.to_dict()
     dic1b = dic1.from_dict(dic)
     assert dic1b.to_dict() == dic1.to_dict()
 
 
-def test_dic2():
-    dic2 = Dic2()
-    r = 'Dic2(a=3, b=5.5, c=\'text\', d=Dic1(a=3, b=5.5, c=\'text\'))'
+def test_dic2(dic2):
+    r = 'Dic(a=3, b=5.5, c=\'text\', d=Dic(a=3, b=5.5, c=\'text\'))'
     assert dic2.__repr__() == r
     assert str(dic2) == r
 

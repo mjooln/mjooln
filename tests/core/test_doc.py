@@ -1,5 +1,4 @@
-import pytest
-from mjooln import Doc, JSON, DocError
+from mjooln.core.doc import Doc, JSON
 
 
 class Doc1(Doc):
@@ -8,6 +7,7 @@ class Doc1(Doc):
                  a=3,
                  b=5.5,
                  c='text'):
+        super().__init__()
         self.a = a
         self.b = b
         self.c = c
@@ -20,10 +20,16 @@ class Doc2(Doc):
                  b=5.5,
                  c='text',
                  d=Doc1()):
+        super().__init__()
         self.a = a
         self.b = b
         self.c = c
         self.d = d
+
+    def to_doc(self):
+        doc = super().to_doc()
+        doc['d'] = doc['d'].to_doc()
+        return doc
 
     @classmethod
     def from_doc(cls, doc: dict):

@@ -2,8 +2,7 @@ import os
 import yaml
 import logging
 
-class MjoolnException(Exception):
-    pass
+from mjooln.exception import MjoolnException
 
 
 class Config:
