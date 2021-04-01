@@ -12,11 +12,8 @@ from pathlib import Path as Path_, PurePath
 
 from mjooln.exception import PixieInPipeline, PathError, FolderError,\
     FileError, ArchiveError
-from mjooln.core.config import Config
-from mjooln.core.glass import Glass
-from mjooln.core.crypt import Crypt
-from mjooln.core.doc import JSON, YAML
-from mjooln.atom.zulu import Zulu
+from mjooln.core import Config, Glass, Crypt, JSON, YAML
+from mjooln.atom import Zulu
 
 
 # TODO: Add the lack of speed in documentation. Not meant to be used for

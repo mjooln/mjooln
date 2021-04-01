@@ -1,8 +1,8 @@
 import pytest
 
-from mjooln.exception import PixieInPipeline
-from mjooln.core.config import Config
-from mjooln import Key, InvalidKey
+from mjooln.exception import PixieInPipeline, InvalidKey
+from mjooln.core import Config
+from mjooln.atom import Key
 
 
 def test_key():

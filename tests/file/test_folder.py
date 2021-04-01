@@ -1,13 +1,15 @@
 import pytest
-import mjooln as mj
+
+from mjooln.exception import FileError, FolderError, PathError
+from mjooln.file import File, Folder
 
 
 def test_touch(tmp_folder):
     new_folder = tmp_folder.append('new_folder')
     assert not new_folder.exists()
-    with pytest.raises(mj.PathError):
+    with pytest.raises(PathError):
         new_folder.is_file()
-    with pytest.raises(mj.PathError):
+    with pytest.raises(PathError):
         new_folder.is_folder()
     new_folder.touch()
     assert new_folder.exists()
@@ -35,7 +37,7 @@ def test_list(tmp_folder):
     assert len(folder.list()) == 0
     f1.touch()
     assert len(folder.list()) == 1
-    file = mj.File.join(folder, 'dummy.txt')
+    file = File.join(folder, 'dummy.txt')
     file.write('test')
     assert len(folder.list()) == 2
     assert len(folder.list('*.txt')) == 1
@@ -43,7 +45,7 @@ def test_list(tmp_folder):
     assert len(folder.list()) == 2
     f2.create()
     assert len(folder.list()) == 3
-    with pytest.raises(mj.FolderError):
+    with pytest.raises(FolderError):
         f2.create()
 
 
