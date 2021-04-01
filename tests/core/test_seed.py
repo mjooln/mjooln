@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.core.seed import Seed, BadSeed
+from mjooln.core import Seed, BadSeed
 
 
 @pytest.fixture()

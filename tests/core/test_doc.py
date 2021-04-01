@@ -1,4 +1,4 @@
-from mjooln.core.doc import Doc, JSON
+from mjooln.core import Doc, JSON
 
 
 class Doc1(Doc):

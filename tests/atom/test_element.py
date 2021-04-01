@@ -1,8 +1,8 @@
 import pytest
 
-from mjooln import PixieInPipeline
-from mjooln import Element, InvalidElement
-from mjooln import Config
+from mjooln.exception import PixieInPipeline
+from mjooln.core import Config
+from mjooln.atom import Element, InvalidElement
 
 
 def test_element():

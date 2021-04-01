@@ -1,6 +1,7 @@
 import pytest
 
-from mjooln import Identity, IdentityError, BadSeed
+from mjooln.exception import IdentityError, BadSeed
+from mjooln.atom import Identity
 
 
 def test_identity():

@@ -1,5 +1,5 @@
 import pytest
-from mjooln import Dic
+from mjooln.core import Dic
 
 
 @pytest.fixture()

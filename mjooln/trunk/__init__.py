@@ -1,3 +1,11 @@
+import logging
+
+from mjooln.exception import PixieInPipeline, DuplicateTrunk, \
+    GroundProblem, ImaginaryTrunk, NoTrunk, TreeError
+from mjooln.core import Config, Doc
+from mjooln.atom import Key,  Atom
+from mjooln.file import File, Folder
+
 """
 TODO
 Add proper list and walk functions, which all ignore .trunk
@@ -8,16 +16,6 @@ ignore .trunk. For example, use the fast version to ignore trunk, and then
 add the proper class.
 
 """
-import logging
-from mjooln.exception import RootError, PixieInPipeline, NoRoot, DuplicateTrunk, \
-    GroundProblem, ImaginaryTrunk, AtomError, NoTrunk, FolderError
-from mjooln.core.config import Config
-from mjooln.core.doc import Doc
-from mjooln.core.name import Name
-from mjooln.core.dic import Dic
-from mjooln.atom.key import Key
-from mjooln.atom.atom import Atom
-from mjooln.filesystem import Path, File, Folder
 
 
 class Trunk(Folder, Doc):
@@ -535,9 +533,6 @@ class Leaf(Doc):
 
 
 
-class TreeError(Exception):
-    pass
-
 
 class Tree(Trunk):
     __pixie = Config.PIXIE_IN_PIPELINE
@@ -627,22 +622,22 @@ class Tree(Trunk):
 
 
 
-if __name__ == '__main__':
-    # f = Folder.home().append('test_root_again')
-    # r = Root.plant(f, 'test_me')
-    logging.basicConfig(level=logging.DEBUG)
-    b = Branch()
-    a = Atom('test')
-
-
-    def test():
-        b.grow(a)
-
-
-    import timeit
-
-    print(timeit.Timer(test).timeit(number=1000) / 1000)
-    print(b.grow(a))
+# if __name__ == '__main__':
+#     # f = Folder.home().append('test_root_again')
+#     # r = Root.plant(f, 'test_me')
+#     logging.basicConfig(level=logging.DEBUG)
+#     b = Branch()
+#     a = Atom('test')
+#
+#
+#     def test():
+#         b.grow(a)
+#
+#
+#     import timeit
+#
+#     print(timeit.Timer(test).timeit(number=1000) / 1000)
+#     print(b.grow(a))
     # print(Trunk.is_trunk(Folder.home()))
     # t = Ground.home()
     # t.print()

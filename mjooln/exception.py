@@ -12,6 +12,14 @@ class AngryElf(MjoolnException):
     pass
 
 
+class CryptError(MjoolnException):
+    pass
+
+
+class BadSeed(MjoolnException):
+    pass
+
+
 class DicError(MjoolnException):
     pass
 
@@ -73,6 +81,9 @@ class RootError(MjoolnException):
 class NoRoot(RootError):
     pass
 
+
+class TreeError(MjoolnException):
+    pass
 
 
 
