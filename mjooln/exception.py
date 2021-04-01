@@ -46,6 +46,10 @@ class FileError(MjoolnException):
     pass
 
 
+class ArchiveError(MjoolnException):
+    pass
+
+
 class FolderError(MjoolnException):
     pass
 

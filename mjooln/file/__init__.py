@@ -6,14 +6,16 @@ from sys import platform
 import shutil
 import glob
 import gzip
+import zipfile
 import hashlib
 from pathlib import Path as Path_, PurePath
 
-from mjooln.exception import PixieInPipeline, PathError, FolderError, FileError
+from mjooln.exception import PixieInPipeline, PathError, FolderError,\
+    FileError, ArchiveError
 from mjooln.core.config import Config
 from mjooln.core.glass import Glass
 from mjooln.core.crypt import Crypt
-from mjooln.core.doc import Doc, JSON, YAML
+from mjooln.core.doc import JSON, YAML
 from mjooln.atom.zulu import Zulu
 
 
@@ -359,6 +361,50 @@ class Path(str, Glass):
             parts = parts[1:]
         return parts
 
+    # def list(self,
+    #          pattern: str = '*',
+    #          recursive: bool = False):
+    #     if self.__pixie:
+    #         if not self.exists():
+    #             raise PixieInPipeline(f'Cannot list non existent path: {self}')
+    #         if not self.is_folder():
+    #             raise PixieInPipeline(f'This is not a folder that '
+    #                                   f'can be listed: {self}')
+    #
+    #     if recursive:
+    #         paths = glob.glob(os.path.join(str(self), '**', pattern),
+    #                           recursive=recursive)
+    #         for i, path in enumerate(paths):
+    #             paths[i] = Path(path)
+    #     elif pattern is None:
+    #         paths = self.listdir()
+    #         for i, path in enumerate(paths):
+    #             paths[i] = Path.join(str(self), path)
+    #     else:
+    #         paths = glob.glob(os.path.join(str(self), pattern))
+    #         for i, path in enumerate(paths):
+    #             paths[i] = Path(path)
+    #
+    #     return paths
+    #
+    # def walk(self,
+    #          include_folders=True,
+    #          include_files=True):
+    #     if self.__pixie:
+    #         if not self.exists():
+    #             raise PixieInPipeline(f'Cannot walk non existent path: {self}')
+    #         if not self.is_folder():
+    #             raise PixieInPipeline(f'This is not a folder that '
+    #                                   f'can be walked: {self}')
+    #
+    #     for root, fos, fis in os.walk(str(self)):
+    #         if include_folders:
+    #             for fo in fos:
+    #                 yield Path.join(root, fo)
+    #         if include_files:
+    #             for fi in fis:
+    #                 yield Path.join(root, fi)
+
 
 class Folder(Path):
     __pixie = Config.PIXIE_IN_PIPELINE
@@ -620,10 +666,10 @@ class Folder(Path):
         for root, fos, fis in os.walk(str(self)):
             if include_folders:
                 for fo in fos:
-                    size += os.stat(fo).st_size
+                    size += os.stat(os.path.join(root, fo)).st_size
             if include_files:
                 for fi in fis:
-                    size += os.stat(fi).st_size
+                    size += os.stat(os.path.join(root, fi)).st_size
         return size
 
     def print(self,
@@ -1205,6 +1251,8 @@ class File(Path):
                     data = data.decode()
             else:
                 data = self._read_compressed(mode=mode)
+                if 'b' not in mode:
+                    data = data.decode()
         else:
             if self.is_encrypted():
                 data = self._read_encrypted(crypt_key=crypt_key)
@@ -1495,3 +1543,45 @@ class File(Path):
         if delete_original:
             self.delete()
         return decrypted_file
+
+
+
+class Archive:
+    # TODO: Add gz to zip
+    # TODO: Add handling of multiple files and folders in archive
+
+    @classmethod
+    def is_zip(cls,
+               file: File):
+        extensions = file.extensions()
+        return len(extensions) > 0 and extensions[-1] == 'zip'
+
+    @classmethod
+    def zip_to_gz(cls,
+                  file: File,
+                  delete_source_file: bool = True):
+
+        if not cls.is_zip(file):
+            raise ArchiveError(f'File is not zip-file: {file}')
+
+        with zipfile.ZipFile(file, 'r') as zr:
+            file_info = zr.filelist
+            if len(file_info) > 1:
+                raise ArchiveError(f'Multiple files in archive: {file}')
+            elif len(file_info) == 0:
+                raise ArchiveError(f'No files in archive: {file}')
+            file_info = file_info[0]
+            file_name = file_info.filename
+            if '/' in file_name:
+                file_name = file_name.split('/')[-1]
+            if '\\' in file_name:
+                file_name = file_name.split('\\')[-1]
+            gz_file = File.join(file.folder(), file_name + '.gz')
+            with zr.open(file_info, 'r') as zf:
+                with gzip.open(gz_file, 'w') as gf:
+                    shutil.copyfileobj(zf, gf)
+
+        if delete_source_file:
+            file.delete()
+
+        return gz_file
