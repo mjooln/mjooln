@@ -263,10 +263,10 @@ def test_read_write_encrypted(tmp_folder):
     f.write(text, password=password)
     assert len(tmp_folder.list()) == 1
 
-    with pytest.raises(mj.CryptError):
+    with pytest.raises(mj.FileError):
         f.read(crypt_key=crypt_key, password=password)
     assert f.exists()
-    with pytest.raises(mj.CryptError):
+    with pytest.raises(mj.FileError):
         f.read()
     assert f.exists()
     with pytest.raises(mj.CryptError):
@@ -298,24 +298,51 @@ def test_json_file(tmp_folder, dic):
     f = mj.File.join(tmp_folder, 'some_text.json')
     dic1 = dic.copy()
     dic1['zulu'] = dic1['zulu'].iso()
-    f.write(dic1)
-    dic2 = f.read()
+    f.write_json(dic1)
+    dic2 = f.read_json()
     dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
     f = mj.File.join(tmp_folder, 'some_text.json.gz')
     dic1 = dic.copy()
     dic1['zulu'] = dic1['zulu'].iso()
-    f.write(dic1)
-    dic2 = f.read()
+    f.write_json(dic1)
+    dic2 = f.read_json()
     dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
     f = mj.File.join(tmp_folder, 'some_text.json.gz.aes')
     dic1 = dic.copy()
     dic1['zulu'] = dic1['zulu'].iso()
-    f.write(dic1, password='test')
-    dic2 = f.read(password='test')
+    f.write_json(dic1, password='test')
+    dic2 = f.read_json(password='test')
+    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
+    assert dic == dic2
+
+
+
+def test_yaml_file(tmp_folder, dic):
+    f = mj.File.join(tmp_folder, 'some_text.json')
+    dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
+    f.write_yaml(dic1)
+    dic2 = f.read_yaml()
+    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
+    assert dic == dic2
+
+    f = mj.File.join(tmp_folder, 'some_text.json.gz')
+    dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
+    f.write_yaml(dic1)
+    dic2 = f.read_yaml()
+    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
+    assert dic == dic2
+
+    f = mj.File.join(tmp_folder, 'some_text.json.gz.aes')
+    dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
+    f.write_yaml(dic1, password='test')
+    dic2 = f.read_yaml(password='test')
     dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
@@ -328,23 +355,23 @@ def test_read_lines(tmp_folder, tmp_files):
         f.writelines(['line1\n', 'line2\n', 'line3\n'])
 
     assert file.size() > 0
-    lines = file.read(num_lines=2)
+    lines = file.readlines(num_lines=2)
     assert lines[0] == 'line1'
     assert lines[1] == 'line2'
     assert len(lines) == 2
 
-    lines = file.read(num_lines=1)
+    lines = file.readlines(num_lines=1)
     assert isinstance(lines, str)
     assert lines == 'line1'
 
     file = file.compress()
-    lines = file.read(num_lines=2)
+    lines = file.readlines(num_lines=2)
     assert lines[0] == 'line1'
     assert lines[1] == 'line2'
 
     file = file.decompress()
     assert file.size() > 0
-    lines = file.read(num_lines=2)
+    lines = file.readlines(num_lines=2)
     assert lines[0] == 'line1'
     assert isinstance(lines[0], str)
     assert lines[1] == 'line2'
