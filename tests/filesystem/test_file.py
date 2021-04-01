@@ -1,7 +1,6 @@
 import pytest
 import mjooln as mj
 import pandas as pd
-from mjooln import FileSystem as fs
 from mjooln import Config
 
 
@@ -19,16 +18,16 @@ def test_folder(tmp_folder, tmp_files):
         with pytest.raises(mj.PixieInPipeline):
             mj.Folder(str(tmp_files[0]))
     folder = mj.Folder.join(tmp_folder, 'new_folder')
-    assert len(fs.list_files(tmp_folder)) == _num_test_files
+    assert len(tmp_folder.list_files()) == _num_test_files
     folder.create()
-    assert len(fs.list_files(folder)) == 0
-    assert len(fs.list(tmp_folder)) == _num_test_files + 1
-    assert len(fs.list_files(tmp_folder)) == _num_test_files
-    assert len(fs.list_folders(tmp_folder)) == 1
+    assert len(folder.list_files()) == 0
+    assert len(tmp_folder.list()) == _num_test_files + 1
+    assert len(tmp_folder.list_files()) == _num_test_files
+    assert len(tmp_folder.list_folders()) == 1
     folder.remove()
-    assert len(fs.list(tmp_folder)) == _num_test_files
-    assert len(fs.list_files(tmp_folder)) == _num_test_files
-    assert len(fs.list_folders(tmp_folder)) == 0
+    assert len(tmp_folder.list()) == _num_test_files
+    assert len(tmp_folder.list_files()) == _num_test_files
+    assert len(tmp_folder.list_folders()) == 0
 
 
 def test_file_error(tmp_folder):
@@ -119,44 +118,35 @@ def test_extension():
         {
             'file_name': f'.{stub}',
             'extension': None,
-            'type': None,
         },
         {
             'file_name': f'{stub}',
             'extension': None,
-            'type': None,
         },
         {
             'file_name': f'{stub}.gz',
             'extension': None,
-            'type': None,
         },
         {
             'file_name': f'{stub}.gz.aes',
             'extension': None,
-            'type': None,
         },
         {
             'file_name': f'{stub}.txt',
             'extension': 'txt',
-            'type': 'text',
         },
         {
             'file_name': f'{stub}.txt.gz',
             'extension': 'txt',
-            'type': 'text'
         },
         {
             'file_name': f'{stub}.txt.gz.aes',
             'extension': 'txt',
-            'type': 'text'
         },
     ]
     for v in variations:
         f = mj.File(v['file_name'])
         assert f.extension() == v['extension']
-        assert f.type() == v['type']
-
 
 def test_compression(tmp_folder, tmp_files):
     _num_test_files = len(tmp_files)
@@ -273,10 +263,10 @@ def test_read_write_encrypted(tmp_folder):
     f.write(text, password=password)
     assert len(tmp_folder.list()) == 1
 
-    with pytest.raises(mj.FileError):
+    with pytest.raises(mj.CryptError):
         f.read(crypt_key=crypt_key, password=password)
     assert f.exists()
-    with pytest.raises(mj.FileError):
+    with pytest.raises(mj.CryptError):
         f.read()
     assert f.exists()
     with pytest.raises(mj.CryptError):

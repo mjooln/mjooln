@@ -1,14 +1,13 @@
 import pytest
 import mjooln as mj
-from mjooln import Folder, PathError, FolderError
 
 
 def test_touch(tmp_folder):
     new_folder = tmp_folder.append('new_folder')
     assert not new_folder.exists()
-    with pytest.raises(PathError):
+    with pytest.raises(mj.PathError):
         new_folder.is_file()
-    with pytest.raises(PathError):
+    with pytest.raises(mj.PathError):
         new_folder.is_folder()
     new_folder.touch()
     assert new_folder.exists()

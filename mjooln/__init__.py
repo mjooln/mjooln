@@ -12,8 +12,8 @@ from mjooln.atom.key import Key, InvalidKey
 from mjooln.atom.zulu import Zulu, ZuluError
 from mjooln.atom.atom import Atom, AtomError
 #
-# from mjooln.filesystem import Path, PathError, Folder, FolderError, \
-#     File, Name, FileError
+from mjooln.filesystem import Path, PathError, Folder, FolderError, \
+    File, FileError
 # from mjooln.filesystem.archive import Archive, ArchiveError
 # from mjooln.filesystem.filesystem import FileSystem, FileSystemError
 #
