@@ -923,7 +923,6 @@ class File(Path):
                 self.__extension = self.__extensions[0]
             self.__name_is_parsed = True
 
-
     def parts(self):
         """
         Get file parts, i.e. those separated by period
@@ -1084,31 +1083,41 @@ class File(Path):
                                   f'({self.ENCRYPTED_EXTENSION}), '
                                   f'but a crypt_key '
                                   f'or password was sent as input to write.')
-        # if is_json:
-        #     if isinstance(data, Doc):
-        #         data = data.to_json(human=human_readable)
-        #     elif isinstance(data, dict):
-        #         data = JSON.dumps(data)
-        # elif is_yaml:
-        #     if isinstance(data, Doc):
-        #         data = data.to_yaml()
-        #     elif isinstance(data, dict):
-        #         data = YAML.dumps(data)
+
+        if self.is_encrypted():
+            crypt_key = self._crypt_key(crypt_key=crypt_key,
+                                        password=password)
 
         self.folder().touch()
         if self.is_compressed():
             if self.is_encrypted():
-                self._write_compressed_and_encrypted(data,
-                                                     crypt_key=crypt_key,
-                                                     password=password)
+                self._write_compressed_and_encrypted(data, crypt_key=crypt_key)
             else:
                 self._write_compressed(data)
         elif self.is_encrypted():
-            self._write_encrypted(data,
-                                  crypt_key=crypt_key,
-                                  password=password)
+            self._write_encrypted(data, crypt_key=crypt_key)
         else:
             self._write(data, mode=mode)
+
+    def write_json(self, data: dict, human=False,
+                   crypt_key: bytes = None,
+                   password: str = None,
+                   **kwargs):
+        data = JSON.dumps(data, human=human)
+        self.write(data, mode='w', crypt_key=crypt_key, password=password)
+
+    def write_yaml(self, data: dict,
+                   crypt_key: bytes = None,
+                   password: str = None,
+                   **kwargs):
+        data = YAML.dumps(data)
+        self.write(data, mode='w', crypt_key=crypt_key, password=password)
+
+    # elif is_yaml:
+    #     if isinstance(data, Doc):
+    #         data = data.to_yaml()
+    #     elif isinstance(data, dict):
+    #         data = YAML.dumps(data)
 
     def _write(self, data, mode='w'):
         with open(self, mode=mode) as f:
@@ -1122,9 +1131,7 @@ class File(Path):
 
     def _write_encrypted(self,
                          content,
-                         crypt_key=None,
-                         password=None):
-        crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
+                         crypt_key=None):
         if not isinstance(content, bytes):
             content = content.encode()
         with open(self, mode='wb') as f:
@@ -1132,9 +1139,7 @@ class File(Path):
 
     def _write_compressed_and_encrypted(self,
                                         content,
-                                        crypt_key=None,
-                                        password=None):
-        crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
+                                        crypt_key=None):
         if not isinstance(content, bytes):
             content = content.encode()
         with gzip.open(self, mode='wb') as f:
@@ -1149,6 +1154,11 @@ class File(Path):
     def readlines(self, num_lines=1):
         if self.__pixie and self.is_encrypted():
             raise PixieInPipeline(f'Cannot read lines in encrypted file')
+        if self.is_compressed():
+            return self._readlines_compressed(num_lines=num_lines)
+        else:
+            return self._readlines(num_lines=num_lines)
+
 
     def read(self, mode='r',
              crypt_key: bytes = None,
@@ -1185,49 +1195,45 @@ class File(Path):
                                   f'({self.ENCRYPTED_EXTENSION}), '
                                   f'but a crypt_key '
                                   f'or password was sent as input to write.')
+        if self.is_encrypted():
+            crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
+
         if self.is_compressed():
             if self.is_encrypted():
-                self.logger.warning(
-                    'On the fly encrypt/compress not implemented. '
-                    'There is an extra read/write from/to disk. '
-                    'In other words, this is a hack.')
-                # TODO: Refactor to read once, but
-                #  verify zlib/gzip compatibility
-                decrypted_file = self.decrypt(crypt_key, delete_original=False)
-                data = decrypted_file._read_compressed(mode=mode)
-                decrypted_file.delete()
+                data = self._read_compressed_and_encrypted(crypt_key)
+                if 'b' not in mode:
+                    data = data.decode()
             else:
                 data = self._read_compressed(mode=mode)
         else:
             if self.is_encrypted():
-                if self.__pixie and num_lines is not None:
-                    raise PixieInPipeline(f'Read lines from encrypted file not '
-                                          f'supported')
-                data = self._read(mode='rb')
-                data = Crypt.decrypt(data, crypt_key)
+                data = self._read_encrypted(crypt_key=crypt_key)
                 if 'b' not in mode:
                     data = data.decode()
             else:
                 data = self._read(mode=mode)
 
-        # if is_json:
-        #     if self.__pixie and num_lines is not None:
-        #         raise PixieInPipeline(f'Cannot read lines '
-        #                               f'from a json file: {self}')
-        #     data = JSON.loads(data)
-        # if is_yaml:
-        #     if self.__pixie and num_lines is not None:
-        #         raise PixieInPipeline(f'Cannot read lines '
-        #                               f'from a yaml file: {self}')
-        #     data = YAML.loads(data)
-
         return data
+
+    def read_json(self,
+                  crypt_key: bytes = None,
+                  password: str = None,
+                  **kwargs):
+        data = self.read(mode='r', crypt_key=crypt_key, password=password)
+        return JSON.loads(data)
+
+    def read_yaml(self,
+                  crypt_key: bytes = None,
+                  password: str = None,
+                  **kwargs):
+        data = self.read(mode='r', crypt_key=crypt_key, password=password)
+        return YAML.loads(data)
 
     def _read(self, mode='r'):
         with open(self, mode=mode) as f:
             return f.read()
 
-    def _read_lines(self, num_lines=1):
+    def _readlines(self, num_lines=1):
         with open(self, mode='r') as f:
             content = []
             for n in range(num_lines):
@@ -1257,6 +1263,17 @@ class File(Path):
                 content = content.decode()
 
         return content
+
+    def _read_encrypted(self, crypt_key):
+        data = self._read(mode='rb')
+        decrypted = Crypt.decrypt(data, crypt_key)
+        return decrypted
+
+    def _read_compressed_and_encrypted(self, crypt_key):
+        with gzip.open(self, mode='rb') as f:
+            data = f.read()
+        decrypted = Crypt.decrypt(data, crypt_key)
+        return decrypted
 
     def make_new_name(self,
                       stub,
