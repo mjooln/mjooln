@@ -28,15 +28,17 @@ class DocError(MjoolnException):
     pass
 
 
-class IdentityError(Exception):
+class IdentityError(MjoolnException):
     pass
+
 
 class InvalidElement(MjoolnException):
     pass
 
 
-class InvalidKey(Exception):
+class InvalidKey(MjoolnException):
     pass
+
 
 class ZuluError(MjoolnException):
     pass
@@ -84,7 +86,6 @@ class NoRoot(RootError):
 
 class TreeError(MjoolnException):
     pass
-
 
 
 class GroundProblem(RootError):

@@ -151,7 +151,7 @@ class Path(str, Glass):
                 cls.validate(path)
             except PathError as pe:
                 raise PixieInPipeline(f'Invalid path: {path}') from pe
-        self = super().__new__(cls, path)
+        self = super(Path, cls).__new__(cls, path)
         return self
 
     # Make pandas (and other libraries) recognize Path class as pathlike
@@ -434,7 +434,7 @@ class Folder(Path):
         return cls(os.getcwd())
 
     def __new__(cls, path, *args, **kwargs):
-        self = super().__new__(cls, path)
+        self = super(Folder, cls).__new__(cls, path)
         if cls.__pixie:
             if self.exists():
                 if self.is_file():

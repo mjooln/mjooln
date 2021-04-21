@@ -132,7 +132,7 @@ class Element(str, Seed, Glass):
         else:
             if not cls.is_seed(element):
                 raise InvalidElement(f'Invalid element: {element}')
-        self = super().__new__(cls, element)
+        self = super(Element, cls).__new__(cls, element)
         return self
 
     def __repr__(self):
@@ -220,7 +220,7 @@ class Identity(str, Seed, Glass):
             ]).upper()
         elif not cls.is_seed(identity):
             raise IdentityError(f'String is not valid identity: {identity}')
-        instance = super().__new__(cls, identity)
+        instance = super(Identity, cls).__new__(cls, identity)
         return instance
 
     def __repr__(self):
@@ -286,7 +286,7 @@ class Key(str, Seed, Glass):
                 raise PixieInPipeline('Invalid key') from ik
         if not cls.is_seed(key):
             raise InvalidKey(f'Invalid key: {key}')
-        self = super().__new__(cls, key)
+        self = super(Key, cls).__new__(cls, key)
         return self
 
     def __repr__(self):
@@ -905,7 +905,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         args = tuple([ts.year, ts.month, ts.day,
                       ts.hour, ts.minute, ts.second,
                       ts.microsecond, ts.tzinfo])
-        self = super().__new__(cls, *args)
+        self = super(Zulu, cls).__new__(cls, *args)
         seed = self.strftime(self._FORMAT)
         self.str = self._ZuluStr(
             year=seed[:4],
@@ -1175,7 +1175,7 @@ class Atom(Doc, Seed, Glass):
         :param kwargs: key, zulu, identity. key is required, while zulu and
         identity are created if not supplied.
         """
-        super().__init__()
+        super(Atom, self).__init__()
         if isinstance(key, str):
             if Key.is_seed(key):
                 key = Key(key)
