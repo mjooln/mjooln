@@ -26,16 +26,22 @@ def test_not_identity():
 
 def test_classic_uuid():
     classic = 'b92f736b-c59f-487c-861b-92a788cc385a'
-    assert Identity(classic) == classic.replace('-', '_').upper()
-    classic_compact = classic.replace('-', '')
-    assert Identity(classic_compact) == classic.replace('-', '_').upper()
+    identity = Identity.from_classic(classic)
+    assert identity == classic.replace('-', '_').upper()
+    assert identity.classic() == classic
+    compact = classic.replace('-', '')
+    identity = Identity.from_compact(compact)
+    assert identity == classic.replace('-', '_').upper()
+    assert identity.compact() == compact
 
 
 def test_is_classic():
     classic = 'b92f736b-c59f-487c-861b-92a788cc385a'
-    assert Identity.is_classic(classic)
+    assert Identity.is_classic(classic) is True
+    assert Identity.is_classic(str(Identity())) is False
     classic_compact = 'b92f736bc59f487c861b92a788cc385a'
-    assert Identity.is_classic_compact(classic_compact)
+    assert Identity.is_compact(classic_compact) is True
+    assert Identity.is_compact(str(Identity())) is False
 
 
 def test_is_seed():
@@ -59,6 +65,12 @@ def test_elf():
     id_ish = id_str.lower().replace('_', '')
     assert id_str == Identity.elf(id_ish)
     id_ish = id_str.lower().replace('_', '-')
+    assert id_str == Identity.elf(id_ish)
+    id_ish = f'some {id_str} id inside'
+    assert id_str == Identity.elf(id_ish)
+    id_ish = f'some {id_str} id inside {id_str}'
+    assert id_str == Identity.elf(id_ish)
+    id_ish = f'some{id_str}id inside'
     assert id_str == Identity.elf(id_ish)
 
 
