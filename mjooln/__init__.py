@@ -4,8 +4,8 @@ from mjooln.core import Config, Crypt, Glass, Math, Name, Seed, \
 from mjooln.atom import Element, Identity, Key, Zulu, Atom
 from mjooln.file import Path, Folder, File, Archive
 
-#
-# from mjooln.trunk import Cave, Trunk, Ground
+
+from mjooln.trunk import Cave, Trunk, Ground
 # #
 # from mjooln.tree.root import Root, RootError, NotRootException, ErraticWakeSleep
 # from mjooln.tree.crib import Crib

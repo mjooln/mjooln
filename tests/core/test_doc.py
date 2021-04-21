@@ -7,7 +7,7 @@ class Doc1(Doc):
                  a=3,
                  b=5.5,
                  c='text'):
-        super().__init__()
+        super(Doc1, self).__init__()
         self.a = a
         self.b = b
         self.c = c
@@ -20,7 +20,7 @@ class Doc2(Doc):
                  b=5.5,
                  c='text',
                  d=Doc1()):
-        super().__init__()
+        super(Doc2, self).__init__()
         self.a = a
         self.b = b
         self.c = c

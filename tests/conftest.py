@@ -86,6 +86,8 @@ def trunk_keys():
     keys = ('test_zxw1cn4_trunk_1',
             'test_zxw1cn4_trunk_2',
             'test_zxw1cn4_trunk_3')
+    for key in keys:
+        mj.Cave.delete(key, ignore_missing=True)
     yield keys
     for key in keys:
         mj.Cave.delete(key, ignore_missing=True)

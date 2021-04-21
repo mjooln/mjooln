@@ -171,7 +171,7 @@ class Ground(Folder):
         return home.cave()
 
     def __init__(self, folder):
-        super().__init__()
+        super(Ground, self).__init__()
         self.atom = None
         self.__cave = None
         key = self._get_key(folder)

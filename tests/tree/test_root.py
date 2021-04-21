@@ -7,7 +7,7 @@ def test_plant(tmp_folder):
     root = Root.plant(tmp_folder, 'my_root')
     assert root._key == 'my_root'
     assert root.atom.key() == 'my_root'
-    file = root._file
+    file = root.__file
     dic = file.read()
     atom = Atom.from_doc(dic['atom'])
     assert atom.key() == 'my_root'
