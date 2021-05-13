@@ -103,6 +103,7 @@ def test_remove_empty_folders(tmp_folder):
             print(' --> is 0')
             fi = fo.file(f'{ifi}.txt')
             fi.touch()
+            print(f'Made file: {fi}')
             ifi += 1
     fos = tmp_folder.list_folders()
     for i, fo in enumerate(fos[3:5]):
@@ -115,6 +116,7 @@ def test_remove_empty_folders(tmp_folder):
                 print(' --> is 0')
                 fi = sfo.file(f'{ifi}.txt')
                 fi.touch()
+                print(f'Made file: {fi}')
                 ifi += 1
 
     print(80*'#')
