@@ -1,4 +1,5 @@
 import os
+
 HOME = os.getenv('MJOOLN__HOME',
                  os.path.join(os.path.expanduser('~'),
                               '.mjooln')).replace('\\', '/')

@@ -1,8 +1,8 @@
 from distutils.core import setup
 
-VERSION = '0.5.1.0'
+VERSION = '0.6.0'
 
-with open('README') as f:
+with open('README.md') as f:
     long_description = f.read()
 
 setup(
@@ -10,8 +10,8 @@ setup(
     packages=['mjooln',
               'mjooln.atom',
               'mjooln.core',
-              'mjooln.filesystem',
-              'mjooln.tree'],
+              'mjooln.file',
+              ],
     version=VERSION,
     license='BSD-3-Clause',
     description='Environmentally Friendly File Handling',
