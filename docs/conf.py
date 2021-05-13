@@ -13,7 +13,8 @@
 import os
 import sys
 sys.path.insert(0, os.path.abspath('..'))
-from setup import VERSION
+
+VERSION = '0.6.0.1'
 
 # -- Project information -----------------------------------------------------
 
@@ -31,7 +32,7 @@ master_doc = 'index'
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = [
-    'sphinx.ext.autodoc',
+    'sphinxcontrib.apidoc'
 ]
 
 # Add any paths that contain templates here, relative to this directory.
@@ -42,6 +43,11 @@ templates_path = ['_templates']
 # This pattern also affects html_static_path and html_extra_path.
 exclude_patterns = []
 
+
+apidoc_module_dir = '../mjooln'
+apidoc_output_dir = '.'
+apidoc_excluded_paths = ['tests', 'docs']
+apidoc_separate_modules = True
 
 # -- Options for HTML output -------------------------------------------------
 

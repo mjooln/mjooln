@@ -9,8 +9,16 @@ Subpackages
 
    mjooln.atom
    mjooln.core
-   mjooln.filesystem
-   mjooln.tree
+   mjooln.file
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 4
+
+   mjooln.environment
+   mjooln.exception
 
 Module contents
 ---------------
