@@ -1,8 +1,8 @@
 from distutils.core import setup
 
-VERSION = '0.5.0.34'
+VERSION = '0.6.0.1'
 
-with open('README') as f:
+with open('README.md') as f:
     long_description = f.read()
 
 setup(
@@ -10,10 +10,10 @@ setup(
     packages=['mjooln',
               'mjooln.atom',
               'mjooln.core',
-              'mjooln.filesystem',
-              'mjooln.tree'],
+              'mjooln.file',
+              ],
     version=VERSION,
-    license='MIT',
+    license='BSD-3-Clause',
     description='Environmentally Friendly File Handling',
     long_description=long_description,
     long_description_content_type='text/markdown',
@@ -35,8 +35,9 @@ setup(
         'Development Status :: 3 - Alpha',
         'Intended Audience :: Developers',
         'Topic :: Scientific/Engineering',
-        'License :: OSI Approved :: MIT License',
+        'License :: OSI Approved :: BSD License',
         'Programming Language :: Python :: 3',
+        'Programming Language :: Python :: 3 :: Only',
         'Programming Language :: Python :: 3.6',
         'Programming Language :: Python :: 3.7',
         'Programming Language :: Python :: 3.8',

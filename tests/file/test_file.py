@@ -1,11 +1,15 @@
 import pytest
-import mjooln as mj
 import pandas as pd
-from mjooln import FileSystem as fs
+
+from mjooln.environment import *
+from mjooln.exception import *
+from mjooln.core import Crypt
+from mjooln.atom import Zulu
+from mjooln.file import Folder, File, Path
 
 
 def test_volume():
-    assert mj.Path('/').is_volume()
+    assert Path('/').is_volume()
 
 
 def test_extensions():
@@ -14,29 +18,36 @@ def test_extensions():
 
 def test_folder(tmp_folder, tmp_files):
     _num_test_files = len(tmp_files)
-    with pytest.raises(mj.FolderError):
-        mj.Folder(str(tmp_files[0]))
-    folder = mj.Folder.join(tmp_folder, 'new_folder')
-    assert len(fs.list_files(tmp_folder)) == _num_test_files
+    if PIXIE_IN_PIPELINE:
+        with pytest.raises(PixieInPipeline):
+            Folder(str(tmp_files[0]))
+    folder = Folder.join(tmp_folder, 'new_folder')
+    assert len(tmp_folder.list_files()) == _num_test_files
     folder.create()
-    assert len(fs.list_files(folder)) == 0
-    assert len(fs.list(tmp_folder)) == _num_test_files + 1
-    assert len(fs.list_files(tmp_folder)) == _num_test_files
-    assert len(fs.list_folders(tmp_folder)) == 1
+    assert len(folder.list_files()) == 0
+    assert len(tmp_folder.list()) == _num_test_files + 1
+    assert len(tmp_folder.list_files()) == _num_test_files
+    assert len(tmp_folder.list_folders()) == 1
     folder.remove()
-    assert len(fs.list(tmp_folder)) == _num_test_files
-    assert len(fs.list_files(tmp_folder)) == _num_test_files
-    assert len(fs.list_folders(tmp_folder)) == 0
+    assert len(tmp_folder.list()) == _num_test_files
+    assert len(tmp_folder.list_files()) == _num_test_files
+    assert len(tmp_folder.list_folders()) == 0
 
 
 def test_file_error(tmp_folder):
     folder = tmp_folder.append('new_folder')
     folder.create()
-    with pytest.raises(mj.FileError):
-        mj.File(str(folder))
-    file = mj.File.join(folder, 'somefile.txt')
-    assert file == mj.File(file)
-    assert file == mj.File.glass(file)
+    if PIXIE_IN_PIPELINE:
+        with pytest.raises(PixieInPipeline):
+            File(str(folder))
+
+
+def test_glass(tmp_folder):
+    folder = tmp_folder.append('new_folder')
+    folder.create()
+    file = File.join(folder, 'somefile.txt')
+    assert file == File(file)
+    assert file == File.glass(file)
     assert file == file.glass(file)
 
 
@@ -53,7 +64,7 @@ def test_delete(tmp_folder, tmp_files):
     path_list = tmp_folder.list()
     num_files = len(path_list)
     for path in path_list:
-        path = mj.File(path)
+        path = File(path)
         if path.exists() and path.is_file():
             path.delete()
             num_files -= 1
@@ -65,22 +76,22 @@ def test_overwrite(tmp_folder, tmp_files):
     fo = tmp_folder.append('dummy')
     fo.touch()
     for path in path_list:
-        file = mj.File(path)
+        file = File(path)
         file.move(file.folder(), overwrite=True)
-        with pytest.raises(mj.FileError):
+        with pytest.raises(FileError):
             file.move(file.folder(), overwrite=False)
-        with pytest.raises(mj.FileError):
+        with pytest.raises(FileError):
             file.copy(file.folder(), overwrite=True)
-        with pytest.raises(mj.FileError):
+        with pytest.raises(FileError):
             file.copy(file.folder(), overwrite=False)
         file.copy(fo, overwrite=False)
-        with pytest.raises(mj.FileError):
+        with pytest.raises(FileError):
             file.copy(fo, overwrite=False)
         file.copy(fo, overwrite=True)
 
 
 def test_hidden():
-    f = mj.File('.something_hidden')
+    f = File('.something_hidden')
     assert f.is_hidden()
 
 
@@ -101,7 +112,7 @@ def test_stub():
         f'..{stub}.very.odd.filename',
     ]
     for v in variations:
-        f = mj.File(v)
+        f = File(v)
         assert f.stub() == stub
 
 
@@ -111,44 +122,35 @@ def test_extension():
         {
             'file_name': f'.{stub}',
             'extension': None,
-            'type': None,
         },
         {
             'file_name': f'{stub}',
             'extension': None,
-            'type': None,
         },
         {
             'file_name': f'{stub}.gz',
             'extension': None,
-            'type': None,
         },
         {
             'file_name': f'{stub}.gz.aes',
             'extension': None,
-            'type': None,
         },
         {
             'file_name': f'{stub}.txt',
             'extension': 'txt',
-            'type': 'text',
         },
         {
             'file_name': f'{stub}.txt.gz',
             'extension': 'txt',
-            'type': 'text'
         },
         {
             'file_name': f'{stub}.txt.gz.aes',
             'extension': 'txt',
-            'type': 'text'
         },
     ]
     for v in variations:
-        f = mj.File(v['file_name'])
+        f = File(v['file_name'])
         assert f.extension() == v['extension']
-        assert f.type() == v['type']
-
 
 def test_compression(tmp_folder, tmp_files):
     _num_test_files = len(tmp_files)
@@ -181,7 +183,7 @@ def test_copy(tmp_folder, tmp_files):
     copy_folder.create()
     copied = []
     for tmp_file in tmp_files[1:]:
-        with pytest.raises(mj.FileError):
+        with pytest.raises(FileError):
             tmp_file.copy(tmp_folder)
         copy_file = tmp_file.copy(copy_folder)
         copied.append(copy_file)
@@ -224,7 +226,7 @@ def test_encrypt(tmp_folder, tmp_files):
     extension = tmp_file.extension()
     assert extension == 'txt'
     assert not tmp_file.is_encrypted()
-    key = mj.Crypt.generate_key()
+    key = Crypt.generate_key()
     efile = tmp_file.encrypt(crypt_key=key)
     assert efile.extension() == 'txt'
     assert efile.is_encrypted()
@@ -240,13 +242,13 @@ def test_encrypt(tmp_folder, tmp_files):
     extension = tmp_file.extension()
     assert extension == 'txt'
     assert not tmp_file.is_encrypted()
-    salt = mj.Crypt.salt()
-    key = mj.Crypt.key_from_password(salt, 'test')
+    salt = Crypt.salt()
+    key = Crypt.key_from_password(salt, 'test')
     efile = tmp_file.encrypt(key)
     assert efile.extension() == 'txt'
     assert efile.is_encrypted()
 
-    key = mj.Crypt.key_from_password(salt, 'test')
+    key = Crypt.key_from_password(salt, 'test')
     dfile = efile.decrypt(key)
     assert not dfile.is_compressed()
     assert dfile.extension() == 'txt'
@@ -256,22 +258,22 @@ def test_encrypt(tmp_folder, tmp_files):
 
 def test_read_write_encrypted(tmp_folder):
     text = 'This is a sample text, in normal string format.'
-    f = mj.File.join(tmp_folder, 'test.gz.aes')
+    f = File.join(tmp_folder, 'test.gz.aes')
     password = 'some password'
-    crypt_key = mj.Crypt.generate_key()
+    crypt_key = Crypt.generate_key()
 
-    with pytest.raises(mj.FileError):
+    with pytest.raises(FileError):
         f.write(text)
     f.write(text, password=password)
     assert len(tmp_folder.list()) == 1
 
-    with pytest.raises(mj.FileError):
+    with pytest.raises(FileError):
         f.read(crypt_key=crypt_key, password=password)
     assert f.exists()
-    with pytest.raises(mj.FileError):
+    with pytest.raises(FileError):
         f.read()
     assert f.exists()
-    with pytest.raises(mj.CryptError):
+    with pytest.raises(CryptError):
         f.read(crypt_key=crypt_key)
     assert f.exists()
     read_text = f.read(password=password)
@@ -281,13 +283,13 @@ def test_read_write_encrypted(tmp_folder):
     f.delete()
     f.write(text, crypt_key=crypt_key)
     assert len(tmp_folder.list()) == 1
-    with pytest.raises(mj.FileError):
+    with pytest.raises(FileError):
         f.read(crypt_key=crypt_key, password=password)
     assert f.exists()
-    with pytest.raises(mj.FileError):
+    with pytest.raises(FileError):
         f.read()
     assert f.exists()
-    with pytest.raises(mj.CryptError):
+    with pytest.raises(CryptError):
         f.read(password=password)
     assert f.exists()
     assert len(tmp_folder.list()) == 1
@@ -297,28 +299,55 @@ def test_read_write_encrypted(tmp_folder):
 
 
 def test_json_file(tmp_folder, dic):
-    f = mj.File.join(tmp_folder, 'some_text.json')
+    f = File.join(tmp_folder, 'some_text.json')
     dic1 = dic.copy()
     dic1['zulu'] = dic1['zulu'].iso()
-    f.write(dic1)
-    dic2 = f.read()
-    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
+    f.write_json(dic1)
+    dic2 = f.read_json()
+    dic2['zulu'] = Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
-    f = mj.File.join(tmp_folder, 'some_text.json.gz')
+    f = File.join(tmp_folder, 'some_text.json.gz')
     dic1 = dic.copy()
     dic1['zulu'] = dic1['zulu'].iso()
-    f.write(dic1)
-    dic2 = f.read()
-    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
+    f.write_json(dic1)
+    dic2 = f.read_json()
+    dic2['zulu'] = Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
-    f = mj.File.join(tmp_folder, 'some_text.json.gz.aes')
+    f = File.join(tmp_folder, 'some_text.json.gz.aes')
     dic1 = dic.copy()
     dic1['zulu'] = dic1['zulu'].iso()
-    f.write(dic1, password='test')
-    dic2 = f.read(password='test')
-    dic2['zulu'] = mj.Zulu.from_iso(dic2['zulu'])
+    f.write_json(dic1, password='test')
+    dic2 = f.read_json(password='test')
+    dic2['zulu'] = Zulu.from_iso(dic2['zulu'])
+    assert dic == dic2
+
+
+
+def test_yaml_file(tmp_folder, dic):
+    f = File.join(tmp_folder, 'some_text.json')
+    dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
+    f.write_yaml(dic1)
+    dic2 = f.read_yaml()
+    dic2['zulu'] = Zulu.from_iso(dic2['zulu'])
+    assert dic == dic2
+
+    f = File.join(tmp_folder, 'some_text.json.gz')
+    dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
+    f.write_yaml(dic1)
+    dic2 = f.read_yaml()
+    dic2['zulu'] = Zulu.from_iso(dic2['zulu'])
+    assert dic == dic2
+
+    f = File.join(tmp_folder, 'some_text.json.gz.aes')
+    dic1 = dic.copy()
+    dic1['zulu'] = dic1['zulu'].iso()
+    f.write_yaml(dic1, password='test')
+    dic2 = f.read_yaml(password='test')
+    dic2['zulu'] = Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
 
 
@@ -330,23 +359,23 @@ def test_read_lines(tmp_folder, tmp_files):
         f.writelines(['line1\n', 'line2\n', 'line3\n'])
 
     assert file.size() > 0
-    lines = file.read(num_lines=2)
+    lines = file.readlines(num_lines=2)
     assert lines[0] == 'line1'
     assert lines[1] == 'line2'
     assert len(lines) == 2
 
-    lines = file.read(num_lines=1)
+    lines = file.readlines(num_lines=1)
     assert isinstance(lines, str)
     assert lines == 'line1'
 
     file = file.compress()
-    lines = file.read(num_lines=2)
+    lines = file.readlines(num_lines=2)
     assert lines[0] == 'line1'
     assert lines[1] == 'line2'
 
     file = file.decompress()
     assert file.size() > 0
-    lines = file.read(num_lines=2)
+    lines = file.readlines(num_lines=2)
     assert lines[0] == 'line1'
     assert isinstance(lines[0], str)
     assert lines[1] == 'line2'
@@ -356,7 +385,7 @@ def test_read_lines(tmp_folder, tmp_files):
 def test_pandas_compatibility(tmp_folder):
     # Make sure nothing in the File object interfers with pandas file handling
     df = pd.DataFrame(columns=['a', 'b'], data=[[1, 2], [3, 4]])
-    fi = mj.File.join(tmp_folder, 'test.csv')
+    fi = File.join(tmp_folder, 'test.csv')
     df.to_csv(fi)
     df2 = pd.read_csv(fi, index_col=0)
     assert df.equals(df2)
