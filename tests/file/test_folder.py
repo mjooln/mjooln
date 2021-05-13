@@ -114,6 +114,9 @@ def test_remove_empty_folders(tmp_folder):
     #         fo = Folder.glass(fo)
     #         if fo.is_empty():
     #             print(f' --> SHOULD DELETE: {fo}')
-    print('Folders mismatch:')
+    print('Folders after:')
+    foafter.sort()
+    for fo in foafter:
+        print(fo)
     assert len(list(tmp_folder.folders())) == 16
     assert len(list(tmp_folder.files())) == 15
