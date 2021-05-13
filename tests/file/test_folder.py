@@ -105,5 +105,9 @@ def test_remove_empty_folders(tmp_folder):
     assert len(list(tmp_folder.folders())) == 30
     assert len(list(tmp_folder.files())) == 15
     tmp_folder.remove_empty_folders()
-    assert len(list(tmp_folder.folders())) == 16
+    fos = list(tmp_folder.folders())
+    print('Folders:')
+    for fo in fos:
+        print(fo)
+    assert len(fos) == 16
     assert len(list(tmp_folder.files())) == 15
