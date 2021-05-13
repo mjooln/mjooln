@@ -1,14 +1,14 @@
 import pytest
 
-from mjooln.exception import PixieInPipeline, InvalidKey
-from mjooln.core import Config
+from mjooln.environment import *
+from mjooln.exception import *
 from mjooln.atom import Key
 
 
 def test_key():
     key = Key('some_key')
     assert key == 'some_key'
-    if Config.PIXIE_IN_PIPELINE:
+    if PIXIE_IN_PIPELINE:
         with pytest.raises(PixieInPipeline):
             Key('Invalidkey')
         with pytest.raises(PixieInPipeline):

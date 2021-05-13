@@ -1,4 +1,3 @@
-import os
 import logging
 import psutil
 import socket
@@ -10,9 +9,9 @@ import zipfile
 import hashlib
 from pathlib import Path as Path_, PurePath
 
-from mjooln.exception import PixieInPipeline, PathError, FolderError,\
-    FileError, ArchiveError
-from mjooln.core import Config, Glass, Crypt, JSON, YAML
+from mjooln.environment import *
+from mjooln.exception import *
+from mjooln.core import Glass, Crypt, JSON, YAML
 from mjooln.atom import Zulu
 
 
@@ -27,8 +26,6 @@ class Path(str, Glass):
     All backslashes are replaced with forward slash.
     """
     logger = logging.getLogger(__name__)
-
-    __pixie = Config.PIXIE_IN_PIPELINE
 
     FOLDER_SEPARATOR = '/'
     PATH_CHARACTER_LIMIT = 256
@@ -140,13 +137,14 @@ class Path(str, Glass):
         # TODO: Add check on characters in path
 
     def __new__(cls, path: str):
-        if cls.__pixie and not isinstance(path, str):
-            raise PathError(f'Input to constructor must be of type str')
+        if PIXIE_IN_PIPELINE and not isinstance(path, str):
+            raise PixieInPipeline(f'Input to Path constructor '
+                                  f'must be of type str')
         if not os.path.isabs(path):
             path = path.replace('\\', cls.FOLDER_SEPARATOR)
             path = os.path.abspath(path)
         path = path.replace('\\', cls.FOLDER_SEPARATOR)
-        if cls.__pixie:
+        if PIXIE_IN_PIPELINE:
             try:
                 cls.validate(path)
             except PathError as pe:
@@ -404,7 +402,6 @@ class Path(str, Glass):
 
 
 class Folder(Path):
-    __pixie = Config.PIXIE_IN_PIPELINE
 
     @classmethod
     def join(cls, *args):
@@ -435,7 +432,7 @@ class Folder(Path):
 
     def __new__(cls, path, *args, **kwargs):
         self = super(Folder, cls).__new__(cls, path)
-        if cls.__pixie:
+        if PIXIE_IN_PIPELINE:
             if self.exists():
                 if self.is_file():
                     raise PixieInPipeline(f'Path is a file, '
@@ -517,7 +514,7 @@ class Folder(Path):
             return Folder.join(self, *args)
 
     def file(self, name):
-        if self.__pixie:
+        if PIXIE_IN_PIPELINE:
             if os.path.abspath(name) == name:
                 raise PixieInPipeline(f'File name is already full path: {name}')
         return File.join(self, name)
@@ -835,19 +832,18 @@ class File(Path):
     .. warning:: \'123\' is not a real password
 
     """
-    __pixie = Config.PIXIE_IN_PIPELINE
     _salt = b'O89ogfFYLGUts3BM1dat4vcQ'
 
     logger = logging.getLogger(__name__)
 
     #: Files with this extension will compress text before writing to file
     #: and decompress after reading
-    COMPRESSED_EXTENSION = Config.COMPRESSED_EXTENSION
+    COMPRESSED_EXTENSION = COMPRESSED_EXTENSION
 
     #: Files with this extension will encrypt before writing to file, and
     #: decrypt after reading. The read/write methods therefore require a
     #: crypt_key
-    ENCRYPTED_EXTENSION = Config.ENCRYPTED_EXTENSION
+    ENCRYPTED_EXTENSION = ENCRYPTED_EXTENSION
 
     # #: Extensions reserved for compression and encryption
     # RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
@@ -918,7 +914,7 @@ class File(Path):
 
     def __new__(cls, path: str, *args, **kwargs):
         self = Path.__new__(cls, path)
-        if cls.__pixie:
+        if PIXIE_IN_PIPELINE:
             if self.exists():
                 if self.is_volume():
                     raise PixieInPipeline(f'Path is volume, not file: {path}')
@@ -1121,7 +1117,7 @@ class File(Path):
             new lines and indentation
         :type human_readable: bool
         """
-        if self.__pixie and (crypt_key or password) and not self.is_encrypted():
+        if PIXIE_IN_PIPELINE and (crypt_key or password) and not self.is_encrypted():
             raise PixieInPipeline(f'File does not have crypt extension '
                                   f'({self.ENCRYPTED_EXTENSION}), '
                                   f'but a crypt_key '
@@ -1195,7 +1191,7 @@ class File(Path):
         return 'b' in mode
 
     def readlines(self, num_lines=1):
-        if self.__pixie and self.is_encrypted():
+        if PIXIE_IN_PIPELINE and self.is_encrypted():
             raise PixieInPipeline(f'Cannot read lines in encrypted file')
         if self.is_compressed():
             return self._readlines_compressed(num_lines=num_lines)
@@ -1232,7 +1228,7 @@ class File(Path):
         if not self.exists():
             raise FileError(f'Cannot read from file '
                             f'that does not exist: {self}')
-        elif self.__pixie and (crypt_key or password) and not \
+        elif PIXIE_IN_PIPELINE and (crypt_key or password) and not \
                 self.is_encrypted():
             raise PixieInPipeline(f'File does not have crypt extension '
                                   f'({self.ENCRYPTED_EXTENSION}), '

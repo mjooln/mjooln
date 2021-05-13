@@ -9,6 +9,7 @@ from mjooln.trunk import Trunk, Ground, Cave, Tree, Nutrient
 def test_make_trunk(tmp_folder, trunk_keys):
     key1, key2, key3 = trunk_keys
     trunk = Trunk.make(tmp_folder, Atom(key1))
+    trunk.exists()
     assert trunk.origin == 'trunk'
     assert trunk.folder == tmp_folder.append('.trunk')
     with pytest.raises(AttributeError):
@@ -38,8 +39,9 @@ def test_destroy_trunk(tmp_folder, trunk_keys):
 def test_settle_ground(tmp_folder, trunk_keys):
     key1, key2, key3 = trunk_keys
     with pytest.raises(GroundProblem):
-        _ = Ground.make(tmp_folder, Atom(key1))
-    ground = Ground.settle(tmp_folder, Atom(key1))
+        _ = Ground.make(tmp_folder, key1)
+    ground = Ground.settle(tmp_folder, key1)
+    assert Cave.exists(key1)
     assert ground.origin == 'ground'
     assert ground == tmp_folder
     with pytest.raises(AttributeError):

@@ -1,8 +1,9 @@
 import pytest
 import pandas as pd
 
-from mjooln.exception import PixieInPipeline, FileError, CryptError
-from mjooln.core import Config, Crypt
+from mjooln.environment import *
+from mjooln.exception import *
+from mjooln.core import Crypt
 from mjooln.atom import Zulu
 from mjooln.file import Folder, File, Path
 
@@ -17,7 +18,7 @@ def test_extensions():
 
 def test_folder(tmp_folder, tmp_files):
     _num_test_files = len(tmp_files)
-    if Config.PIXIE_IN_PIPELINE:
+    if PIXIE_IN_PIPELINE:
         with pytest.raises(PixieInPipeline):
             Folder(str(tmp_files[0]))
     folder = Folder.join(tmp_folder, 'new_folder')
@@ -36,7 +37,7 @@ def test_folder(tmp_folder, tmp_files):
 def test_file_error(tmp_folder):
     folder = tmp_folder.append('new_folder')
     folder.create()
-    if Config.PIXIE_IN_PIPELINE:
+    if PIXIE_IN_PIPELINE:
         with pytest.raises(PixieInPipeline):
             File(str(folder))
 
