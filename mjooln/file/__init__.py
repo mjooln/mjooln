@@ -584,6 +584,16 @@ class Folder(Path):
             if root != fo_str and not folders and not files:
                 print(f' --> DELETE: {root}')
                 os.rmdir(root)
+            else:
+                if folders:
+                    print('\tFound folders:')
+                    for fo in folders:
+                        print(f'\t\t{fo}')
+                if files:
+                    print('\tFound files:')
+                    for fi in files:
+                        print(f'\t\t{fi}')
+
 
     def list(self,
              pattern: str = '*',
