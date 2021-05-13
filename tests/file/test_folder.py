@@ -110,8 +110,16 @@ def test_remove_empty_folders(tmp_folder):
                 ifi += 1
     assert len(list(tmp_folder.folders())) == 30
     fobefore = list(tmp_folder.folders())
+    fobefore.sort()
     assert len(list(tmp_folder.files())) == 15
     fibefore = list(tmp_folder.files())
+    fibefore.sort()
+    print('Folder before')
+    for fo in fobefore:
+        print(fo)
+    print('File before')
+    for fi in fibefore:
+        print(fi)
     tmp_folder.remove_empty_folders()
     foafter = list(tmp_folder.folders())
     # for fo in fobefore:
