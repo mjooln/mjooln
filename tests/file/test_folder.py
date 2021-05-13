@@ -103,11 +103,14 @@ def test_remove_empty_folders(tmp_folder):
                 fi = sfo.file(f'{j}.txt')
                 fi.touch()
     assert len(list(tmp_folder.folders())) == 30
-    assert len(list(tmp_folder.files())) == 15
-    tmp_folder.remove_empty_folders()
-    fos = list(tmp_folder.folders())
-    print('Folders:')
-    for fo in fos:
+    print('Folders before:')
+    for fo in tmp_folder.folders():
         print(fo)
-    assert len(fos) == 16
+    assert len(list(tmp_folder.files())) == 15
+    print('Files before:')
+    for fi in tmp_folder.files():
+        print(fi)
+    tmp_folder.remove_empty_folders()
+    print('Folders after:')
+    assert len(list(tmp_folder.folders())) == 16
     assert len(list(tmp_folder.files())) == 15
