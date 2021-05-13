@@ -580,7 +580,9 @@ class Folder(Path):
     def remove_empty_folders(self):
         fo_str = str(self)
         for root, folders, files in os.walk(fo_str):
+            print(f'Looking at root: {root}')
             if root != fo_str and not folders and not files:
+                print(f' --> DELETE: {root}')
                 os.rmdir(root)
 
     def list(self,
