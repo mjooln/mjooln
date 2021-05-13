@@ -90,11 +90,17 @@ def test_list_and_walk_and_disk_usage(tmp_folder, random_string):
 def test_remove_empty_folders(tmp_folder):
     ifi = 0
     ifo = 0
+    print(80*'#')
+    for ii in range(10):
+        print(ii % 2)
+    print(80*'#')
     for i in range(10):
         fo = tmp_folder.append(f'fo_{ifo}')
         fo.touch()
         ifo += 1
+        print(f'{i} % 2 = {i % 2}')
         if i % 2 == 0:
+            print(' --> is 0')
             fi = fo.file(f'{ifi}.txt')
             fi.touch()
             ifi += 1
@@ -104,10 +110,15 @@ def test_remove_empty_folders(tmp_folder):
             sfo = fo.append(f'sfo_{ifo}')
             sfo.touch()
             ifo += 1
+            print(f'{j} % 2 = {j % 2}')
             if j % 2 == 0:
+                print(' --> is 0')
                 fi = sfo.file(f'{ifi}.txt')
                 fi.touch()
                 ifi += 1
+
+    print(80*'#')
+
     assert len(list(tmp_folder.folders())) == 30
     fobefore = list(tmp_folder.folders())
     fobefore.sort()
