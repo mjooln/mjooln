@@ -580,20 +580,8 @@ class Folder(Path):
     def remove_empty_folders(self):
         fo_str = str(self)
         for root, folders, files in os.walk(fo_str):
-            print(f'Looking at root: {root}')
             if root != fo_str and not folders and not files:
-                print(f' --> DELETE: {root}')
                 os.rmdir(root)
-            else:
-                if folders:
-                    print('\tFound folders:')
-                    for fo in folders:
-                        print(f'\t\t{fo}')
-                if files:
-                    print('\tFound files:')
-                    for fi in files:
-                        print(f'\t\t{fi}')
-
 
     def list(self,
              pattern: str = '*',
@@ -1132,7 +1120,8 @@ class File(Path):
             new lines and indentation
         :type human_readable: bool
         """
-        if PIXIE_IN_PIPELINE and (crypt_key or password) and not self.is_encrypted():
+        if PIXIE_IN_PIPELINE and (
+                crypt_key or password) and not self.is_encrypted():
             raise PixieInPipeline(f'File does not have crypt extension '
                                   f'({self.ENCRYPTED_EXTENSION}), '
                                   f'but a crypt_key '
@@ -1212,7 +1201,6 @@ class File(Path):
             return self._readlines_compressed(num_lines=num_lines)
         else:
             return self._readlines(num_lines=num_lines)
-
 
     def read(self, mode='r',
              crypt_key: bytes = None,
@@ -1551,7 +1539,6 @@ class File(Path):
         if delete_original:
             self.delete()
         return decrypted_file
-
 
 
 class Archive:

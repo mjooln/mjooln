@@ -90,73 +90,30 @@ def test_list_and_walk_and_disk_usage(tmp_folder, random_string):
 def test_remove_empty_folders(tmp_folder):
     ifi = 0
     ifo = 0
-    print(80*'#')
-    for ii in range(10):
-        print(ii % 2)
-    print(80*'#')
     for i in range(10):
         fo = tmp_folder.append(f'fo_{ifo}')
         fo.touch()
         ifo += 1
-        print(f'{i} % 2 = {i % 2}')
         if i % 2 == 0:
-            print(' --> is 0')
             fi = fo.file(f'{ifi}.txt')
             fi.touch()
-            print(f'Made file: {fi}')
             ifi += 1
     fos = tmp_folder.list_folders()
-    print(80*'#')
-    print(80*'#')
-    print('Before sort:')
-    for fo in fos:
-        print(fo)
-    print(80*'#')
     fos.sort()
-    print('After sort:')
-    for fo in fos:
-        print(fo)
-    print(80*'#')
-    print(80*'#')
-    sufos = fos[3:5]
-    for i, fo in enumerate(sufos):
+    for i, fo in enumerate(fos[3:5]):
         for j in range(10):
             sfo = fo.append(f'sfo_{ifo}')
             sfo.touch()
             ifo += 1
-            print(f'{j} % 2 = {j % 2}')
             if j % 2 == 0:
-                print(' --> is 0')
                 fi = sfo.file(f'{ifi}.txt')
                 fi.touch()
-                print(f'Made file: {fi}')
                 ifi += 1
 
-    print(80*'#')
-
     assert len(list(tmp_folder.folders())) == 30
-    fobefore = list(tmp_folder.folders())
-    fobefore.sort()
     assert len(list(tmp_folder.files())) == 15
-    fibefore = list(tmp_folder.files())
-    fibefore.sort()
-    print('Folder before')
-    for fo in fobefore:
-        print(fo)
-    print('File before')
-    for fi in fibefore:
-        print(fi)
+
     tmp_folder.remove_empty_folders()
-    foafter = list(tmp_folder.folders())
-    # for fo in fobefore:
-    #     if fo in foafter:
-    #         print(f'Not deleted: {fo}')
-    #         fo = Folder.glass(fo)
-    #         if fo.is_empty():
-    #             print(f' --> SHOULD DELETE: {fo}')
-    print('Folders after:')
-    foafter.sort()
-    for fo in foafter:
-        print(fo)
+
     assert len(list(tmp_folder.folders())) == 16
     assert len(list(tmp_folder.files())) == 15

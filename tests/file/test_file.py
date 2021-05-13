@@ -385,7 +385,14 @@ def test_read_lines(tmp_folder, tmp_files):
 def test_pandas_compatibility(tmp_folder):
     # Make sure nothing in the File object interfers with pandas file handling
     df = pd.DataFrame(columns=['a', 'b'], data=[[1, 2], [3, 4]])
-    fi = File.join(tmp_folder, 'test.csv')
+    fi = tmp_folder.file('test.csv')
     df.to_csv(fi)
+    df2 = pd.read_csv(fi, index_col=0)
+    assert df.equals(df2)
+
+    df = pd.DataFrame(columns=['a', 'b', 'c'], data=[[1, 2, 3], [4, 5, 6]])
+    fi = tmp_folder.file('test.csv')
+    df.to_csv(fi)
+    fi = fi.compress()
     df2 = pd.read_csv(fi, index_col=0)
     assert df.equals(df2)
