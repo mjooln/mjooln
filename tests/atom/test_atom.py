@@ -1,6 +1,7 @@
 import pytest
 
-from mjooln import Atom, AtomError, Zulu, Key, Identity, Name
+from mjooln.environment import *
+from mjooln.atom import Atom, AtomError, Zulu, Key, Identity
 
 
 def test_atom():
@@ -8,8 +9,8 @@ def test_atom():
     z = Zulu()
     i = Identity()
     s = Atom(k, zulu=z, identity=i)
-    assert str(s) == f'{str(z)}{Name.CLASS_SEPARATOR}{str(k)}' \
-                     f'{Name.CLASS_SEPARATOR}{str(i)}'
+    assert str(s) == f'{str(z)}{CLASS_SEPARATOR}{str(k)}' \
+                     f'{CLASS_SEPARATOR}{str(i)}'
     assert Atom.is_seed(str(s))
     assert s.key() == k
     assert s.zulu() == z
@@ -25,10 +26,10 @@ def test_atom():
         Atom(zulu=z, identity=i)
 
     with pytest.raises(AtomError):
-        Atom(f'{z}{k}{Name.CLASS_SEPARATOR}{i}')
+        Atom(f'{z}{k}{CLASS_SEPARATOR}{i}')
 
     with pytest.raises(AtomError):
-        Atom(f'{z}{Name.CLASS_SEPARATOR}{k}{i}')
+        Atom(f'{z}{CLASS_SEPARATOR}{k}{i}')
 
     with pytest.raises(AtomError):
         Atom('This is not at all an atom')
@@ -129,3 +130,13 @@ def test_is_atom():
     assert not Atom.is_seed(not_astr)
     not_astr = '12B6F700_7D40_4EEB_B688_3389AB95AC53'
     assert not Atom.is_seed(not_astr)
+
+
+def test_elf():
+    # TODO: More tests
+    a = Atom.elf('test')
+    b = Atom('test')
+    assert a.key() == b.key()
+    assert a.zulu().epoch() == pytest.approx(b.zulu().epoch())
+    c = Atom.elf(str(b))
+    assert b == c

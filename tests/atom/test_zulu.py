@@ -2,7 +2,8 @@ import pytest
 import pytz
 import datetime
 
-from mjooln import Zulu, ZuluError, BadSeed
+from mjooln.exception import BadSeed, ZuluError
+from mjooln.atom import Zulu
 
 samples = [
     ('Zulu(2020, 1, 1)',

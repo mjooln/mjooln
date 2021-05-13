@@ -1,6 +1,9 @@
 import pytest
 import os
-import mjooln as mj
+
+from mjooln.exception import PathError
+from mjooln.atom import Zulu
+from mjooln.file import Path
 
 _num_items = 3
 
@@ -23,7 +26,7 @@ def _make(folder, subfolder, name, is_folder, exists):
                 os.makedirs(folder)
             with open(path, 'w') as f:
                 f.write('Some simple text')
-        paths.append(mj.Path(path))
+        paths.append(Path(path))
     return paths
 
 
@@ -45,106 +48,113 @@ def paths(tmp_folder):
 
 
 def test_slashes():
-    assert mj.Path('/') == '/'
-    assert mj.Path('\\') == '/'
-    if mj.Path.platform() == mj.Path.WINDOWS:
-        assert mj.Path('C:\\dev\\dummy') == 'C:/dev/dummy'
-        assert mj.Path('C:/dev\\dummy') == 'C:/dev/dummy'
+    assert Path('/') == '/'
+    assert Path('\\') == '/'
+    if Path.platform() == Path.WINDOWS:
+        assert Path('C:\\dev\\dummy') == 'C:/dev/dummy'
+        assert Path('C:/dev\\dummy') == 'C:/dev/dummy'
     else:
-        assert mj.Path('\\dev\\dummy') == '/dev/dummy'
-        assert mj.Path('/dev\\dummy') == '/dev/dummy'
+        assert Path('\\dev\\dummy') == '/dev/dummy'
+        assert Path('/dev\\dummy') == '/dev/dummy'
 
 
 def test_drives():
-    if mj.Path.platform() == mj.Path.WINDOWS:
-        assert mj.Path('C:/dev/dummy').mountpoint() == 'C:'
+    if Path.platform() == Path.WINDOWS:
+        assert Path('C:/dev/dummy').mountpoint() == 'C:'
     # TODO: Add these tests if changing drive handling
-    # assert mj.Path('/dev/dummy').drive() == ''
-    # assert mj.Path('dev/dummy').drive() == ''
+    # assert Path('/dev/dummy').drive() == ''
+    # assert Path('dev/dummy').drive() == ''
+
+
+def test_network_drive():
+    nd =  Path('\\\\some network drive')
+    assert nd == '//some network drive'
+    assert nd.is_network_drive()
+    assert nd.on_network_drive()
 
 
 def test_name():
-    assert mj.Path('this/is/a/path.txt').name() == 'path.txt'
-    assert mj.Path('another/path/here').name() == 'here'
+    assert Path('this/is/a/path.txt').name() == 'path.txt'
+    assert Path('another/path/here').name() == 'here'
 
 
 def test_parts():
-    if mj.Path.platform() == mj.Path.WINDOWS:
-        assert mj.Path('C:/dev/dummy').parts() == ['C:', 'dev', 'dummy']
-    assert mj.Path('/how/to/do/this').parts() == ['how', 'to', 'do', 'this']
-    assert mj.Path('/and\\odd/slashes').parts() == ['and', 'odd', 'slashes']
+    if Path.platform() == Path.WINDOWS:
+        assert Path('C:/dev/dummy').parts() == ['C:', 'dev', 'dummy']
+    assert Path('/how/to/do/this').parts() == ['how', 'to', 'do', 'this']
+    assert Path('/and\\odd/slashes').parts() == ['and', 'odd', 'slashes']
 
 
 # def test_ending():
-#     assert mj.Path('def.txt').extensions() == ['txt']
-#     assert mj.Path('/help/me/something.txt.gz').extensions() == ['txt', 'gz']
-#     with pytest.raises(mj.PathError):
-#         mj.Path('file_with_odd_extensions.csv.odd.gz').extension()
+#     assert Path('def.txt').extensions() == ['txt']
+#     assert Path('/help/me/something.txt.gz').extensions() == ['txt', 'gz']
+#     with pytest.raises(PathError):
+#         Path('file_with_odd_extensions.csv.odd.gz').extension()
 #
-#     assert mj.Path('csvfile.csv').extension() == 'csv'
-#     assert mj.Path('csvfile.csv.gz').extension() == 'csv'
-#     assert mj.Path('csvfile.csv.aes').extension() == 'csv'
-#     assert mj.Path('csvfile.csv.gz.aes').extension() == 'csv'
+#     assert Path('csvfile.csv').extension() == 'csv'
+#     assert Path('csvfile.csv.gz').extension() == 'csv'
+#     assert Path('csvfile.csv.aes').extension() == 'csv'
+#     assert Path('csvfile.csv.gz.aes').extension() == 'csv'
 
-# def test_clean(mj.Paths):
-#     assert len(glob.glob(os.mj.Path.join(cfg.TESTDIR, '*'))) > 0
-#     mj.Path(cfg.TESTDIR).empty()
-#     assert len(glob.glob(os.mj.Path.join(cfg.TESTDIR, '*'))) == 0
+# def test_clean(Paths):
+#     assert len(glob.glob(os.Path.join(cfg.TESTDIR, '*'))) > 0
+#     Path(cfg.TESTDIR).empty()
+#     assert len(glob.glob(os.Path.join(cfg.TESTDIR, '*'))) == 0
 
 
 def test_exists_and_is_type(paths):
     for f in paths['not_files']:
-        p = mj.Path(f)
+        p = Path.glass(f)
         assert not p.exists()
-        with pytest.raises(mj.PathError):
+        with pytest.raises(PathError):
             p.is_file()
-        with pytest.raises(mj.PathError):
+        with pytest.raises(PathError):
             p.is_folder()
 
     for f in paths['not_folders']:
-        p = mj.Path(f)
+        p = Path.glass(f)
         assert not p.exists()
-        with pytest.raises(mj.PathError):
+        with pytest.raises(PathError):
             p.is_file()
-        with pytest.raises(mj.PathError):
+        with pytest.raises(PathError):
             p.is_folder()
 
     for f in paths['files']:
-        p = mj.Path(f)
+        p = Path.glass(f)
         assert p.exists()
         assert p.is_file()
         assert not p.is_folder()
 
     for f in paths['folders']:
-        p = mj.Path(f)
+        p = Path.glass(f)
         assert p.exists()
         assert not p.is_file()
         assert p.is_folder()
 
     for f in paths['not_files_in_folder']:
-        p = mj.Path(f)
+        p = Path.glass(f)
         assert not p.exists()
-        with pytest.raises(mj.PathError):
+        with pytest.raises(PathError):
             p.is_file()
-        with pytest.raises(mj.PathError):
+        with pytest.raises(PathError):
             p.is_folder()
 
     for f in paths['not_folders_in_folder']:
-        p = mj.Path(f)
+        p = Path.glass(f)
         assert not p.exists()
-        with pytest.raises(mj.PathError):
+        with pytest.raises(PathError):
             p.is_file()
-        with pytest.raises(mj.PathError):
+        with pytest.raises(PathError):
             p.is_folder()
 
     for f in paths['files_in_folder']:
-        p = mj.Path(f)
+        p = Path.glass(f)
         assert p.exists()
         assert p.is_file()
         assert not p.is_folder()
 
     for f in paths['folders_in_folder']:
-        p = mj.Path(f)
+        p = Path.glass(f)
         assert p.exists()
         assert not p.is_file()
         assert p.is_folder()
@@ -154,11 +164,11 @@ def test_created_and_modified(paths):
     for f in paths['files'] + paths['folders']:
         c = f.created()
         m = f.modified()
-        n = mj.Zulu.now()
+        n = Zulu.now()
         assert n > c
-        assert n-c < mj.Zulu.delta(seconds=5)
+        assert n-c < Zulu.delta(seconds=5)
         assert n > m
-        assert n-m < mj.Zulu.delta(seconds=5)
+        assert n-m < Zulu.delta(seconds=5)
 
 
 

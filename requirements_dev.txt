@@ -1,0 +1,14 @@
+setuptools
+twine
+wheel
+Sphinx
+sphinx-rtd-theme
+pytest
+python-dateutil
+pytz
+simplejson
+pandas
+psutil
+cryptography
+pyyaml
+

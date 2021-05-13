@@ -38,7 +38,7 @@ def dev_create_test_files(files, num_chars=1000):
 
 @pytest.fixture()
 def tmp_folder():
-    folder = mj.FileSystem.home().append('.mjooln_tmp_test_2SgTkk')
+    folder = mj.Folder.home().append('.mjooln_tmp_test_2SgTkk')
     folder.touch()
     folder.empty(name=folder.name())
     yield folder
@@ -82,8 +82,20 @@ def several_atom_files(tmp_folder):
 
 
 @pytest.fixture()
+def trunk_keys():
+    keys = ('test_zxw1cn4_trunk_1',
+            'test_zxw1cn4_trunk_2',
+            'test_zxw1cn4_trunk_3')
+    for key in keys:
+        mj.Cave.delete(key, ignore_missing=True)
+    yield keys
+    for key in keys:
+        mj.Cave.delete(key, ignore_missing=True)
+
+
+@pytest.fixture()
 def medium_tree(tmp_folder):
-    zulus = mj.Zulu.range(n=5000)
+    zulus = mj.Zulu.range(n=500)
     atom = [mj.Atom(key='test_files__heaps', zulu=x) for x in zulus]
     files = [mj.File.join(tmp_folder, f'{s}.txt') for s in atom]
     for file in files:
