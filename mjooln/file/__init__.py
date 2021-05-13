@@ -1071,6 +1071,9 @@ class File(Path):
                 md5.update(chunk)
         return md5.hexdigest()
 
+    def new(self, name):
+        return self.folder().file(name)
+
     def delete(self,
                missing_ok: bool = False):
         """
