@@ -104,7 +104,7 @@ def test_parts():
 
 def test_exists_and_is_type(paths):
     for f in paths['not_files']:
-        p = Path(f)
+        p = Path.glass(f)
         assert not p.exists()
         with pytest.raises(PathError):
             p.is_file()
@@ -112,7 +112,7 @@ def test_exists_and_is_type(paths):
             p.is_folder()
 
     for f in paths['not_folders']:
-        p = Path(f)
+        p = Path.glass(f)
         assert not p.exists()
         with pytest.raises(PathError):
             p.is_file()
@@ -120,19 +120,19 @@ def test_exists_and_is_type(paths):
             p.is_folder()
 
     for f in paths['files']:
-        p = Path(f)
+        p = Path.glass(f)
         assert p.exists()
         assert p.is_file()
         assert not p.is_folder()
 
     for f in paths['folders']:
-        p = Path(f)
+        p = Path.glass(f)
         assert p.exists()
         assert not p.is_file()
         assert p.is_folder()
 
     for f in paths['not_files_in_folder']:
-        p = Path(f)
+        p = Path.glass(f)
         assert not p.exists()
         with pytest.raises(PathError):
             p.is_file()
@@ -140,7 +140,7 @@ def test_exists_and_is_type(paths):
             p.is_folder()
 
     for f in paths['not_folders_in_folder']:
-        p = Path(f)
+        p = Path.glass(f)
         assert not p.exists()
         with pytest.raises(PathError):
             p.is_file()
@@ -148,13 +148,13 @@ def test_exists_and_is_type(paths):
             p.is_folder()
 
     for f in paths['files_in_folder']:
-        p = Path(f)
+        p = Path.glass(f)
         assert p.exists()
         assert p.is_file()
         assert not p.is_folder()
 
     for f in paths['folders_in_folder']:
-        p = Path(f)
+        p = Path.glass(f)
         assert p.exists()
         assert not p.is_file()
         assert p.is_folder()
