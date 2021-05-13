@@ -106,7 +106,20 @@ def test_remove_empty_folders(tmp_folder):
             print(f'Made file: {fi}')
             ifi += 1
     fos = tmp_folder.list_folders()
-    for i, fo in enumerate(fos[3:5]):
+    print(80*'#')
+    print(80*'#')
+    print('Before sort:')
+    for fo in fos:
+        print(fo)
+    print(80*'#')
+    fos.sort()
+    print('After sort:')
+    for fo in fos:
+        print(fo)
+    print(80*'#')
+    print(80*'#')
+    sufos = fos[3:5]
+    for i, fo in enumerate(sufos):
         for j in range(10):
             sfo = fo.append(f'sfo_{ifo}')
             sfo.touch()
