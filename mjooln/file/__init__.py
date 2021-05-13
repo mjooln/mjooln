@@ -376,50 +376,6 @@ class Path(Glass):
             parts = parts[1:]
         return parts
 
-    # def list(self,
-    #          pattern: str = '*',
-    #          recursive: bool = False):
-    #     if self.__pixie:
-    #         if not self.exists():
-    #             raise PixieInPipeline(f'Cannot list non existent path: {self}')
-    #         if not self.is_folder():
-    #             raise PixieInPipeline(f'This is not a folder that '
-    #                                   f'can be listed: {self}')
-    #
-    #     if recursive:
-    #         paths = glob.glob(os.path.join(str(self), '**', pattern),
-    #                           recursive=recursive)
-    #         for i, path in enumerate(paths):
-    #             paths[i] = Path(path)
-    #     elif pattern is None:
-    #         paths = self.listdir()
-    #         for i, path in enumerate(paths):
-    #             paths[i] = Path.join(str(self), path)
-    #     else:
-    #         paths = glob.glob(os.path.join(str(self), pattern))
-    #         for i, path in enumerate(paths):
-    #             paths[i] = Path(path)
-    #
-    #     return paths
-    #
-    # def walk(self,
-    #          include_folders=True,
-    #          include_files=True):
-    #     if self.__pixie:
-    #         if not self.exists():
-    #             raise PixieInPipeline(f'Cannot walk non existent path: {self}')
-    #         if not self.is_folder():
-    #             raise PixieInPipeline(f'This is not a folder that '
-    #                                   f'can be walked: {self}')
-    #
-    #     for root, fos, fis in os.walk(str(self)):
-    #         if include_folders:
-    #             for fo in fos:
-    #                 yield Path.join(root, fo)
-    #         if include_files:
-    #             for fi in fis:
-    #                 yield Path.join(root, fi)
-
 
 class Folder(Path):
 

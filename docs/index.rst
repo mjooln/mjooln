@@ -5,6 +5,9 @@
 
 Introduction
 ============
+.. automodule:: mjooln
+   :members:
+
 .. warning:: Documentation incomplete. Missing overview and examples.
              Also, API/technical not updated to reflect refactoring to v0.5
 
@@ -68,11 +71,6 @@ Class list
 :class:`.Doc`
 :class:`.JSON`
 
-``mjooln.tree``
-
-:class:`.Root`
-:class:`.Tree`
-:class:`.Leaf`
 
 
 
