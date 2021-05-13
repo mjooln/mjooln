@@ -45,10 +45,15 @@ def test_file_error(tmp_folder):
 def test_glass(tmp_folder):
     folder = tmp_folder.append('new_folder')
     folder.create()
-    file = File.join(folder, 'somefile.txt')
-    assert file == File(file)
+    file = folder.file('somefile.txt')
+    file_str = str(file)
+    if PIXIE_IN_PIPELINE:
+        with pytest.raises(PixieInPipeline):
+            File(file)
     assert file == File.glass(file)
+    assert file == File.glass(file_str)
     assert file == file.glass(file)
+    assert file == file.glass(file_str)
 
 
 def test_create_folder(tmp_folder):
@@ -64,7 +69,7 @@ def test_delete(tmp_folder, tmp_files):
     path_list = tmp_folder.list()
     num_files = len(path_list)
     for path in path_list:
-        path = File(path)
+        path = File.glass(path)
         if path.exists() and path.is_file():
             path.delete()
             num_files -= 1
@@ -76,7 +81,7 @@ def test_overwrite(tmp_folder, tmp_files):
     fo = tmp_folder.append('dummy')
     fo.touch()
     for path in path_list:
-        file = File(path)
+        file = File.glass(path)
         file.move(file.folder(), overwrite=True)
         with pytest.raises(FileError):
             file.move(file.folder(), overwrite=False)
@@ -160,14 +165,14 @@ def test_compression(tmp_folder, tmp_files):
     extension_before = tmp_file.extension()
     assert extension_before == 'txt'
     assert not tmp_file.is_compressed()
-    tmp_file = tmp_file.compress()
+    tmp_file.compress()
     assert len(tmp_folder.list('*.txt')) == _num_test_files - 1
     assert len(tmp_folder.list('*.txt.gz')) == 1
     size_after = tmp_file.size()
     assert tmp_file.is_compressed()
     assert size_after < size_before
     assert tmp_file.extension() == 'txt'
-    tmp_file = tmp_file.decompress()
+    tmp_file.decompress()
     assert not tmp_file.is_compressed()
     assert tmp_file.size() == size_before
     assert tmp_file.extension() == 'txt'
@@ -206,12 +211,12 @@ def test_move(tmp_folder, tmp_files):
     assert len(source_dir.list('*.txt')) == _num_test_files
     moved = []
     for tmp_file in tmp_files[1:]:
-        moved_file = tmp_file.move(move_dir)
-        moved.append(moved_file)
+        tmp_file.move(move_dir)
+        moved.append(tmp_file)
     assert len(source_dir.list('*.txt')) == 1
     assert len(move_dir.list('*.txt')) == _num_test_files - 1
     for moved_file in moved:
-        _ = moved_file.move(source_dir)
+        moved_file.move(source_dir)
     assert len(source_dir.list('*.txt')) == _num_test_files
     assert len(source_dir.list('*.txt.move')) == 0
 
@@ -227,14 +232,14 @@ def test_encrypt(tmp_folder, tmp_files):
     assert extension == 'txt'
     assert not tmp_file.is_encrypted()
     key = Crypt.generate_key()
-    efile = tmp_file.encrypt(crypt_key=key)
-    assert efile.extension() == 'txt'
-    assert efile.is_encrypted()
+    tmp_file.encrypt(crypt_key=key)
+    assert tmp_file.extension() == 'txt'
+    assert tmp_file.is_encrypted()
 
-    dfile = efile.decrypt(key)
-    assert not dfile.is_compressed()
-    assert dfile.extension() == 'txt'
-    data_after = dfile.read()
+    tmp_file.decrypt(key)
+    assert not tmp_file.is_compressed()
+    assert tmp_file.extension() == 'txt'
+    data_after = tmp_file.read()
     assert data_before == data_after
 
     tmp_file = tmp_files[1]
@@ -244,15 +249,15 @@ def test_encrypt(tmp_folder, tmp_files):
     assert not tmp_file.is_encrypted()
     salt = Crypt.salt()
     key = Crypt.key_from_password(salt, 'test')
-    efile = tmp_file.encrypt(key)
-    assert efile.extension() == 'txt'
-    assert efile.is_encrypted()
+    tmp_file.encrypt(key)
+    assert tmp_file.extension() == 'txt'
+    assert tmp_file.is_encrypted()
 
     key = Crypt.key_from_password(salt, 'test')
-    dfile = efile.decrypt(key)
-    assert not dfile.is_compressed()
-    assert dfile.extension() == 'txt'
-    data_after = dfile.read()
+    tmp_file.decrypt(key)
+    assert not tmp_file.is_compressed()
+    assert tmp_file.extension() == 'txt'
+    data_after = tmp_file.read()
     assert data_before == data_after
 
 
@@ -368,12 +373,12 @@ def test_read_lines(tmp_folder, tmp_files):
     assert isinstance(lines, str)
     assert lines == 'line1'
 
-    file = file.compress()
+    file.compress()
     lines = file.readlines(num_lines=2)
     assert lines[0] == 'line1'
     assert lines[1] == 'line2'
 
-    file = file.decompress()
+    file.decompress()
     assert file.size() > 0
     lines = file.readlines(num_lines=2)
     assert lines[0] == 'line1'
@@ -393,6 +398,6 @@ def test_pandas_compatibility(tmp_folder):
     df = pd.DataFrame(columns=['a', 'b', 'c'], data=[[1, 2, 3], [4, 5, 6]])
     fi = tmp_folder.file('test.csv')
     df.to_csv(fi)
-    fi = fi.compress()
+    fi.compress()
     df2 = pd.read_csv(fi, index_col=0)
     assert df.equals(df2)

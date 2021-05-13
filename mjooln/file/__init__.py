@@ -17,7 +17,7 @@ from mjooln.atom import Zulu
 
 # TODO: Add the lack of speed in documentation. Not meant to be used for
 # TODO: for large folders (thats the whole point)
-class Path(str, Glass):
+class Path(Glass):
     """ Absolute paths as a string with convenience functions
 
     No relative paths are allowed. Paths not starting with a valid
@@ -136,28 +136,48 @@ class Path(str, Glass):
                             f'some platforms')
         # TODO: Add check on characters in path
 
-    def __new__(cls, path: str):
+    def __init__(self, path: str):
         if PIXIE_IN_PIPELINE and not isinstance(path, str):
             raise PixieInPipeline(f'Input to Path constructor '
                                   f'must be of type str')
         if not os.path.isabs(path):
-            path = path.replace('\\', cls.FOLDER_SEPARATOR)
+            path = path.replace('\\', self.FOLDER_SEPARATOR)
             path = os.path.abspath(path)
-        path = path.replace('\\', cls.FOLDER_SEPARATOR)
+        path = path.replace('\\', self.FOLDER_SEPARATOR)
         if PIXIE_IN_PIPELINE:
             try:
-                cls.validate(path)
+                self.validate(path)
             except PathError as pe:
                 raise PixieInPipeline(f'Invalid path: {path}') from pe
-        self = super(Path, cls).__new__(cls, path)
-        return self
+        self.__path = path
+
+    def __hash__(self):
+        return hash(self.__str__())
+
+    def __str__(self):
+        return self.__path
+
+    def __eq__(self, other):
+        return str(self) == str(other)
+
+    def __lt__(self, other):
+        return str(self) < str(other)
+
+    def __le__(self, other):
+        return str(self) <= str(other)
+
+    def __ge__(self, other):
+        return str(self) >= str(other)
 
     # Make pandas (and other libraries) recognize Path class as pathlike
     def __fspath__(self):
         return str(self)
 
     def __repr__(self):
-        return f'Path(\'{self}\')'
+        return f'Path(\'{self.__path}\')'
+
+    def _rename(self, new_path: str):
+        self.__path = new_path
 
     def as_path(self):
         """
@@ -195,7 +215,7 @@ class Path(str, Glass):
         :return: Name of folder or file
         :rtype: str
         """
-        return os.path.basename(self)
+        return os.path.basename(str(self))
 
     def volume(self):
         """ Return path volume
@@ -211,12 +231,12 @@ class Path(str, Glass):
         except PathError:
             pass
         mountpoints = self.mountpoints()
-        candidates = [x for x in mountpoints if self.startswith(x)]
+        candidates = [x for x in mountpoints if str(self).startswith(str(x))]
         if len(candidates) > 1:
             candidates = [x for x in candidates
                           if not x == self.FOLDER_SEPARATOR]
         if len(candidates) == 1:
-            return Path(candidates[0])
+            return Folder.glass(candidates[0])
         else:
             # Find the longest matching candidate (should be the one)
             lens = [(len(x), x) for x in candidates]
@@ -266,7 +286,7 @@ class Path(str, Glass):
                             f'is a volume or not: {self}')
 
     def on_network_drive(self):
-        return self.startswith('//')
+        return str(self).startswith('//')
 
     def network_drive(self):
         if self.on_network_drive():
@@ -430,14 +450,13 @@ class Folder(Path):
         """
         return cls(os.getcwd())
 
-    def __new__(cls, path, *args, **kwargs):
-        self = super(Folder, cls).__new__(cls, path)
+    def __init__(self, path, *args, **kwargs):
+        super(Folder, self).__init__(path)
         if PIXIE_IN_PIPELINE:
             if self.exists():
                 if self.is_file():
                     raise PixieInPipeline(f'Path is a file, '
                                           f'not a folder: {self}')
-        return self
 
     def __repr__(self):
         return f'Folder(\'{self}\')'
@@ -482,7 +501,7 @@ class Folder(Path):
         :return: Parent folder
         :rtype: Folder
         """
-        return Folder(os.path.dirname(self))
+        return Folder(os.path.dirname(str(self)))
 
     def append(self, *args):
         """ Append strings or list of strings to current folder
@@ -507,17 +526,17 @@ class Folder(Path):
         if len(args) == 1:
             arg = args[0]
             if isinstance(arg, list):
-                return Folder.join(self, '/'.join(arg))
+                return Folder.join(str(self), '/'.join(arg))
             else:
-                return Folder.join(self, arg)
+                return Folder.join(str(self), arg)
         else:
-            return Folder.join(self, *args)
+            return Folder.join(str(self), *args)
 
     def file(self, name):
         if PIXIE_IN_PIPELINE:
             if os.path.abspath(name) == name:
                 raise PixieInPipeline(f'File name is already full path: {name}')
-        return File.join(self, name)
+        return File.join(str(self), name)
 
     def is_empty(self):
         """ Check if folder is empty
@@ -571,7 +590,7 @@ class Folder(Path):
         :type error_if_exists: bool
         """
         if self.exists():
-            os.rmdir(self)
+            os.rmdir(str(self))
         else:
             if error_if_not_exists:
                 raise FolderError(f'Cannot remove a non existent '
@@ -590,12 +609,12 @@ class Folder(Path):
             raise FolderError(f'Cannot list non existent folder: {self}')
 
         if recursive:
-            paths = glob.glob(self.append('**', pattern),
+            paths = glob.glob(str(self.append('**', pattern)),
                               recursive=recursive)
         elif pattern is None:
-            paths = os.listdir(self)
+            paths = os.listdir(str(self))
         else:
-            paths = glob.glob(self.append(pattern))
+            paths = glob.glob(str(self.append(pattern)))
         for i, path in enumerate(paths):
             try:
                 if os.path.isfile(path):
@@ -912,8 +931,8 @@ class File(Path):
         else:
             return Crypt.key_from_password(cls._salt, password)
 
-    def __new__(cls, path: str, *args, **kwargs):
-        self = Path.__new__(cls, path)
+    def __init__(self, path: str, *args, **kwargs):
+        super(File, self).__init__(path)
         if PIXIE_IN_PIPELINE:
             if self.exists():
                 if self.is_volume():
@@ -929,10 +948,13 @@ class File(Path):
         self.__hidden = None
         self.__compressed = None
         self.__encrypted = None
-        return self
 
     def __repr__(self):
         return f'File(\'{self}\')'
+
+    def _rename(self, new_path: str):
+        super()._rename(new_path)
+        self.__name_is_parsed = False
 
     def _parse_name(self):
         if not self.__name_is_parsed:
@@ -1337,9 +1359,9 @@ class File(Path):
         :return: A new File with the new file name
         :rtype: File
         """
-        new_path = self.join(self.folder(), new_name)
+        new_path = str(self.join(self.folder(), new_name))
         os.rename(self, new_path)
-        return File(new_path)
+        self._rename(new_path)
 
     def folder(self):
         """
@@ -1379,6 +1401,13 @@ class File(Path):
         :return: Moved file
         :rtype: File
         """
+        if not self.exists():
+            raise FileError(f'Cannot move non existent file: {self}')
+        if PIXIE_IN_PIPELINE and not overwrite:
+            if self.folder() == new_folder:
+                if new_name and new_name == self.name():
+                    raise FileError(f'Cannot move a file to '
+                                    f'the same name: {self}')
         new_folder.touch()
         if new_name:
             new_file = File.join(new_folder, new_name)
@@ -1391,7 +1420,7 @@ class File(Path):
             os.rename(self, new_file)
         else:
             shutil.move(self, new_file)
-        return new_file
+        self._rename(str(new_file))
 
     def copy(self,
              new_folder: Folder,
@@ -1451,7 +1480,7 @@ class File(Path):
                                        / old_size
         self.logger.debug(f'Compressed with compression '
                           f'{new_file.compression_percent:.2f}')
-        return new_file
+        self._rename(str(new_file))
 
     def decompress(self,
                    delete_original: bool = True,
@@ -1486,9 +1515,9 @@ class File(Path):
                 shutil.copyfileobj(f_in, f_out)
         if delete_original:
             self.delete()
-        new_file = File(new_file)
+        new_file = File.glass(new_file)
         new_file.compression_percent = None
-        return new_file
+        self._rename(str(new_file))
 
     def encrypt(self,
                 crypt_key: bytes,
@@ -1506,13 +1535,13 @@ class File(Path):
         if self.is_encrypted():
             raise FileError(f'File is already encrypted: {self}')
         self.logger.debug(f'Encrypt file: {self}')
-        encrypted_file = File(self + '.' + self.ENCRYPTED_EXTENSION)
+        encrypted_file = File(f'{self}.{self.ENCRYPTED_EXTENSION}')
         data = self._read(mode='rb')
         encrypted = Crypt.encrypt(data, crypt_key)
         encrypted_file._write(encrypted, mode='wb')
         if delete_original:
             self.delete()
-        return encrypted_file
+        self._rename(str(encrypted_file))
 
     def decrypt(self,
                 crypt_key: bytes,
@@ -1531,14 +1560,14 @@ class File(Path):
             raise FileError(f'File is not encrypted: {self}')
 
         self.logger.debug(f'Decrypt file: {self}')
-        decrypted_file = File(self.replace('.' +
-                                           self.ENCRYPTED_EXTENSION, ''))
+        decrypted_file = File(str(self).replace('.' +
+                                                self.ENCRYPTED_EXTENSION, ''))
         data = self._read(mode='rb')
         decrypted = Crypt.decrypt(data, crypt_key)
         decrypted_file._write(decrypted, mode='wb')
         if delete_original:
             self.delete()
-        return decrypted_file
+        self._rename(str(decrypted_file))
 
 
 class Archive:

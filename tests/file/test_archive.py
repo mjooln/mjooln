@@ -23,7 +23,7 @@ def test_zip_to_gz(tmp_folder, tmp_files):
     zfs = tmp_folder.list('*.zip')
     assert len(zfs) == num_files
     for z, c in zip(zip_files, content):
-        zfile = File(z)
+        zfile = File.glass(z)
         gzfile = Archive.zip_to_gz(zfile)
         cg = gzfile.read()
         assert cg == c
