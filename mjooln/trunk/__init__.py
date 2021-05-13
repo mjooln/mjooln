@@ -1,8 +1,8 @@
 import logging
 
-from mjooln.exception import PixieInPipeline, DuplicateTrunk, \
-    GroundProblem, ImaginaryTrunk, NoTrunk, TreeError
-from mjooln.core import Config, Doc
+from mjooln.environment import *
+from mjooln.exception import *
+from mjooln.core import Doc
 from mjooln.atom import Key, Atom
 from mjooln.file import File, Folder
 
@@ -19,8 +19,6 @@ add the proper class.
 
 
 class Trunk(Doc):
-    __pixie = Config.PIXIE_IN_PIPELINE
-
     logger = logging.getLogger(__name__)
 
     TRUNK = Key('trunk')
@@ -28,9 +26,11 @@ class Trunk(Doc):
     TREE = Key('tree')
     ORIGINS = [TRUNK, GROUND, TREE]
 
-    __EXTENSION = Config.TRUNK_EXTENSION
+    FILE_IS_RIGHT = True
+
+    __EXTENSION = TRUNK_EXTENSION
     if not __EXTENSION == 'yaml':
-        raise ImaginaryTrunk(f'Unsupported extension: {__EXTENSION}')
+        raise TrunkError(f'Unsupported extension: {__EXTENSION}')
     __FOLDER = f'.{TRUNK}'
     __FILE = f'.{TRUNK}.{__EXTENSION}'
     __ORIGIN = TRUNK
@@ -43,58 +43,149 @@ class Trunk(Doc):
         return folder, trunk_folder, trunk_file
 
     @classmethod
-    def is_valid(cls, folder):
-        folder, trunk_folder, trunk_file = cls._paths(folder)
+    def make(cls, folder, atom, **kwargs):
+        folder = Folder.glass(folder)
+        atom = Atom.glass(atom)
+        trunk = cls(folder, atom, **kwargs)
+        trunk.touch()
+        Cave.add(trunk)
+        return trunk
+
+    def create(self, error_if_exists=True):
+        self.folder.create(error_if_exists=error_if_exists)
+        self._create_file(force=not error_if_exists)
+
+    def _shape(self, repair=False, investigate=False):
+        def _raise_or_report(message, report, investigate=False):
+            if PIXIE_IN_PIPELINE:
+                raise PixieInPipeline(message)
+            elif investigate:
+                report.append(message)
+            else:
+                raise BrokenTrunk(message)
+
+        folder, trunk_folder, trunk_file = self._paths(self.folder)
+        report = []
         if not folder.exists():
-            raise ImaginaryTrunk(f'Containing folder does not exist: '
-                                 f'{folder}')
+            if repair:
+                folder.create()
+            else:
+                _raise_or_report(
+                    message=f'Containing folder does not exist: {folder}',
+                    report=report,
+                    investigate=investigate
+                )
         if not trunk_folder.exists():
-            raise ImaginaryTrunk(f'Trunk folder does not exist: '
-                                 f'{trunk_folder}')
+            if repair:
+                trunk_folder.create()
+            else:
+                _raise_or_report(
+                    message=f'Trunk folder does not exist: {trunk_folder}',
+                    report=report,
+                    investigate=investigate
+                )
         if not trunk_file.exists():
-            raise ImaginaryTrunk(f'Trunk file does not exist: '
-                                 f'{trunk_file}')
+            if repair:
+                self._create_file()
+            else:
+                _raise_or_report(
+                    message=f'Trunk file does not exist: {trunk_file}',
+                    report=report,
+                    investigate=investigate
+                )
         if trunk_file.size() == 0:
-            raise ImaginaryTrunk(f'Trunk file is empty: '
-                                 f'{trunk_file}')
+            if repair:
+                self._create_file(force=True)
+            else:
+                _raise_or_report(
+                    message=f'Trunk file is empty: {trunk_file}',
+                    report=report,
+                    investigate=investigate
+                )
         try:
             doc = trunk_file.read()
         except Exception as e:
-            raise ImaginaryTrunk(f'Cannot read trunk file: '
-                                 f'{trunk_file}; '
-                                 f'Exception: {e}') from e
+            if repair:
+                self._create_file(force=True)
+                doc = self.to_doc()
+            else:
+                doc = None
+                _raise_or_report(
+                    message=f'Cannot read trunk file: {trunk_file}; '
+                            f'Exception: {e}',
+                    report=report,
+                    investigate=investigate
+                )
+        if doc is not None:
+            if 'atom' not in doc:
+                if repair:
+                    self._create_file(force=True)
+                    doc = self.to_doc()
+                else:
+                    _raise_or_report(
+                        message=f'No \'atom\' in trunk file: {trunk_file}; '
+                                f'Keys found: {doc.keys()}',
+                        report=report,
+                        investigate=investigate
+                    )
+            else:
+                try:
+                    atom = Atom.from_doc(doc['atom'])
+                    if atom != self.atom:
 
-        if not 'atom' in doc:
-            raise ImaginaryTrunk(f'No \'atom\' in trunk file: '
-                                 f'{trunk_file}; '
-                                 f'Keys found: {doc.keys()}')
-        try:
-            _ = Atom.from_doc(doc['atom'])
-        except Exception as e:
-            atom_entry = doc['atom']
-            raise ImaginaryTrunk(f'Could not parse atom: '
-                                 f'{atom_entry}; '
-                                 f'Exception: {e}') from e
-        if not 'origin' in doc:
-            raise ImaginaryTrunk(f'No \'origin\' in trunk file: '
-                                 f'{trunk_file}; '
-                                 f'Keys found: {doc.keys()}')
-        if not doc['origin'] in cls.ORIGINS:
-            origin = doc['origin']
-            raise ImaginaryTrunk(f'Invalid \'origin\' in trunk file: '
-                                 f'{origin}; '
-                                 f'Allowed origins:: {cls.ORIGINS}')
-        if doc['folder'] != folder:
-            fo = doc['folder']
-            raise ImaginaryTrunk(f'Invalid folder in trunk file: {fo}')
+                        if repair:
+                            self._create_file(force=True)
+                        else:
+                            _raise_or_report(
+                                message=f'Atom mismatch between trunk instance '
+                                        f'and trunk file. '
+                                        f'File: {atom}; Instance: {self.atom}',
+                                report=report,
+                                investigate=investigate,
+                            )
+                except Exception as e:
+                    if repair:
+                        self._create_file(force=True)
+                        doc = self.to_doc()
+                    else:
+                        atom_entry = doc['atom']
+                        _raise_or_report(
+                            message=f'Could not parse atom doc: {atom_entry}; '
+                                    f'Exception: {e}',
+                            report=report,
+                            investigate=investigate
+                        )
+            if not 'origin' in doc:
+                _raise_or_report(
+                    message=f'No \'origin\' in trunk file: {trunk_file}; '
+                            f'Keys found: {doc.keys()}',
+                    report=report,
+                    investigate=investigate
+                )
+            elif not doc['origin'] in self.ORIGINS:
+                origin = doc['origin']
+                _raise_or_report(
+                    message=f'Invalid \'origin\' in trunk file: '
+                            f'{origin}; '
+                            f'Allowed origins:: {self.ORIGINS}',
+                    report=report,
+                    investigate=investigate
+                )
+            if doc['folder'] != folder:
+                fo = doc['folder']
+                _raise_or_report(
+                    message=f'Invalid folder in trunk file: {fo}',
+                    report=report,
+                    investigate=investigate
+                )
+        if investigate:
+            return report
+        else:
+            return None
 
     @classmethod
     def is_in(cls, folder):
-        try:
-            cls.is_valid(folder)
-            return True
-        except ImaginaryTrunk:
-            return False
+        return folder.append(cls.__FOLDER).exists()
 
     # @classmethod
     # def list_seeds(cls, folder):
@@ -147,7 +238,7 @@ class Trunk(Doc):
         folder = Folder.glass(doc.pop('folder'))
         atom = Atom.from_doc(doc.pop('atom'))
         origin = Key.glass(doc.pop('origin'))
-        if cls.__pixie:
+        if PIXIE_IN_PIPELINE:
             if origin not in cls.ORIGINS:
                 raise PixieInPipeline(f'Invalid origin: {origin}; '
                                       f'Allowed origins: {cls.ORIGINS}')
@@ -169,7 +260,7 @@ class Trunk(Doc):
 
     def __init__(self, folder, atom, **kwargs):
         # folder and atom are handled in __new__
-        if self.__pixie:
+        if PIXIE_IN_PIPELINE:
             if 'origin' in kwargs:
                 raise PixieInPipeline('Cannot insert \'origin\' in '
                                       'constructor')
@@ -222,25 +313,25 @@ class Trunk(Doc):
     def _create_file(self, force=True):
         if self.__file.exists() and self.__file.size() > 0:
             if not force:
-                raise ImaginaryTrunk(f'Trunk file exists: {self.__file}; '
-                                     f'Use touch()')
+                raise TrunkError(f'Trunk file exists: {self.__file}; '
+                                 f'Use touch()')
             atom = self.atom
             origin = self.origin
             doc = self.__file.read_yaml()
             self.add(doc)
             self._cast()
-            if self.__pixie:
+            if PIXIE_IN_PIPELINE:
                 if origin != self.origin:
-                    raise ImaginaryTrunk(f'Origin mismatch: '
-                                         f'In object: {origin}; '
-                                         f'In file: {self.origin}')
+                    raise PixieInPipeline(f'Origin mismatch: '
+                                          f'In object: {origin}; '
+                                          f'In file: {self.origin}')
                 if atom.key() != self.atom.key():
                     raise PixieInPipeline(f'Key mismatch. '
                                           f'In object: {atom.key()}; '
                                           f'In file: {self.atom.key()}')
                 if origin != self.__ORIGIN:
-                    raise ImaginaryTrunk(f'Invalid origin: {origin}; '
-                                         f'Valid origins are: {self.ORIGINS}')
+                    raise PixieInPipeline(f'Invalid origin: {origin}; '
+                                          f'Valid origins are: {self.ORIGINS}')
         else:
             self.__file.write_yaml(self.to_doc())
 
@@ -265,7 +356,7 @@ class Trunk(Doc):
 
 
 class Cave:
-    __path = File(Config.TRUNK_PATH)
+    __path = File(TRUNK_PATH)
 
     trunks = dict()
 
@@ -311,8 +402,6 @@ class Cave:
 
 
 class Ground(Folder, Trunk):
-    __pixie = Config.PIXIE_IN_PIPELINE
-
     logger = logging.getLogger(__name__)
 
     __ORIGIN = Trunk.GROUND
@@ -343,7 +432,7 @@ class Ground(Folder, Trunk):
     @classmethod
     def from_doc(cls, doc: dict):
         structure = Key.glass(doc['structure'])
-        if cls.__pixie:
+        if PIXIE_IN_PIPELINE:
             if structure != cls._structure():
                 raise PixieInPipeline(f'Invalid structure: {structure}; '
                                       f'Allowed structure: {cls._structure()}')
@@ -535,8 +624,8 @@ class LeafError(Exception):
 class Leaf(Doc):
     """ Existing file within a tree that follows atom naming."""
 
-    COMPRESSED_EXTENSION = Config.COMPRESSED_EXTENSION
-    ENCRYPTED_EXTENSION = Config.ENCRYPTED_EXTENSION
+    COMPRESSED_EXTENSION = COMPRESSED_EXTENSION
+    ENCRYPTED_EXTENSION = ENCRYPTED_EXTENSION
 
     def __init__(self,
                  extension='csv',
@@ -566,8 +655,6 @@ class Leaf(Doc):
 
 
 class Tree(Trunk):
-    __pixie = Config.PIXIE_IN_PIPELINE
-
     logger = logging.getLogger(__name__)
 
     __ORIGIN = Trunk.TREE
@@ -587,7 +674,7 @@ class Tree(Trunk):
     @classmethod
     def from_doc(cls, doc: dict):
         species = Key.glass(doc['species'])
-        if cls.__pixie:
+        if PIXIE_IN_PIPELINE:
             if species != cls._species():
                 raise PixieInPipeline(f'Invalid species: {species}; '
                                       f'Expected: {cls._species()}')
@@ -619,7 +706,7 @@ class Tree(Trunk):
                  branch=Branch(),
                  leaf=Leaf(),
                  **kwargs):
-        if self.__pixie:
+        if PIXIE_IN_PIPELINE:
             if 'species' in kwargs:
                 raise PixieInPipeline('Cannot insert \'species\' in '
                                       'constructor')

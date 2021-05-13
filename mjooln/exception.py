@@ -64,15 +64,11 @@ class FolderError(MjoolnException):
     pass
 
 
-class ImaginaryTrunk(MjoolnException):
+class TrunkError(MjoolnException):
     pass
 
 
-class DuplicateTrunk(ImaginaryTrunk):
-    pass
-
-
-class NoTrunk(ImaginaryTrunk):
+class BrokenTrunk(TrunkError):
     pass
 
 

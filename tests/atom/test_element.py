@@ -1,14 +1,14 @@
 import pytest
 
-from mjooln.exception import PixieInPipeline
-from mjooln.core import Config
+from mjooln.environment import *
+from mjooln.exception import *
 from mjooln.atom import Element, InvalidElement
 
 
 def test_element():
     element = Element('some_element')
     assert element == 'some_element'
-    if Config.PIXIE_IN_PIPELINE:
+    if PIXIE_IN_PIPELINE:
         with pytest.raises(PixieInPipeline):
             Element('Invalidelement')
         with pytest.raises(PixieInPipeline):
@@ -48,13 +48,13 @@ def test_is_seed():
     assert Element.is_seed('2_valid')
     assert Element.is_seed('2valid')
     # Handle lower element lenghts specifically. Should never be more than 3
-    if Config.MINIMUM_ELEMENT_LENGTH == 1:
+    if MINIMUM_ELEMENT_LENGTH == 1:
         assert Element.is_seed('a')
     else:
         assert not Element.is_seed('a')
-    if Config.MINIMUM_ELEMENT_LENGTH <= 2:
+    if MINIMUM_ELEMENT_LENGTH <= 2:
         assert Element.is_seed('ab')
-    elif Config.MINIMUM_ELEMENT_LENGTH < 2:
+    elif MINIMUM_ELEMENT_LENGTH < 2:
         assert not Element.is_seed('ab')
     assert Element.is_seed('abc')
     assert not Element.is_seed('_ab')

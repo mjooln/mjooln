@@ -8,9 +8,9 @@ import dateutil
 from dateutil.parser import parse as dateparser
 from collections import namedtuple
 
-from mjooln.exception import PixieInPipeline, AngryElf, InvalidElement,\
-    IdentityError, InvalidKey, ZuluError, AtomError
-from mjooln.core import Config, Seed, Glass, Doc
+from mjooln.environment import *
+from mjooln.exception import *
+from mjooln.core import Seed, Glass, Doc
 
 
 class Element(str, Seed, Glass):
@@ -36,7 +36,6 @@ class Element(str, Seed, Glass):
         'longer_digit2'
 
     """
-    __pixie = Config.PIXIE_IN_PIPELINE
     logger = logging.getLogger(__name__)
 
     REGEX = r'(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]'
@@ -55,7 +54,7 @@ class Element(str, Seed, Glass):
     @classmethod
     def is_seed(cls, str_: str):
         if len(str_) == 1:
-            if Config.MINIMUM_ELEMENT_LENGTH > 1:
+            if MINIMUM_ELEMENT_LENGTH > 1:
                 return False
             else:
                 return str_ in cls.ALLOWED_STARTSWITH
@@ -76,11 +75,11 @@ class Element(str, Seed, Glass):
         :param str_: String to verify
         :return: True if str_ is valid element, False if not
         """
-        if len(str_) < Config.MINIMUM_ELEMENT_LENGTH:
+        if len(str_) < MINIMUM_ELEMENT_LENGTH:
             raise InvalidElement(
                 f'Element too short. Element \'{str_}\' has '
                 f'length {len(str_)}, while minimum length '
-                f'is {Config.MINIMUM_ELEMENT_LENGTH}')
+                f'is {MINIMUM_ELEMENT_LENGTH}')
         if not str_[0] in cls.ALLOWED_STARTSWITH:
             raise InvalidElement(f'Invalid startswith. Element \'{str_}\' '
                                  f'cannot start with \'{str_[0]}\'. '
@@ -99,12 +98,12 @@ class Element(str, Seed, Glass):
                 f'contain any of {invalid_characters}. '
                 f'Allowed characters are: '
                 f'{cls.ALLOWED_CHARACTERS}')
-        if Config.ELEMENT_SEPARATOR in str_:
+        if ELEMENT_SEPARATOR in str_:
             raise InvalidElement(
                 f'Element contains element separator, which is '
                 f'reserved for separating Elements in a Key.'
                 f'Element \'{str_}\' cannot contain '
-                f'\'{Config.CLASS_SEPARATOR}\'')
+                f'\'{CLASS_SEPARATOR}\'')
 
     # @classmethod
     # def elf(cls, element):
@@ -124,7 +123,7 @@ class Element(str, Seed, Glass):
 
     def __new__(cls,
                 element: str):
-        if cls.__pixie:
+        if PIXIE_IN_PIPELINE:
             try:
                 cls.verify_element(element)
             except InvalidElement as ie:
@@ -137,7 +136,6 @@ class Element(str, Seed, Glass):
 
     def __repr__(self):
         return f'Element(\'{self}\')'
-
 
 
 class Identity(str, Seed, Glass):
@@ -230,7 +228,6 @@ class Identity(str, Seed, Glass):
         return str(self).replace('_', '-').lower()
 
 
-
 class Key(str, Seed, Glass):
     """
     Defines key string with limitations:
@@ -261,8 +258,6 @@ class Key(str, Seed, Glass):
 
     """
 
-    __pixie = Config.PIXIE_IN_PIPELINE
-
     #: Allowed characters
     ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
 
@@ -273,11 +268,11 @@ class Key(str, Seed, Glass):
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
     #: Regular expression for verifying and finding keys
-    REGEX = rf'(?!.*{Config.CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
+    REGEX = rf'(?!.*{CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
 
     def __new__(cls,
                 key: str):
-        if cls.__pixie:
+        if PIXIE_IN_PIPELINE:
             try:
                 cls.verify_key(key)
             except InvalidElement as ie:
@@ -300,22 +295,22 @@ class Key(str, Seed, Glass):
         :param key: String to check
         :return: True if string is valid key, False if not
         """
-        if not len(key) >= Config.MINIMUM_ELEMENT_LENGTH:
+        if not len(key) >= MINIMUM_ELEMENT_LENGTH:
             raise InvalidKey(f'Key too short. Key \'{key}\' has length '
                              f'{len(key)}, while minimum length is '
-                             f'{Config.MINIMUM_ELEMENT_LENGTH}')
-        if Config.CLASS_SEPARATOR in key:
+                             f'{MINIMUM_ELEMENT_LENGTH}')
+        if CLASS_SEPARATOR in key:
             raise InvalidKey(f'Key contains element reserved as class '
                              f'separator. '
                              f'Key \'{key}\' cannot contain '
-                             f'\'{Config.CLASS_SEPARATOR}\'')
+                             f'\'{CLASS_SEPARATOR}\'')
         if not key[0] in cls.ALLOWED_STARTSWITH:
             raise InvalidKey(f'Invalid startswith. Key \'{key}\' '
                              f'cannot start with \'{key[0]}\'. '
                              f'Allowed startswith characters are: '
                              f'{cls.ALLOWED_STARTSWITH}')
 
-        elements = key.split(Config.ELEMENT_SEPARATOR)
+        elements = key.split(ELEMENT_SEPARATOR)
         for element in elements:
             Element.verify_element(element)
 
@@ -333,7 +328,7 @@ class Key(str, Seed, Glass):
 
         :returns: [Element]
         """
-        return [Element(x) for x in self.split(Config.ELEMENT_SEPARATOR)]
+        return [Element(x) for x in self.split(ELEMENT_SEPARATOR)]
 
     def with_separator(self,
                        separator: str):
@@ -1067,7 +1062,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         return self + delta
 
 
-
 class Atom(Doc, Seed, Glass):
     """
     Triplet identifier intended for objects and data sets alike
@@ -1107,7 +1101,7 @@ class Atom(Doc, Seed, Glass):
                   seed: str):
         if not cls.is_seed(seed):
             raise AtomError(f'Invalid atom seed: {seed}')
-        zulu, key, identity = seed.split(Config.CLASS_SEPARATOR)
+        zulu, key, identity = seed.split(CLASS_SEPARATOR)
         return cls(key=Key(key),
                    zulu=Zulu.from_seed(zulu),
                    identity=Identity(identity))
@@ -1207,9 +1201,9 @@ class Atom(Doc, Seed, Glass):
         return not self.__eq__(other)
 
     def __str__(self):
-        return Config.CLASS_SEPARATOR.join([str(self.__zulu),
-                                            str(self.__key),
-                                            str(self.__identity)])
+        return CLASS_SEPARATOR.join([str(self.__zulu),
+                                     str(self.__key),
+                                     str(self.__identity)])
 
     def __repr__(self):
         return f'Atom(key=\'{self.__key}\', ' \

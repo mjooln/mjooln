@@ -12,108 +12,108 @@ from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-from mjooln.exception import MjoolnException, CryptError, BadSeed, DicError, \
-    DocError
+from mjooln.environment import *
+from mjooln.exception import *
 
 
-class Config:
-    logger = logging.getLogger(__name__)
-
-    # Get paths for module configuration files
-    if 'MJOOLN_HOME' in os.environ:
-        _mjooln_home = os.environ.get('MJOOLN_HOME')
-    else:
-        _mjooln_home = os.path.join(os.path.expanduser('~'), '.mjooln')
-        logger.info(f'\'MJOOLN_HOME\' not found in environment variables, '
-                    f'using default: {_mjooln_home}')
-    # Create .mjooln folder if it doesn't exist
-    os.makedirs(_mjooln_home, exist_ok=True)
-    _path = os.path.join(_mjooln_home,
-                         'config.yaml').replace('\\', '/')
-    _trunk_path = os.path.join(_mjooln_home,
-                               'trunk.yaml').replace('\\', '/')
-    ############################################################################
-    # Defaults (must be uppercase only, see to_dict for why)
-    # New elements must be added in from_dict method
-    _default = {
-        'PIXIE_IN_PIPELINE': True,
-        'MINIMUM_ELEMENT_LENGTH': 1,
-        'ELEMENT_SEPARATOR': '__',
-        'CLASS_SEPARATOR': '___',
-        'COMPRESSED_EXTENSION': 'gz',
-        'ENCRYPTED_EXTENSION': 'aes',
-        'TRUNK_PATH': _trunk_path,
-        'TRUNK_EXTENSION': 'yaml',
-        'TRUNK_AUTO_SCAN': True,
-        'TRUNK_AUTO_SCAN_FOLDERS': None,  # None will use all mountpoints
-    }
-
-    ############################################################################
-    # Class variables
-    PIXIE_IN_PIPELINE = _default['PIXIE_IN_PIPELINE']
-    MINIMUM_ELEMENT_LENGTH = _default['MINIMUM_ELEMENT_LENGTH']
-    ELEMENT_SEPARATOR = _default['ELEMENT_SEPARATOR']
-    CLASS_SEPARATOR = _default['CLASS_SEPARATOR']
-    COMPRESSED_EXTENSION = _default['COMPRESSED_EXTENSION']
-    ENCRYPTED_EXTENSION = _default['ENCRYPTED_EXTENSION']
-    TRUNK_PATH = _default['TRUNK_PATH']
-    TRUNK_EXTENSION = _default['TRUNK_EXTENSION']
-    TRUNK_AUTO_SCAN = _default['TRUNK_AUTO_SCAN']
-    TRUNK_AUTO_SCAN_FOLDERS = _default['TRUNK_AUTO_SCAN_FOLDERS']
-
-    ############################################################################
-    # Load settings from file if exists
-    if os.path.exists(_path):
-        with open(_path) as file:
-            logger.info(f'Load config from file: {_path}')
-            di = yaml.safe_load(file)
-            try:
-                PIXIE_IN_PIPELINE = di['PIXIE_IN_PIPELINE']
-                MINIMUM_ELEMENT_LENGTH = di['MINIMUM_ELEMENT_LENGTH']
-                ELEMENT_SEPARATOR = di['ELEMENT_SEPARATOR']
-                CLASS_SEPARATOR = di['CLASS_SEPARATOR']
-                COMPRESSED_EXTENSION = di['COMPRESSED_EXTENSION']
-                ENCRYPTED_EXTENSION = di['ENCRYPTED_EXTENSION']
-                TRUNK_PATH = di['TRUNK_PATH']
-                TRUNK_EXTENSION = di['TRUNK_EXTENSION']
-                TRUNK_AUTO_SCAN = di['TRUNK_AUTO_SCAN']
-                TRUNK_AUTO_SCAN_FOLDERS = di['TRUNK_AUTO_SCAN_FOLDERS']
-            except KeyError as ke:
-                logger.error(f'Missing key in config file: {ke}; '
-                             f'Path: {_path}; '
-                             f'Use Config.create() to create default ')
-    else:
-        logger.warning(f'No config file at: {_path}; '
-                       f'Using default. Call Config.create() '
-                       f'to create a default config file')
-
-    @classmethod
-    def to_dict(cls):
-        return {key: value for key, value in cls.__dict__.items()
-                if key == key.upper()}
-
-    @classmethod
-    def create(cls, force=False, touch=False):
-        exists = os.path.exists(cls._path)
-        if force or not exists:
-            if exists:
-                os.remove(cls._path)
-            with open(cls._path, 'w') as file:
-                yaml.dump(cls._default, file)
-            cls.logger.debug(f'Created default config file:'
-                             f' {cls._path}')
-            cls.logger.warning(f'Module must '
-                               f'be reloaded to implement new configuration')
-        else:
-            if not touch:
-                raise MjoolnException(
-                    f'Settings file already exists. '
-                    f'Use force=True, '
-                    f'or edit file directly: {cls._path}')
-
-    @classmethod
-    def touch(cls):
-        cls.create(force=False, touch=True)
+# class Config:
+#     logger = logging.getLogger(__name__)
+#
+#     # Get paths for module configuration files
+#     if 'MJOOLN_HOME' in os.environ:
+#         _mjooln_home = os.environ.get('MJOOLN_HOME')
+#     else:
+#         _mjooln_home = os.path.join(os.path.expanduser('~'), '.mjooln')
+#         logger.info(f'\'MJOOLN_HOME\' not found in environment variables, '
+#                     f'using default: {_mjooln_home}')
+#     # Create .mjooln folder if it doesn't exist
+#     os.makedirs(_mjooln_home, exist_ok=True)
+#     _path = os.path.join(_mjooln_home,
+#                          'config.yaml').replace('\\', '/')
+#     _trunk_path = os.path.join(_mjooln_home,
+#                                'trunk.yaml').replace('\\', '/')
+#     ############################################################################
+#     # Defaults (must be uppercase only, see to_dict for why)
+#     # New elements must be added in from_dict method
+#     _default = {
+#         'PIXIE_IN_PIPELINE': True,
+#         'MINIMUM_ELEMENT_LENGTH': 1,
+#         'ELEMENT_SEPARATOR': '__',
+#         'CLASS_SEPARATOR': '___',
+#         'COMPRESSED_EXTENSION': 'gz',
+#         'ENCRYPTED_EXTENSION': 'aes',
+#         'TRUNK_PATH': _trunk_path,
+#         'TRUNK_EXTENSION': 'yaml',
+#         'TRUNK_AUTO_SCAN': True,
+#         'TRUNK_AUTO_SCAN_FOLDERS': None,  # None will use all mountpoints
+#     }
+#
+#     ############################################################################
+#     # Class variables
+#     PIXIE_IN_PIPELINE = _default['PIXIE_IN_PIPELINE']
+#     MINIMUM_ELEMENT_LENGTH = _default['MINIMUM_ELEMENT_LENGTH']
+#     ELEMENT_SEPARATOR = _default['ELEMENT_SEPARATOR']
+#     CLASS_SEPARATOR = _default['CLASS_SEPARATOR']
+#     COMPRESSED_EXTENSION = _default['COMPRESSED_EXTENSION']
+#     ENCRYPTED_EXTENSION = _default['ENCRYPTED_EXTENSION']
+#     TRUNK_PATH = _default['TRUNK_PATH']
+#     TRUNK_EXTENSION = _default['TRUNK_EXTENSION']
+#     TRUNK_AUTO_SCAN = _default['TRUNK_AUTO_SCAN']
+#     TRUNK_AUTO_SCAN_FOLDERS = _default['TRUNK_AUTO_SCAN_FOLDERS']
+#
+#     ############################################################################
+#     # Load settings from file if exists
+#     if os.path.exists(_path):
+#         with open(_path) as file:
+#             logger.info(f'Load config from file: {_path}')
+#             di = yaml.safe_load(file)
+#             try:
+#                 PIXIE_IN_PIPELINE = di['PIXIE_IN_PIPELINE']
+#                 MINIMUM_ELEMENT_LENGTH = di['MINIMUM_ELEMENT_LENGTH']
+#                 ELEMENT_SEPARATOR = di['ELEMENT_SEPARATOR']
+#                 CLASS_SEPARATOR = di['CLASS_SEPARATOR']
+#                 COMPRESSED_EXTENSION = di['COMPRESSED_EXTENSION']
+#                 ENCRYPTED_EXTENSION = di['ENCRYPTED_EXTENSION']
+#                 TRUNK_PATH = di['TRUNK_PATH']
+#                 TRUNK_EXTENSION = di['TRUNK_EXTENSION']
+#                 TRUNK_AUTO_SCAN = di['TRUNK_AUTO_SCAN']
+#                 TRUNK_AUTO_SCAN_FOLDERS = di['TRUNK_AUTO_SCAN_FOLDERS']
+#             except KeyError as ke:
+#                 logger.error(f'Missing key in config file: {ke}; '
+#                              f'Path: {_path}; '
+#                              f'Use Config.create() to create default ')
+#     else:
+#         logger.warning(f'No config file at: {_path}; '
+#                        f'Using default. Call Config.create() '
+#                        f'to create a default config file')
+#
+#     @classmethod
+#     def to_dict(cls):
+#         return {key: value for key, value in cls.__dict__.items()
+#                 if key == key.upper()}
+#
+#     @classmethod
+#     def create(cls, force=False, touch=False):
+#         exists = os.path.exists(cls._path)
+#         if force or not exists:
+#             if exists:
+#                 os.remove(cls._path)
+#             with open(cls._path, 'w') as file:
+#                 yaml.dump(cls._default, file)
+#             cls.logger.debug(f'Created default config file:'
+#                              f' {cls._path}')
+#             cls.logger.warning(f'Module must '
+#                                f'be reloaded to implement new configuration')
+#         else:
+#             if not touch:
+#                 raise MjoolnException(
+#                     f'Settings file already exists. '
+#                     f'Use force=True, '
+#                     f'or edit file directly: {cls._path}')
+#
+#     @classmethod
+#     def touch(cls):
+#         cls.create(force=False, touch=True)
 
 
 class Crypt:
@@ -408,17 +408,15 @@ class Dic:
     # configuration, or serialization
     _PRIVATE_STARTSWITH = '_'
 
-    __pixie = Config.PIXIE_IN_PIPELINE
-
     def __init__(self, *args, **kwargs):
         if len(args) == 1:
             if isinstance(args[0], dict):
                 self.add(args[0])
-            elif self.__pixie:
+            elif PIXIE_IN_PIPELINE:
                 raise PixieInPipeline(
                     'Only allowed argument for constructor is '
                     'a dict. Use kwargs, or inheritance for customization')
-        elif len(args) > 1 and self.__pixie:
+        elif len(args) > 1 and PIXIE_IN_PIPELINE:
             raise PixieInPipeline(
                 'Dic cannot be instantiated with multiple args, only '
                 'kwargs. Use inheritance for customization')
@@ -526,7 +524,7 @@ class Dic:
               indent=4 * ' ',
               width=80,
               flatten=False,
-              separator=Config.ELEMENT_SEPARATOR):
+              separator=ELEMENT_SEPARATOR):
         """
         Pretty print object attributes in terminal
 
@@ -561,7 +559,7 @@ class Dic:
 
     def print_flat(self,
                    ignore_private=True,
-                   separator=Config.ELEMENT_SEPARATOR):
+                   separator=ELEMENT_SEPARATOR):
         self.print(ignore_private=ignore_private,
                    separator=separator, flatten=True)
 
@@ -571,7 +569,7 @@ class Dic:
     # TODO: Figure out how to handle __vars__, what is the difference with _vars
 
     def to_flat(self,
-                sep=Config.ELEMENT_SEPARATOR,
+                sep=ELEMENT_SEPARATOR,
                 ignore_private=True):
         """
         Flatten dictionary to top level only by combining keys with the
@@ -590,12 +588,12 @@ class Dic:
     @classmethod
     def from_flat(cls,
                   di_flat: dict,
-                  sep=Config.ELEMENT_SEPARATOR):
+                  sep=ELEMENT_SEPARATOR):
         return cls.from_dict(cls.unflatten(di_flat,
                                            sep=sep))
 
     @classmethod
-    def _flatten(cls, di: dict, parent_key='', sep=Config.ELEMENT_SEPARATOR):
+    def _flatten(cls, di: dict, parent_key='', sep=ELEMENT_SEPARATOR):
         items = []
         for key, item in di.items():
             if parent_key:
@@ -609,11 +607,11 @@ class Dic:
         return dict(items)
 
     @classmethod
-    def flatten(cls, di: dict, sep=Config.ELEMENT_SEPARATOR):
+    def flatten(cls, di: dict, sep=ELEMENT_SEPARATOR):
         return cls._flatten(di, sep=sep)
 
     @classmethod
-    def unflatten(cls, di_flat: dict, sep=Config.ELEMENT_SEPARATOR):
+    def unflatten(cls, di_flat: dict, sep=ELEMENT_SEPARATOR):
         di = dict()
         for flat_key, item in di_flat.items():
             keys = flat_key.split(sep)
