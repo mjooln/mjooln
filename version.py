@@ -6,7 +6,7 @@ def to_int():
 
 
 def increment_int(version):
-    version[-1] = version[-1] + 1
+    version[-1] += version[-1]
     return version
 
 
@@ -24,7 +24,7 @@ def increment_line(first_line):
 
 def increment():
     from mjooln import File
-    file = File(__file__)
+    file = File(__file__).new('setup.py')
     full_file = file.read()
     lines = full_file.splitlines()
     lines[0] = increment_line(lines[0])

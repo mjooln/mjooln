@@ -9,10 +9,12 @@
 
 # Distribution
 dist/
+MANIFEST.in
 MANIFEST
 
 # Sphinx
 docs/_build/
-mjooln/__pycache__/
 
+# Tmp
+mjooln/__pycache__/
 *.pyc
