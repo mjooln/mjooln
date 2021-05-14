@@ -5,6 +5,8 @@ import uuid
 import datetime
 import pytz
 import dateutil
+import time
+
 from dateutil.parser import parse as dateparser
 from collections import namedtuple
 
@@ -599,6 +601,10 @@ class Zulu(datetime.datetime, Seed, Glass):
                                 f'Use Zulu.all_timezones() for a list '
                                 f'of actual timezones')
         return tz
+
+    @classmethod
+    def sleep(cls, seconds):
+        time.sleep(seconds)
 
     ############################################################################
     # Create methods

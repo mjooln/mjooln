@@ -3,6 +3,7 @@ import re
 import json
 import simplejson
 import yaml
+import time
 
 from cryptography.fernet import Fernet
 from cryptography.fernet import InvalidToken
@@ -655,3 +656,16 @@ class Doc(Dic):
     def to_yaml(self):
         doc = self.to_doc()
         return YAML.dumps(doc)
+
+
+class Tic:
+
+    def __init__(self):
+        self.start_time = time.time()
+
+    def toc(self, text=''):
+        elapsed_time = time.time() - self.start_time
+        if text:
+            return f'{text}: {elapsed_time:.3f} seconds'
+        else:
+            return elapsed_time

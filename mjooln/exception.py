@@ -28,6 +28,9 @@ class DocError(MjoolnException):
     pass
 
 
+class DocumentError(DocError):
+    pass
+
 class IdentityError(MjoolnException):
     pass
 
