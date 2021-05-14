@@ -1,37 +1,38 @@
 import os
 
 HOME = os.getenv('MJOOLN__HOME',
-                 os.path.join(os.path.expanduser('~'),
-                              '.mjooln')).replace('\\', '/')
+                 os.path.join(
+                     os.path.expanduser('~'),
+                     '.mjooln')
+                 ).replace('\\', '/')
 
-PIXIE_IN_PIPELINE = \
-    os.getenv('MJOOLN__PIXIE_IN_PIPELINE', 'true') == 'true'
+DEFAULT = {
+    'PIXIE_IN_PIPELINE': 'true',
+    'MINIMUM_WORD_LENGTH': 2,
+    'WORD_SEPARATOR': '__',
+    'CLASS_SEPARATOR': '___',
+    'COMPRESSED_EXTENSION': 'gz',
+    'ENCRYPTED_EXTENSION': 'aes',
+    'TRUNK__PATH': os.path.join(HOME, 'trunk.yaml').replace('\\', '/'),
+    'TRUNK__EXTENSION': 'yaml',
+    'TRUNK__AUTO_SCAN': 'true',
+    'TRUNK__AUTO_SCAN_FOLDERS': '',
+}
 
-MINIMUM_ELEMENT_LENGTH = \
-    os.getenv('MJOOLN__MINIMUM_ELEMENT_LENGTH', 1)
 
-ELEMENT_SEPARATOR = \
-    os.getenv('MJOOLN__ELEMENT_SEPARATOR', '__')
+def get_env(name):
+    public_name = 'MJOOLN__' + name
+    return os.getenv(public_name, DEFAULT[name])
 
-CLASS_SEPARATOR = \
-    os.getenv('MJOOLN__CLASS_SEPARATOR', '___')
 
-COMPRESSED_EXTENSION = \
-    os.getenv('MJOOLN__COMPRESSED_EXTENSION', 'gz')
+PIXIE_IN_PIPELINE = get_env('PIXIE_IN_PIPELINE') == 'true'
+MINIMUM_WORD_LENGTH = get_env('MINIMUM_WORD_LENGTH')
+WORD_SEPARATOR = get_env('WORD_SEPARATOR')
+CLASS_SEPARATOR = get_env('CLASS_SEPARATOR')
+COMPRESSED_EXTENSION = get_env('COMPRESSED_EXTENSION')
+ENCRYPTED_EXTENSION = get_env('ENCRYPTED_EXTENSION')
 
-ENCRYPTED_EXTENSION = \
-    os.getenv('MJOOLN__ENCRYPTED_EXTENSION', 'aes')
-
-TRUNK_PATH = \
-    os.getenv('MJOOLN__TRUNK_PATH',
-              os.path.join(HOME, 'trunk.yaml')).replace('\\', '/')
-
-TRUNK_EXTENSION = \
-    os.getenv('MJOOLN__TRUNK_EXTENSION', 'yaml')
-
-TRUNK_AUTO_SCAN = \
-    os.getenv('MJOOLN__TRUNK_AUTO_SCAN', 'true') == 'true'
-
-#: None will use all mountpoints
-TRUNK_AUTO_SCAN_FOLDERS = \
-    os.getenv('MJOOLN__TRUNK_AUTO_SCAN_FOLDERS', 'none') == 'none'
+TRUNK__PATH = get_env('TRUNK__PATH')
+TRUNK__EXTENSION = get_env('TRUNK__EXTENSION')
+TRUNK__AUTO_SCAN = get_env('TRUNK__AUTO_SCAN')
+TRUNK__AUTO_SCAN_FOLDERS = get_env('TRUNK__AUTO_SCAN_FOLDERS')

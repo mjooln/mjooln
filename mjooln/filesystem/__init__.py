@@ -208,7 +208,7 @@ class Path(Glass):
             p2.name()
                 'donald'
 
-        :return: Name of folder or file
+        :return: Text of folder or file
         :rtype: str
         """
         return os.path.basename(str(self))
@@ -510,14 +510,14 @@ class Folder(Path):
         .. warning:: Be careful using this, as there is no double check
             before all contents is deleted. Recursively
 
-        :param name: Name of folder. Required to verify deleting all
+        :param name: Text of folder. Required to verify deleting all
             contents
         :raise FolderError: If folder does not exist
         :return: Disk usage of folder and subfolders
         :rtype: int
         """
         if self.name() != name:
-            raise FolderError(f'Name of folder required to verify '
+            raise FolderError(f'Text of folder required to verify '
                               f'deletion: name={self.name()}')
         if self.exists():
             for name in os.listdir(self):

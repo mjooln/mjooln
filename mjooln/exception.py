@@ -31,11 +31,12 @@ class DocError(MjoolnException):
 class DocumentError(DocError):
     pass
 
+
 class IdentityError(MjoolnException):
     pass
 
 
-class InvalidElement(MjoolnException):
+class BadWord(MjoolnException):
     pass
 
 

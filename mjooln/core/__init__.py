@@ -123,6 +123,7 @@ class Math:
     """ Utility math methods
 
     """
+
     @classmethod
     def human_size(cls, size_bytes: int):
         """ Convert bytes to a human readable format
@@ -161,7 +162,7 @@ class Math:
         return f'{value:.{len_dec}f} {unit}'
 
 
-class Name:
+class Text:
     """ String utility functions
     """
     _CAMEL_TO_SNAKE = r'(?<!^)(?=[A-Z])'
@@ -174,7 +175,7 @@ class Name:
         """
         Convert camel to snake::
 
-            Name.camel_to_snake('ThisIsCamel')
+            Text.camel_to_snake('ThisIsCamel')
                 this_is_camel
         """
         return cls._RE_CAMEL_TO_SNAKE.sub('_', camel).lower()
@@ -184,7 +185,7 @@ class Name:
         """
         Convert snake to camel::
 
-            Name.snake_to_camel('this_is_snake')
+            Text.snake_to_camel('this_is_snake')
                 ThisIsSnake
         """
         # TODO: Implement regex instead
@@ -450,7 +451,7 @@ class Dic:
               indent=4 * ' ',
               width=80,
               flatten=False,
-              separator=ELEMENT_SEPARATOR):
+              separator=WORD_SEPARATOR):
         """
         Pretty print object attributes in terminal
 
@@ -485,7 +486,7 @@ class Dic:
 
     def print_flat(self,
                    ignore_private=True,
-                   separator=ELEMENT_SEPARATOR):
+                   separator=WORD_SEPARATOR):
         self.print(ignore_private=ignore_private,
                    separator=separator, flatten=True)
 
@@ -495,7 +496,7 @@ class Dic:
     # TODO: Figure out how to handle __vars__, what is the difference with _vars
 
     def to_flat(self,
-                sep=ELEMENT_SEPARATOR,
+                sep=WORD_SEPARATOR,
                 ignore_private=True):
         """
         Flatten dictionary to top level only by combining keys with the
@@ -514,12 +515,12 @@ class Dic:
     @classmethod
     def from_flat(cls,
                   di_flat: dict,
-                  sep=ELEMENT_SEPARATOR):
+                  sep=WORD_SEPARATOR):
         return cls.from_dict(cls.unflatten(di_flat,
                                            sep=sep))
 
     @classmethod
-    def _flatten(cls, di: dict, parent_key='', sep=ELEMENT_SEPARATOR):
+    def _flatten(cls, di: dict, parent_key='', sep=WORD_SEPARATOR):
         items = []
         for key, item in di.items():
             if parent_key:
@@ -533,11 +534,11 @@ class Dic:
         return dict(items)
 
     @classmethod
-    def flatten(cls, di: dict, sep=ELEMENT_SEPARATOR):
+    def flatten(cls, di: dict, sep=WORD_SEPARATOR):
         return cls._flatten(di, sep=sep)
 
     @classmethod
-    def unflatten(cls, di_flat: dict, sep=ELEMENT_SEPARATOR):
+    def unflatten(cls, di_flat: dict, sep=WORD_SEPARATOR):
         di = dict()
         for flat_key, item in di_flat.items():
             keys = flat_key.split(sep)
@@ -605,7 +606,7 @@ class Doc(Dic):
     YAML
 
     ..note:: to_doc and from_doc are meant to be overridden in child class if
-    elements are not serializable
+    attributes are not serializable
     """
 
     @classmethod
@@ -679,14 +680,12 @@ class Tic:
             return elapsed_time
 
 
-
-
-
-class Element(str, Seed, Glass):
+class Word(str, Seed, Glass):
     """
-    Defines element string with limitations
+    Defines a short string with limitations
 
-    - Minimum length is 2
+    - Minimum length is set in Environment with default 2,
+        empty word is 'n_o_n_e'
     - Allowed characters are
 
         - Lower case ascii ``a-z``
@@ -695,10 +694,10 @@ class Element(str, Seed, Glass):
 
     - Underscore and digits can not be the first character
     - Underscore can not be the last character
-    - Can not contain double underscore since it acts as separator for elements
+    - Can not contain double underscore since it acts as separator for words
       in :class:`.Key`
 
-    Sample elements::
+    Sample words::
 
         'simple'
         'with_longer_name'
@@ -724,7 +723,7 @@ class Element(str, Seed, Glass):
     @classmethod
     def is_seed(cls, str_: str):
         if len(str_) == 1:
-            if MINIMUM_ELEMENT_LENGTH > 1:
+            if MINIMUM_WORD_LENGTH > 1:
                 return False
             else:
                 return str_ in cls.ALLOWED_STARTSWITH
@@ -732,94 +731,98 @@ class Element(str, Seed, Glass):
             return super().is_seed(str_)
 
     @classmethod
-    def verify_element(cls, str_: str):
+    def none(cls):
+        return cls(cls.NONE)
+
+    @classmethod
+    def check(cls, str_: str):
         """
-        Verify that string is a valid element
+        Verify that string is a valid word
 
         :param str_: String to verify
-        :return: True if str_ is valid element, False if not
+        :return: True if str_ is valid word, False if not
         """
-        if len(str_) < MINIMUM_ELEMENT_LENGTH:
-            raise InvalidElement(
+        if len(str_) < MINIMUM_WORD_LENGTH:
+            raise BadWord(
                 f'Element too short. Element \'{str_}\' has '
                 f'length {len(str_)}, while minimum length '
-                f'is {MINIMUM_ELEMENT_LENGTH}')
+                f'is {MINIMUM_WORD_LENGTH}')
         if not str_[0] in cls.ALLOWED_STARTSWITH:
-            raise InvalidElement(f'Invalid startswith. Element \'{str_}\' '
-                                 f'cannot start with \'{str_[0]}\'. '
-                                 f'Allowed startswith characters are: '
-                                 f'{cls.ALLOWED_STARTSWITH}')
+            raise BadWord(f'Invalid startswith. Word \'{str_}\' '
+                          f'cannot start with \'{str_[0]}\'. '
+                          f'Allowed startswith characters are: '
+                          f'{cls.ALLOWED_STARTSWITH}')
         if not str_[-1] in cls.ALLOWED_ENDSWITH:
-            raise InvalidElement(f'Invalid endswith. Element \'{str_}\' '
-                                 f'cannot end with \'{str_[-1]}\'. '
-                                 f'Allowed endswith characters are: '
-                                 f'{cls.ALLOWED_ENDSWITH}')
+            raise BadWord(f'Invalid endswith. Word \'{str_}\' '
+                          f'cannot end with \'{str_[-1]}\'. '
+                          f'Allowed endswith characters are: '
+                          f'{cls.ALLOWED_ENDSWITH}')
         invalid_characters = [x for x in str_ if x not in
                               cls.ALLOWED_CHARACTERS]
         if len(invalid_characters) > 0:
-            raise InvalidElement(
-                f'Invalid character(s). Element \'{str_}\' cannot '
+            raise BadWord(
+                f'Invalid character(s). Word \'{str_}\' cannot '
                 f'contain any of {invalid_characters}. '
                 f'Allowed characters are: '
                 f'{cls.ALLOWED_CHARACTERS}')
-        if ELEMENT_SEPARATOR in str_:
-            raise InvalidElement(
-                f'Element contains element separator, which is '
-                f'reserved for separating Elements in a Key.'
-                f'Element \'{str_}\' cannot contain '
+        if WORD_SEPARATOR in str_:
+            raise BadWord(
+                f'Word contains word separator, which is '
+                f'reserved for separating words in a Key.'
+                f'Word \'{str_}\' cannot contain '
                 f'\'{CLASS_SEPARATOR}\'')
 
     @classmethod
-    def elf(cls, element):
-        """ Attempts to interpret input as a valid element
+    def elf(cls, word):
+        """ Attempts to interpret input as a valid word
 
         .. warning: Elves are fickle and rude
 
-        :param element: Input element string or element class
-        :type element: str or Element
+        :param word: Input word string or word class
+        :type word: str or Word
         :return: Element
         """
-        if isinstance(element, Element):
-            return element
-        elif cls.is_seed(element):
-            return cls(element)
+        if isinstance(word, Word):
+            return word
+        elif cls.is_seed(word):
+            return cls(word)
         else:
-            _original = element
-            if ELEMENT_SEPARATOR in element:
+            _original = word
+            if WORD_SEPARATOR in word:
                 raise AngryElf(f'This looks more like a Key: \'{_original}\'; '
                                f'Try the Key.elf() not me. In case you '
                                f'didn\'t notice I\'m the Element.elf()')
-            if '  ' in element:
-                element = element.replace(' ', '')
+            if '  ' in word:
+                word = word.replace(' ', '')
             else:
-                element = element.replace(' ', '_')
-            if ELEMENT_SEPARATOR in element:
-                raise AngryElf(f'This looks more like a Key: \'{element}\'; '
+                word = word.replace(' ', '_')
+            if WORD_SEPARATOR in word:
+                raise AngryElf(f'This looks more like a Key: \'{word}\'; '
                                f'Try the Key.elf() not me. In case you '
                                f'didn\'t notice I\'m the Element.elf()')
-            element = Name.camel_to_snake(element)
-            if cls.is_seed(element):
-                return cls(element)
+            word = Text.camel_to_snake(word)
+            if cls.is_seed(word):
+                return cls(word)
             else:
                 raise AngryElf(f'Cannot for the bleeding world figure out '
                                f'how to make an Element from this sorry '
                                f'excuse of a string: {_original}')
 
     def __new__(cls,
-                element: str):
+                word: str):
         if PIXIE_IN_PIPELINE:
             try:
-                cls.verify_element(element)
-            except InvalidElement as ie:
-                raise PixieInPipeline(f'Invalid element: {ie}') from ie
+                cls.check(word)
+            except BadWord as ie:
+                raise PixieInPipeline(f'Invalid word: {ie}') from ie
         else:
-            if not cls.is_seed(element):
-                raise InvalidElement(f'Invalid element: {element}')
-        self = super(Element, cls).__new__(cls, element)
+            if not cls.is_seed(word):
+                raise BadWord(f'Invalid word: {word}')
+        self = super(Word, cls).__new__(cls, word)
         return self
 
     def __repr__(self):
-        return f'Element(\'{self}\')'
+        return f'Word(\'{self}\')'
 
 
 class Identity(str, Seed, Glass):
@@ -952,9 +955,9 @@ class Key(str, Seed, Glass):
         'with_longer_name'
         'digit1'
         'longer_digit2'
-        'element_one__element_two__element_three'
-        'element1__element2__element3'
-        'element_1__element_2__element_3'
+        'word_one__word_two__word_three'
+        'word1__word2__word3'
+        'word_1__word_2__word_3'
 
     """
 
@@ -975,8 +978,8 @@ class Key(str, Seed, Glass):
         if PIXIE_IN_PIPELINE:
             try:
                 cls.verify_key(key)
-            except InvalidElement as ie:
-                raise PixieInPipeline('Invalid element in key') from ie
+            except BadWord as ie:
+                raise PixieInPipeline('Invalid word in key') from ie
             except InvalidKey as ik:
                 raise PixieInPipeline('Invalid key') from ik
         if not cls.is_seed(key):
@@ -999,12 +1002,12 @@ class Key(str, Seed, Glass):
         :param key: String to check
         :return: True if string is valid key, False if not
         """
-        if not len(key) >= MINIMUM_ELEMENT_LENGTH:
+        if not len(key) >= MINIMUM_WORD_LENGTH:
             raise InvalidKey(f'Key too short. Key \'{key}\' has length '
                              f'{len(key)}, while minimum length is '
-                             f'{MINIMUM_ELEMENT_LENGTH}')
+                             f'{MINIMUM_WORD_LENGTH}')
         if CLASS_SEPARATOR in key:
-            raise InvalidKey(f'Key contains element reserved as class '
+            raise InvalidKey(f'Key contains word reserved as class '
                              f'separator. '
                              f'Key \'{key}\' cannot contain '
                              f'\'{CLASS_SEPARATOR}\'')
@@ -1014,9 +1017,9 @@ class Key(str, Seed, Glass):
                              f'Allowed startswith characters are: '
                              f'{cls.ALLOWED_STARTSWITH}')
 
-        elements = key.split(ELEMENT_SEPARATOR)
-        for element in elements:
-            Element.verify_element(element)
+        words = key.split(WORD_SEPARATOR)
+        for word in words:
+            Word.check(word)
 
     def elements(self):
         """
@@ -1032,7 +1035,7 @@ class Key(str, Seed, Glass):
 
         :returns: [Element]
         """
-        return [Element(x) for x in self.split(ELEMENT_SEPARATOR)]
+        return [x for x in self.split(WORD_SEPARATOR)]
 
     def with_separator(self,
                        separator: str):
@@ -1155,7 +1158,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         Zulu(dt)
             Zulu(2020, 5, 22, 22, 0, tzinfo=<UTC>)
 
-    Zulu has element access like datetime, in addition to string convenience
+    Zulu has word access like datetime, in addition to string convenience
     attributes::
 
         z = Zulu()
@@ -1995,7 +1998,7 @@ class Atom(Doc, Seed, Glass):
         if elements is None:
             return [str(self.__key)]
         return self._elements(self.__key.elements(), elements,
-                              sep=ELEMENT_SEPARATOR)
+                              sep=WORD_SEPARATOR)
 
     def date_elements(self, elements=3):
         if elements is None:
@@ -2010,4 +2013,3 @@ class Atom(Doc, Seed, Glass):
         return self._elements([self.__zulu.str.hour,
                                self.__zulu.str.minute,
                                self.__zulu.str.second], elements)
-
