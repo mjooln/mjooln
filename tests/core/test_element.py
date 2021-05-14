@@ -2,7 +2,7 @@ import pytest
 
 from mjooln.environment import *
 from mjooln.exception import *
-from mjooln.atom import Element, InvalidElement
+from mjooln.core import *
 
 
 def test_element():

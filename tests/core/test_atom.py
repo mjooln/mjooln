@@ -1,7 +1,6 @@
 import pytest
 
-from mjooln.environment import *
-from mjooln.atom import Atom, AtomError, Zulu, Key, Identity
+from mjooln.core import *
 
 
 def test_atom():

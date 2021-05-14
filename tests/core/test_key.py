@@ -1,8 +1,6 @@
 import pytest
 
-from mjooln.environment import *
-from mjooln.exception import *
-from mjooln.atom import Key
+from mjooln.core import *
 
 
 def test_key():

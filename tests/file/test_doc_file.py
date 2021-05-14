@@ -1,7 +1,6 @@
 import pytest
-from mjooln.exception import *
-from mjooln.atom import Zulu
-from mjooln.file.doc import Document
+
+from mjooln.file import *
 
 
 def test_save_and_load(tmp_folder):

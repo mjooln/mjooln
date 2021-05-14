@@ -1,4 +1,4 @@
-from mjooln.core import Name
+from mjooln.core import *
 
 
 def test_camel_to_snake():
