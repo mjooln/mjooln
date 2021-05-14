@@ -1,10 +1,10 @@
-mjooln.atom package
-===================
+mjooln\.atom package
+====================
 
 Module contents
 ---------------
 
 .. automodule:: mjooln.atom
-   :members:
-   :undoc-members:
-   :show-inheritance:
+    :members:
+    :undoc-members:
+    :show-inheritance:

@@ -10,7 +10,7 @@ from collections import namedtuple
 
 from mjooln.environment import *
 from mjooln.exception import *
-from mjooln.core import Seed, Glass, Doc
+from mjooln.core import Seed, Glass, Doc, Name
 
 
 class Element(str, Seed, Glass):
@@ -23,6 +23,7 @@ class Element(str, Seed, Glass):
         - Lower case ascii ``a-z``
         - Digits ``0-9``
         - Underscore ``_``
+
     - Underscore and digits can not be the first character
     - Underscore can not be the last character
     - Can not contain double underscore since it acts as separator for elements
@@ -62,12 +63,6 @@ class Element(str, Seed, Glass):
             return super().is_seed(str_)
 
     @classmethod
-    def pixie(cls, str_: str):
-        if not cls.__pixie:
-            cls.verify_element(str_)
-        return cls(str_)
-
-    @classmethod
     def verify_element(cls, str_: str):
         """
         Verify that string is a valid element
@@ -105,21 +100,41 @@ class Element(str, Seed, Glass):
                 f'Element \'{str_}\' cannot contain '
                 f'\'{CLASS_SEPARATOR}\'')
 
-    # @classmethod
-    # def elf(cls, element):
-    #     """ Allows key class to pass through instead of throwing exception
-    #
-    #     :param element: Input element string or element class
-    #     :type element: str or Element
-    #     :return: Element
-    #     """
-    #     # Convert to snake_case if is CamelCase
-    #     if not element[0].isdigit() and
-    #     # TODO: Handle input and guess a conversion that would match criteria
-    #     if isinstance(element, Element):
-    #         return element
-    #     else:
-    #         return cls(element)
+    @classmethod
+    def elf(cls, element):
+        """ Attempts to interpret input as a valid element
+
+        .. warning: Elves are fickle and rude
+
+        :param element: Input element string or element class
+        :type element: str or Element
+        :return: Element
+        """
+        if isinstance(element, Element):
+            return element
+        elif cls.is_seed(element):
+            return cls(element)
+        else:
+            _original = element
+            if ELEMENT_SEPARATOR in element:
+                raise AngryElf(f'This looks more like a Key: \'{_original}\'; '
+                               f'Try the Key.elf() not me. In case you '
+                               f'didn\'t notice I\'m the Element.elf()')
+            if '  ' in element:
+                element = element.replace(' ', '')
+            else:
+                element = element.replace(' ', '_')
+            if ELEMENT_SEPARATOR in element:
+                raise AngryElf(f'This looks more like a Key: \'{element}\'; '
+                               f'Try the Key.elf() not me. In case you '
+                               f'didn\'t notice I\'m the Element.elf()')
+            element = Name.camel_to_snake(element)
+            if cls.is_seed(element):
+                return cls(element)
+            else:
+                raise AngryElf(f'Cannot for the bleeding world figure out '
+                               f'how to make an Element from this sorry '
+                               f'excuse of a string: {_original}')
 
     def __new__(cls,
                 element: str):
@@ -127,7 +142,7 @@ class Element(str, Seed, Glass):
             try:
                 cls.verify_element(element)
             except InvalidElement as ie:
-                raise PixieInPipeline('Invalid element') from ie
+                raise PixieInPipeline(f'Invalid element: {ie}') from ie
         else:
             if not cls.is_seed(element):
                 raise InvalidElement(f'Invalid element: {element}')
@@ -303,6 +318,10 @@ class Key(str, Seed, Glass):
     def __repr__(self):
         return f'Key(\'{self}\')'
 
+    def __iter__(self):
+        for element in self.elements():
+            yield element
+
     @classmethod
     def verify_key(cls, key: str):
         """
@@ -372,6 +391,8 @@ class Key(str, Seed, Glass):
         """
         if isinstance(key, Key):
             return key
+        elif Key.is_seed(key):
+            return cls(key)
         else:
             _original_class = None
             if not isinstance(key, str):

@@ -649,7 +649,7 @@ class Folder(Path):
         fo_str = str(self)
         for path in self.walk(include_files=include_files,
                               include_folders=include_folders):
-            level = path.replace(fo_str, '').count('/')
+            level = str(path).replace(fo_str, '').count('/')
             path_indent = ' ' * indent * level
             path_tag = ''
             if path.is_folder():

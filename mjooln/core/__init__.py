@@ -1,5 +1,3 @@
-import os
-import logging
 import base64
 import re
 import json
@@ -99,6 +97,7 @@ class Crypt:
 
 
 class Glass:
+
     @classmethod
     def glass(cls, *args, **kwargs):
         """
@@ -112,8 +111,17 @@ class Glass:
 
 
 class Math:
+    """ Utility math methods
+
+    """
     @classmethod
     def human_size(cls, size_bytes: int):
+        """ Convert bytes to a human readable format
+
+        :type size_bytes: int
+        :return: Tuple of size as a float and unit as a string
+        :rtype: (float, str)
+        """
         # 2**10 = 1024
         power = 2 ** 10
         n = 0
@@ -128,6 +136,13 @@ class Math:
     def bytes_to_human(cls,
                        size_bytes: int,
                        min_precision=5):
+        """
+        Convert size in bytes to human readable string
+
+        :param size_bytes: Bytes
+        :param min_precision: Minimum precision in number of digits
+        :return:
+        """
         value, unit = cls.human_size(size_bytes=size_bytes)
         len_int = len(str(int(value)))
         if len_int >= min_precision or unit == 'B':
@@ -138,6 +153,8 @@ class Math:
 
 
 class Name:
+    """ String utility functions
+    """
     _CAMEL_TO_SNAKE = r'(?<!^)(?=[A-Z])'
     _SNAKE_TO_CAMEL = r'(.+?)_([a-z])'
     _RE_CAMEL_TO_SNAKE = re.compile(_CAMEL_TO_SNAKE)
@@ -168,10 +185,10 @@ class Name:
 
 class Seed:
     """
-    Convenience methods for string representation of an object
+    Convenience methods for unique string representation of an object
 
     Object can be created with the method ``from_seed()``, but the method
-    must be overridden in child class. Find methods use the class variable
+    must be overridden in child class. ``find`` methods use the class variable
     ``REGEX``, which must also be overridden in child class
 
     If the seed has a fixed length, this can be specified in the class
@@ -302,10 +319,10 @@ class Dic:
 
     Private variables start with underscore, and are ignored by default.
 
-    .. note:: Meant for inheritance and not direct use
+    .. note:: Meant for inheritance and not direct use, but can be initialized
+    with a dictionary and will then serve as a struct, where keys can be
+    accessed using dot notation
     """
-    # Maybe even require equal keys if adding. I.e. only to be used for
-    # configuration, or serialization
     _PRIVATE_STARTSWITH = '_'
 
     def __init__(self, *args, **kwargs):

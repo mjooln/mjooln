@@ -1,18 +1,10 @@
-mjooln.file package
-===================
-
-Submodules
-----------
-
-.. toctree::
-   :maxdepth: 4
-
-   mjooln.file.doc
+mjooln\.file package
+====================
 
 Module contents
 ---------------
 
 .. automodule:: mjooln.file
-   :members:
-   :undoc-members:
-   :show-inheritance:
+    :members:
+    :undoc-members:
+    :show-inheritance:

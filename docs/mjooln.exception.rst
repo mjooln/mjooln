@@ -1,7 +1,7 @@
-mjooln.exception module
-=======================
+mjooln\.exception module
+========================
 
 .. automodule:: mjooln.exception
-   :members:
-   :undoc-members:
-   :show-inheritance:
+    :members:
+    :undoc-members:
+    :show-inheritance:

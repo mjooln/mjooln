@@ -1,7 +1,7 @@
-mjooln.environment module
-=========================
+mjooln\.environment module
+==========================
 
 .. automodule:: mjooln.environment
-   :members:
-   :undoc-members:
-   :show-inheritance:
+    :members:
+    :undoc-members:
+    :show-inheritance:
