@@ -1,8 +1,9 @@
 import pytest
 
-from mjooln.file import *
+from mjooln.filesystem import *
 
 _num_items = 3
+
 
 # TODO: Add check for is_empty, is_null and delete, with exceptions
 
@@ -36,10 +37,16 @@ def paths(tmp_folder):
     paths['not_folders'] = _make(tmp_folder, '', 'not_folder_{}', True, False)
     subfolder = paths['folders'][0]
     for i in range(_num_items):
-        paths['files_in_folder'] = _make(tmp_folder, subfolder, 'file_in_folder_{}.txt', False, True)
-        paths['not_files_in_folder'] = _make(tmp_folder, subfolder, 'not_file_in_folder_{}.txt', False, False)
-        paths['folders_in_folder'] = _make(tmp_folder, subfolder, 'folder_in_folder_{}', True, True)
-        paths['not_folders_in_folder'] = _make(tmp_folder, subfolder, 'not_folder_in_folder_{}', True, False)
+        paths['files_in_folder'] = _make(tmp_folder, subfolder,
+                                         'file_in_folder_{}.txt', False, True)
+        paths['not_files_in_folder'] = _make(tmp_folder, subfolder,
+                                             'not_file_in_folder_{}.txt', False,
+                                             False)
+        paths['folders_in_folder'] = _make(tmp_folder, subfolder,
+                                           'folder_in_folder_{}', True, True)
+        paths['not_folders_in_folder'] = _make(tmp_folder, subfolder,
+                                               'not_folder_in_folder_{}', True,
+                                               False)
 
     yield paths
 
@@ -64,7 +71,7 @@ def test_drives():
 
 
 def test_network_drive():
-    nd =  Path('\\\\some network drive')
+    nd = Path('\\\\some network drive')
     assert nd == '//some network drive'
     assert nd.is_network_drive()
     assert nd.on_network_drive()
@@ -163,12 +170,6 @@ def test_created_and_modified(paths):
         m = f.modified()
         n = Zulu.now()
         assert n > c
-        assert n-c < Zulu.delta(seconds=5)
+        assert n - c < Zulu.delta(seconds=5)
         assert n > m
-        assert n-m < Zulu.delta(seconds=5)
-
-
-
-
-
-
+        assert n - m < Zulu.delta(seconds=5)

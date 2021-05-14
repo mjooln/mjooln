@@ -1972,7 +1972,7 @@ class Atom(Doc, Seed, Glass):
         :param sep: Custom separator
         :return: str
         """
-        return sep.join(str(self).split(Config.CLASS_SEPARATOR))
+        return sep.join(str(self).split(CLASS_SEPARATOR))
 
     @classmethod
     def level_count(cls,
@@ -1995,7 +1995,7 @@ class Atom(Doc, Seed, Glass):
         if elements is None:
             return [str(self.__key)]
         return self._elements(self.__key.elements(), elements,
-                              sep=Config.ELEMENT_SEPARATOR)
+                              sep=ELEMENT_SEPARATOR)
 
     def date_elements(self, elements=3):
         if elements is None:

@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.file import *
+from mjooln.filesystem import *
 
 
 def test_touch(tmp_folder):

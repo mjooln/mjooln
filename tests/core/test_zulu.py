@@ -118,9 +118,23 @@ def test_range():
     assert r == ra
 
 
+def test_delta():
+    z1 = Zulu(2020, 1, 1)
+    z2 = z1 + Zulu.delta(days=2)
+    assert isinstance(z2, Zulu)
+    z3 = Zulu(2020, 1, 3)
+    assert z3 == z2
+
+    d1 = Zulu.delta(days=1)
+    d2 = Zulu.delta(hours=1)
+    assert d1 + d2 == Zulu.delta(hours=1, days=1)
+
+
 def test_from_seed():
     seed = '20200106T073022u399776Z'
+    z2 = Zulu(2020, 1, 6, 7, 30, 22, 399776)
     z = Zulu.from_seed(seed)
+    assert z == z2
     assert str(z) == seed
     assert z.seed() == seed
 
@@ -129,7 +143,7 @@ def test_find_seed():
     z1 = Zulu(2020, 1, 1)
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
-    text = f'A text {z1} with {z2} more than one {z3} stub within'
+    text = f'A text {z1} with {z2} more than one {z3} seed within'
     with pytest.raises(BadSeed):
         Zulu.find_seed(text)
 
@@ -138,7 +152,7 @@ def test_find_seed():
         Zulu.find_seed(text)
 
     for z in [z1, z2, z3]:
-        text = f'A text with {z} one stub within'
+        text = f'A text with {z} one seed within'
         res = Zulu.find_seed(text)
         assert res == z
 
@@ -147,7 +161,7 @@ def test_find_seeds():
     z1 = Zulu(2020, 1, 1)
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
-    text = f'A text {z1} with {z2} more than one {z3} stub within'
+    text = f'A text {z1} with {z2} more than one {z3} seed within'
     zs = Zulu.find_seeds(text)
     assert len(zs) == 3
     assert (z1, z2, z3) == tuple(zs)
@@ -162,6 +176,11 @@ def test_parse_isostr():
     z = Zulu.from_iso(isostr)
     assert z.iso() == isostr
     assert str(z) == stub
+
+    z = Zulu.now()
+    isostr = z.iso()
+    z2 = Zulu.from_iso(isostr)
+    assert z2 == z
 
 
 def test_zulu_strings():

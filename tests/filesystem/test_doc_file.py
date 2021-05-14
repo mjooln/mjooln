@@ -1,7 +1,6 @@
 import pytest
 
-from mjooln.file import *
-
+from mjooln.filesystem import *
 
 def test_save_and_load(tmp_folder):
     file = tmp_folder.file('my_docfile.json')
