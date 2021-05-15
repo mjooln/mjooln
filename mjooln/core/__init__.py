@@ -319,7 +319,8 @@ class Seed:
         Get seed of current object.
 
         Default is ``str(self)``
-        :return: Seed
+
+        :return: :class:`Seed`
         """
         return str(self)
 
@@ -330,8 +331,26 @@ class Dic:
     Private variables start with underscore, and are ignored by default.
 
     .. note:: Meant for inheritance and not direct use, but can be initialized
-    with a dictionary and will then serve as a struct, where keys can be
-    accessed using dot notation
+        with a dictionary and will then serve as a struct, where keys can be
+        accessed using dot notation
+
+    Direct use example::
+
+        dic = Dic(a=1, b=2, c='three')
+        dic.to_dict()
+            {'a': 1, 'b': 2, 'c': 'three'}
+        dic.a
+            1
+        dic.b
+            2
+        dic.c
+            'three'
+
+        dic.c = 'four'
+        dic.to_dict()
+            {'a': 1, 'b': 2, 'c': 'four'}
+
+
     """
     _PRIVATE_STARTSWITH = '_'
 
@@ -499,8 +518,8 @@ class Dic:
                 sep=WORD_SEPARATOR,
                 ignore_private=True):
         """
-        Flatten dictionary to top elements only by combining keys with the
-        given separator
+        Flatten dictionary to top elements only by combining keys of
+         sub dictionaries with the given separator
 
         :param sep: Separator to use, default is double underscore (__)
         :type sep: str
@@ -535,10 +554,25 @@ class Dic:
 
     @classmethod
     def flatten(cls, di: dict, sep=WORD_SEPARATOR):
+        """
+        Flattens input dictionary with given separator
+        :param di: Input dictionary
+        :param sep: Separator (default is \'__\')
+        :return: Flattened dictionary
+        :rtype: dict
+        """
         return cls._flatten(di, sep=sep)
 
     @classmethod
     def unflatten(cls, di_flat: dict, sep=WORD_SEPARATOR):
+        """
+        Unflattens input dictionary using the input separator to split into
+        sub dictionaries
+        :param di_flat: Input dictionary
+        :param sep: Separator (default is \'__\')
+        :return: Dictionary
+        :rtype: dict
+        """
         di = dict()
         for flat_key, item in di_flat.items():
             keys = flat_key.split(sep)
@@ -563,6 +597,8 @@ class JSON:
         :param human: Human readable flag
         :param sort_keys: Sort key flag (human readable only)
         :param indent: Indent to use (human readable only)
+        :return: JSON string
+        :rtype: str
         """
         if human:
             return simplejson.dumps(dic, sort_keys=sort_keys, indent=indent)
@@ -574,7 +610,9 @@ class JSON:
         """ Parse JSON string to dictionary
 
         :param json_string: JSON string
-        :return: dict
+        :type json_string: str
+        :return: Dictionary
+        :rtype: dict
         """
         return simplejson.loads(json_string)
 
@@ -582,16 +620,26 @@ class JSON:
 class YAML:
 
     @classmethod
-    def dumps(cls, dic):
+    def dumps(cls, di: dict):
         """
-        Convert dictionary to yaml
+        Convert dictionary to YAML string
+
+        :param di: Input dictionary
+        :type di: dict
+        :return: YAML string
+        :rtype: str
         """
-        return yaml.safe_dump(dic)
+        return yaml.safe_dump(di)
 
     @classmethod
     def loads(cls, yaml_str):
         """
-        Convert yaml string to dictionary
+        Convert YAML string to dictionary
+
+        :param yaml_str: Input YAML string
+        :type yaml_str: str
+        :return: Dictionary
+        :rtype: dict
         """
         return yaml.safe_load(yaml_str)
 
@@ -605,8 +653,9 @@ class Doc(Dic):
     Enables child classes to mirror attributes, dictionaries, JSON and
     YAML
 
-    ..note:: to_doc and from_doc are meant to be overridden in child class if
-    attributes are not serializable
+    .. note:: ``to_doc`` and ``from_doc`` are meant to be overridden in
+        child class if attributes are not serializable. Both methods are
+        used by JSON and YAML conversions
     """
 
     @classmethod
@@ -614,7 +663,7 @@ class Doc(Dic):
         """
         Convert input dictionary to correct types and return object
 
-        ..note:: Override in child class to handle custom types
+        .. note:: Override in child class to handle custom types
 
         :param doc: Dictionary with serializable items only
         :return: New Doc object instantiated with input dictionary
@@ -625,24 +674,46 @@ class Doc(Dic):
     @classmethod
     def from_json(cls,
                   json_string: str):
+        """
+        Create :class:`Doc` from input JSON string
+        :param json_string: JSON string
+        :return: Doc
+        """
         doc = JSON.loads(json_string=json_string)
         return cls.from_doc(doc)
 
     @classmethod
     def from_yaml(cls,
                   yaml_string: str):
+        """
+        Create :class:`Doc` from input YAML string
+        :param yaml_string: YAML string
+        :return: Doc
+        """
         doc = YAML.loads(yaml_string)
         return cls.from_doc(doc)
 
     def add_yaml(self,
                  yaml_string: str,
                  ignore_private=True):
+        """
+        Convert input YAML string to dictionary and add to current object
+
+        :param yaml_string: YAML string
+        :return: Doc
+        """
         dic = YAML.loads(yaml_string)
         self.add(dic, ignore_private=ignore_private)
 
     def add_json(self,
                  json_string: str,
                  ignore_private=True):
+        """
+        Convert input JSON string to dictionary and add to current object
+
+        :param json_string: JSON string
+        :return: Doc
+        """
         dic = JSON.loads(json_string)
         self.add(dic, ignore_private=ignore_private)
 
@@ -659,15 +730,41 @@ class Doc(Dic):
         return doc
 
     def to_json(self, human: bool = False):
+        """
+        Convert object to JSON string
+        :param human: Use human readable format
+        :return: JSON string
+        :rtype: str
+        """
         doc = self.to_doc()
         return JSON.dumps(doc, human=human)
 
     def to_yaml(self):
+        """
+        Convert object to YAML string
+        :return: YAML string
+        :rtype: str
+        """
         doc = self.to_doc()
         return YAML.dumps(doc)
 
 
 class Tic:
+    """
+    Time counter
+
+    Example::
+
+        tic = Tic()
+
+        (wait a bit)
+
+        tic.toc()
+            2.5361578464508057
+
+        tic.toc('Elapsed time')
+            'Elapsed time: 17.219 seconds'
+    """
 
     def __init__(self):
         self.start_time = time.time()
@@ -684,7 +781,7 @@ class Word(str, Seed, Glass):
     """
     Defines a short string with limitations
 
-    - Minimum length is set in Environment with default 2,
+    - Minimum length is set in Environment with default 1,
         empty word is 'n_o_n_e'
     - Allowed characters are
 
@@ -735,48 +832,50 @@ class Word(str, Seed, Glass):
         return cls(cls.NONE)
 
     @classmethod
-    def check(cls, str_: str):
+    def check(cls, word: str):
         """
-        Verify that string is a valid word
+        Check that string is a valid word
 
-        :param str_: String to verify
-        :return: True if str_ is valid word, False if not
+        :param word: String to check
+        :type word: str
+        :return: True if ``word`` is valid word, False if not
+        :rtype: bool
         """
-        if len(str_) < MINIMUM_WORD_LENGTH:
+        if len(word) < MINIMUM_WORD_LENGTH:
             raise BadWord(
-                f'Element too short. Element \'{str_}\' has '
-                f'length {len(str_)}, while minimum length '
+                f'Element too short. Element \'{word}\' has '
+                f'length {len(word)}, while minimum length '
                 f'is {MINIMUM_WORD_LENGTH}')
-        if not str_[0] in cls.ALLOWED_STARTSWITH:
-            raise BadWord(f'Invalid startswith. Word \'{str_}\' '
-                          f'cannot start with \'{str_[0]}\'. '
+        if not word[0] in cls.ALLOWED_STARTSWITH:
+            raise BadWord(f'Invalid startswith. Word \'{word}\' '
+                          f'cannot start with \'{word[0]}\'. '
                           f'Allowed startswith characters are: '
                           f'{cls.ALLOWED_STARTSWITH}')
-        if not str_[-1] in cls.ALLOWED_ENDSWITH:
-            raise BadWord(f'Invalid endswith. Word \'{str_}\' '
-                          f'cannot end with \'{str_[-1]}\'. '
+        if not word[-1] in cls.ALLOWED_ENDSWITH:
+            raise BadWord(f'Invalid endswith. Word \'{word}\' '
+                          f'cannot end with \'{word[-1]}\'. '
                           f'Allowed endswith characters are: '
                           f'{cls.ALLOWED_ENDSWITH}')
-        invalid_characters = [x for x in str_ if x not in
+        invalid_characters = [x for x in word if x not in
                               cls.ALLOWED_CHARACTERS]
         if len(invalid_characters) > 0:
             raise BadWord(
-                f'Invalid character(s). Word \'{str_}\' cannot '
+                f'Invalid character(s). Word \'{word}\' cannot '
                 f'contain any of {invalid_characters}. '
                 f'Allowed characters are: '
                 f'{cls.ALLOWED_CHARACTERS}')
-        if WORD_SEPARATOR in str_:
+        if WORD_SEPARATOR in word:
             raise BadWord(
                 f'Word contains word separator, which is '
                 f'reserved for separating words in a Key.'
-                f'Word \'{str_}\' cannot contain '
+                f'Word \'{word}\' cannot contain '
                 f'\'{CLASS_SEPARATOR}\'')
 
     @classmethod
     def elf(cls, word):
         """ Attempts to interpret input as a valid word
 
-        .. warning: Elves are fickle and rude
+        .. warning: Elves are fickle
 
         :param word: Input word string or word class
         :type word: str or Word
@@ -942,9 +1041,10 @@ class Key(str, Seed, Glass):
         - Digits (0-9)
         - Underscore (``_``)
         - Double underscore (``__``)
+
     - Underscore and digits can not be the first character
     - Underscore can not be the last character
-    - The double underscore act as separator for :class:`.Element`s
+    - The double underscore act as separator for :class:`.Word`
       in the key
     - Triple underscore is reserved for separating keys from other keys or
       seeds, such as in class :class:`.Atom`
@@ -991,7 +1091,7 @@ class Key(str, Seed, Glass):
         return f'Key(\'{self}\')'
 
     def __iter__(self):
-        for element in self.elements():
+        for element in self.words():
             yield element
 
     @classmethod
@@ -1021,19 +1121,19 @@ class Key(str, Seed, Glass):
         for word in words:
             Word.check(word)
 
-    def elements(self):
+    def words(self):
         """
-        Return list of elements in key (separated by double underscore)
+        Return list of words in key (separated by double underscore)
 
         Example::
 
             key = Key('some_key__with_two__no_three_elements')
-            key.elements()
+            key.words()
                 ['some_key', 'with_two', 'three_elements']
-            key.elements()[0]
-                Element('some_key)
+            key.words()[0]
+                Word('some_key)
 
-        :returns: [Element]
+        :returns: [:class:`.Word`]
         """
         return [x for x in self.split(WORD_SEPARATOR)]
 
@@ -1051,12 +1151,15 @@ class Key(str, Seed, Glass):
         :type separator: str
         :return: str
         """
-        return separator.join(self.elements())
+        return separator.join(self.words())
 
     @classmethod
     def elf(cls, key):
-        """ Allows key class to pass through instead of throwing exception
+        """ Attempts to create a valid key based on the input
 
+        .. warning:: Elves are fickle
+
+        :raise AngryElf: If a valid key cannot be created
         :param key: Input key string or key class
         :type key: str or Key
         :return: Key
@@ -1093,13 +1196,10 @@ class Key(str, Seed, Glass):
 
 
 class Zulu(datetime.datetime, Seed, Glass):
-    # TODO: Revise documentation
     # TODO: Round to millisecond etc. And floor. Check Arrow how its done
-    # TODO: Move elf doc to elf method
-    # TODO: Same date in all examples?
-    # TODO: Move examples to separate documentation page?
 
-    """Timezone aware datetime objects in UTC
+    """
+    Timezone aware datetime objects in UTC
 
     Create using constructor::
 
@@ -1112,12 +1212,12 @@ class Zulu(datetime.datetime, Seed, Glass):
         Zulu(2020, 5, 21, 20, 5, 31)
             Zulu(2020, 5, 21, 20, 5, 31)
 
-    Zulu.seed() is a string on the format ``<date>T<time>u<microseconds>Z``,
-    and is \'designed\'
+    :meth:`seed()` is inherited from :class:`Seed` and returns a string
+    on the format ``<date>T<time>u<microseconds>Z``, and is \'designed\'
     to be file name and double click friendly, as well as easily recognizable
     within some string when using regular expressions.
     Printing a Zulu object returns seed, and Zulu can be created using
-    from_seed()::
+    :meth:`from_seed()`::
 
         z = Zulu(2020, 5, 12)
         print(z)
@@ -1130,9 +1230,10 @@ class Zulu(datetime.datetime, Seed, Glass):
             '20200512T000000u000000Z'
 
         Zulu.from_seed('20200512T000000u000000Z')
-        z = Zulu(2020, 5, 12)
+            Zulu(2020, 5, 12)
 
-    For an ISO 8601 formatted string, use custom function::
+    For an `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_
+    formatted string, use custom function::
 
         z = Zulu('20200521T202041u590718Z')
         z.iso()
@@ -1158,7 +1259,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         Zulu(dt)
             Zulu(2020, 5, 22, 22, 0, tzinfo=<UTC>)
 
-    Zulu has word access like datetime, in addition to string convenience
+    Zulu has element access like datetime, in addition to string convenience
     attributes::
 
         z = Zulu()
@@ -1173,8 +1274,8 @@ class Zulu(datetime.datetime, Seed, Glass):
         z.str.time
             '190137'
 
-    Zulu has a delta convenience function for timedelta, as well as a function
-    to add deltas directly to generate a new Zulu::
+    Zulu has a method :meth:`delta` for timedelta, as well as :meth:`add`
+    for adding timedeltas directly to generate a new Zulu::
 
         Zulu.delta(hours=1)
             datetime.timedelta(seconds=3600)
@@ -1184,9 +1285,6 @@ class Zulu(datetime.datetime, Seed, Glass):
             Zulu(2020, 1, 3)
 
     For more flexible ways to create a Zulu object, see :meth:`Zulu.elf`
-
-    .. warning:: Elves are fickle and rude
-
 
     """
 
@@ -1226,7 +1324,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         Check is done using regex ``Zulu.ISO_REGEX``
 
         :param ts_str: Maybe an ISO formatted string
-        :return: True if str_ is iso, False if not
+        :return: True if word is iso, False if not
         :rtype: bool
         """
         try:
@@ -1274,6 +1372,14 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     @classmethod
     def sleep(cls, seconds):
+        """
+        Sleep for ``seconds`` seconds
+
+        Wrapper for ``time.sleep()``
+
+        :param seconds: Seconds to sleep
+        :type seconds: float
+        """
         time.sleep(seconds)
 
     ############################################################################
@@ -1415,17 +1521,16 @@ class Zulu(datetime.datetime, Seed, Glass):
         return cls(ts)
 
     @classmethod
-    def from_seed(cls, str_: str):
+    def from_seed(cls, seed: str):
         """
-        Create Zulu object from Zulu seed
+        Create Zulu object from seed string
 
-        :param str_: Zulu seed
-        :return: Zulu
+        :param seed: Seed string
         :rtype: Zulu
         """
-        if not cls.is_seed(str_):
-            raise ZuluError(f'String is not Zulu seed: {str_}')
-        ts = cls._parse(str_, cls._FORMAT)
+        if not cls.is_seed(seed):
+            raise ZuluError(f'String is not Zulu seed: {seed}')
+        ts = cls._parse(seed, cls._FORMAT)
         ts = cls._from_unaware(ts, tz='utc')
         return cls(ts)
 
@@ -1441,7 +1546,7 @@ class Zulu(datetime.datetime, Seed, Glass):
 
         :param epoch: Unix epoch
         :type epoch: float
-        :return: Zulu
+        :return: Zulu instance
         :rtype: Zulu
         """
         ts = cls._from_epoch(epoch)
@@ -1469,11 +1574,10 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     @classmethod
     def elf(cls, *args, tz='local'):
-        """General input Zulu constructor
+        """
+        General input Zulu constructor
 
-        .. warning:: Elves are fickle and rude
-
-        ``Zulu.elf()`` takes the same inputs as constructor, and also allows Zulu
+        Takes the same inputs as constructor, and also allows Zulu
         objects to pass through. If timeozone is missing it will assume the input
         timezone ``tz``, which is set to local as default
 
@@ -1507,11 +1611,13 @@ class Zulu(datetime.datetime, Seed, Glass):
 
         .. warning:: Elves are fickle
 
+        :raise AngryElf: If an instance cannot be created from the given input
         :param args: Input arguments
         :param tz: Time zone to assume if missing. 'local' will use local
-            time zone. Use Zulu.all_timezones() for a list of actual
+            time zone. Use :meth:`all_timezones` for a list of actual
             timezones. Default is 'local'
-        :return: Zulu
+        :return: Best guess Zulu object
+        :rtype: Zulu
         """
         ts = None
         if len(args) == 0:
@@ -1656,14 +1762,14 @@ class Zulu(datetime.datetime, Seed, Glass):
         return self.timestamp()
 
     @classmethod
-    def from_str(cls, str_):
-        if cls.is_seed(str_):
-            return cls.from_seed(str_)
-        elif cls.is_iso(str_):
-            return cls.from_iso(str_)
+    def from_str(cls, st: str):
+        if cls.is_seed(st):
+            return cls.from_seed(st)
+        elif cls.is_iso(st):
+            return cls.from_iso(st)
         else:
             raise ZuluError(f'Unknown string format (neither seed nor iso): '
-                            f'{str_}; '
+                            f'{st}; '
                             f'Use Zulu.parse() to specify format pattern and '
                             f'timezone')
 
@@ -1707,7 +1813,8 @@ class Zulu(datetime.datetime, Seed, Glass):
         """ Create regular datetime with input timezone
 
         For a list of timezones use :meth:`.Zulu.all_timezones()`, which is a
-        wrapper for
+        wrapper for ``pytz.all_timezones``. 'local' is also allowed, although
+        not included in the list
 
         :param tz: Time zone to use. 'local' will return the local time zone.
             Default is 'local'
@@ -1756,7 +1863,8 @@ class Zulu(datetime.datetime, Seed, Glass):
             seconds=0,
             microseconds=0,
             weeks=0):
-        """Adds the input to current Zulu object and returns a new one
+        """
+        Adds the input to current Zulu object and returns a new one
 
         :param days: Number of days
         :param hours: Number of hours
@@ -1764,7 +1872,9 @@ class Zulu(datetime.datetime, Seed, Glass):
         :param seconds: Number of seconds
         :param microseconds: Number of microseconds
         :param weeks: Number of weeks
-        :return: Zulu
+
+        :return: Current object plus added delta
+        :rtype: Zulu
         """
         delta = self.delta(days=days,
                            hours=hours,
@@ -1862,9 +1972,8 @@ class Atom(Doc, Seed, Glass):
 
         .. warning:: Elves are fickle
 
-        :param args:
-        :param kwargs:
-        :return:
+        :raise AngryElf: If input arguments cannot be converted to Atom
+        :rtype: Atom
         """
         if len(args) == 1 and not kwargs:
             arg = args[0]
@@ -1908,6 +2017,12 @@ class Atom(Doc, Seed, Glass):
     @classmethod
     def from_dict(cls,
                   di: dict):
+        """
+        Create :class:`Atom` from input dictionary
+
+        :param di: Input dictionary
+        :rtype: Atom
+        """
         return cls(key=di['key'],
                    zulu=di['zulu'],
                    identity=di['identity'])
@@ -1977,15 +2092,24 @@ class Atom(Doc, Seed, Glass):
                (other.__zulu, other.__key, other.__identity)
 
     def key(self):
-        """ Get Atom Key"""
+        """
+        Get Atom Key
+        :rtype: Key
+        """
         return self.__key
 
     def zulu(self):
-        """ Get Atom Zulu"""
+        """
+        Get Atom Zulu
+        :rtype: Zulu
+        """
         return self.__zulu
 
     def identity(self):
-        """ Get Atom Identity"""
+        """
+        Get Atom Identity
+        :rtype: Identity
+        """
         return self.__identity
 
     def to_dict(self,
@@ -2019,12 +2143,12 @@ class Atom(Doc, Seed, Glass):
 
         Example from class documentantion::
 
-        atom.to_doc()
-            {
-                'zulu': '2020-05-22T13:13:18.179169+00:00',
-                'key': 'zaphod__ship_33__inventory',
-                'identity': '060AFBD5_D865_4974_8E37_FDD5C55E7CD8'
-            }
+            atom.to_doc()
+                {
+                    'zulu': '2020-05-22T13:13:18.179169+00:00',
+                    'key': 'zaphod__ship_33__inventory',
+                    'identity': '060AFBD5_D865_4974_8E37_FDD5C55E7CD8'
+                }
 
         :param ignore_private: Ignore private attributes (not relevant)
         :param recursive: Recursive dicts (not relevant)
@@ -2071,7 +2195,7 @@ class Atom(Doc, Seed, Glass):
         """
         Count number of elements represented by element input
 
-        For examples, see::
+        For examples, see:
 
             :meth:`.Atom.key_elements()`
             :meth:`.Atom.date_elements()`
@@ -2128,7 +2252,7 @@ class Atom(Doc, Seed, Glass):
         """
         if elements is None:
             return [str(self.__key)]
-        return self._elements(self.__key.elements(), elements,
+        return self._elements(self.__key.words(), elements,
                               sep=WORD_SEPARATOR)
 
     def date_elements(self, elements=3):

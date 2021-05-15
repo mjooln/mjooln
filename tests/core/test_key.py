@@ -29,8 +29,8 @@ def test_key():
         with pytest.raises(InvalidKey):
             Key('invalid___separator')
 
-    assert ['aaa', 'bbb', 'ccc'] == Key('aaa__bbb__ccc').elements()
-    assert ['a_b', 'c_d', 'e_f'] == Key('a_b__c_d__e_f').elements()
+    assert ['aaa', 'bbb', 'ccc'] == Key('aaa__bbb__ccc').words()
+    assert ['a_b', 'c_d', 'e_f'] == Key('a_b__c_d__e_f').words()
 
 
 def test_is_seed():

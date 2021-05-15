@@ -86,6 +86,24 @@ def test_list_and_walk_and_disk_usage(tmp_folder, random_string):
                                  include_files=True) == fi_size
 
 
+def test_empty_folder(tmp_folder):
+    fo = tmp_folder.append('some_folder')
+    fi = fo.file('content1.txt')
+    fi.write('Valuable stuff')
+    fi = fo.file('content2.txt')
+    fi.write('More valuable stuff')
+    assert not fo.is_empty()
+    with pytest.raises(TypeError):
+        fo.empty()
+    assert len(fo.list()) == 2
+    with pytest.raises(FolderError):
+        fo.empty('wrong_name')
+    assert fo.name() == 'some_folder'
+    fo.empty('some_folder')
+    assert len(fo.list()) == 0
+    assert fo.exists()
+
+
 def test_remove_empty_folders(tmp_folder):
     ifi = 0
     ifo = 0

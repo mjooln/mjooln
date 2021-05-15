@@ -57,26 +57,32 @@ Create a tree and add some files::
 Class list
 ==========
 
-``mjooln.atom``
+``mjooln.core``
 
+:class:`.Crypt`
+:class:`.Glass`
+:class:`.Math`
+:class:`.Text`
+:class:`.Seed`
+:class:`.Text`
+:class:`.Dic`
+:class:`.JSON`
+:class:`.YAML`
+:class:`.Doc`
+:class:`.Tic`
+:class:`.Word`
 :class:`.Identity`
 :class:`.Key`
 :class:`.Zulu`
 :class:`.Atom`
-
-``mjooln.core``
-
-:class:`.Crypt`
-:class:`.Dic`
-:class:`.Doc`
-:class:`.JSON`
-
 
 
 
 .. toctree::
    :maxdepth: 2
    :caption: Contents:
+
+   modules
 
 
 
