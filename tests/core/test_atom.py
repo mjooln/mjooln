@@ -97,11 +97,6 @@ def test_atom_doc():
     assert a == b
 
 
-def test_default():
-    with pytest.raises(AtomError):
-        Atom.default()
-
-
 def test_is_atom():
     astr = '20200824T114429u214542Z___test___' \
            '12B6F700_7D40_4EEB_B688_3389AB95AC53'

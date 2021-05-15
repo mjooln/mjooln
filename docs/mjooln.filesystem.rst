@@ -1,10 +1,10 @@
-mjooln\.file package
-====================
+mjooln\.filesystem package
+==========================
 
 Module contents
 ---------------
 
-.. automodule:: mjooln.file
+.. automodule:: mjooln.filesystem
     :members:
     :undoc-members:
     :show-inheritance:

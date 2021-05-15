@@ -208,7 +208,13 @@ class Path(Glass):
             p2.name()
                 'donald'
 
-        :return: Text of folder or file
+            p3 = Path(p, 'dev', 'code', 'donald', 'content.txt')
+            p3
+                '/Users/zaphod/dev/code/donald/content.txt'
+            p3.name()
+                'content.txt'
+
+        :return: Folder or file name
         :rtype: str
         """
         return os.path.basename(str(self))
@@ -220,7 +226,7 @@ class Path(Glass):
 
         :raises PathError: If volume cannot be determined
         :return: Volume of path
-        :rtype: Path
+        :rtype: Folder
         """
         try:
             return self.network_drive()
@@ -631,10 +637,16 @@ class Folder(Path):
         for root, fos, fis in os.walk(str(self)):
             if include_folders:
                 for fo in fos:
-                    size += os.stat(os.path.join(root, fo)).st_size
+                    try:
+                        size += os.stat(os.path.join(root, fo)).st_size
+                    except FileNotFoundError:
+                        pass
             if include_files:
                 for fi in fis:
-                    size += os.stat(os.path.join(root, fi)).st_size
+                    try:
+                        size += os.stat(os.path.join(root, fi)).st_size
+                    except FileNotFoundError:
+                        pass
         return size
 
     def print(self,

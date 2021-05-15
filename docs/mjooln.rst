@@ -6,9 +6,8 @@ Subpackages
 
 .. toctree::
 
-    mjooln.atom
     mjooln.core
-    mjooln.file
+    mjooln.filesystem
 
 Submodules
 ----------
