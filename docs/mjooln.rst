@@ -7,6 +7,7 @@ Subpackages
 .. toctree::
 
     mjooln.core
+    mjooln.examples
     mjooln.filesystem
 
 Submodules

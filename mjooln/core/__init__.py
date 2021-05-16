@@ -784,7 +784,7 @@ class Word(str, Seed, Glass):
     Defines a short string with limitations
 
     - Minimum length is set in Environment with default 1,
-        empty word is 'n_o_n_e'
+        empty word is ``n_o_n_e``
     - Allowed characters are
 
         - Lower case ascii ``a-z``
@@ -954,63 +954,94 @@ class Identity(str, Seed, Glass):
     LENGTH = 36
 
     @classmethod
-    def from_seed(cls, str_: str):
-        return cls(str_)
+    def from_seed(cls, seed: str):
+        """
+        Create Identity from seed string
+
+        :rtype: Identity
+        """
+        return cls(seed)
 
     @classmethod
-    def is_classic(cls, str_: str):
-        if len(str_) != 36:
+    def is_classic(cls, classic: str):
+        """
+        Check if string is uuid on classic format
+
+        :rtype: bool
+        """
+        if len(classic) != 36:
             return False
         _regex_exact = rf'^{cls.REGEX_CLASSIC}$'
-        return re.compile(_regex_exact).match(str_) is not None
+        return re.compile(_regex_exact).match(classic) is not None
 
     @classmethod
-    def from_classic(cls, str_: str):
-        str_ = str_.replace('-', '_').upper()
-        return cls(str_)
+    def from_classic(cls, classic: str):
+        """
+        Create Identity from classic format uuid
+
+        :rtype: Identity
+        """
+        classic = classic.replace('-', '_').upper()
+        return cls(classic)
 
     @classmethod
-    def is_compact(cls, str_: str):
-        if len(str_) != 32:
+    def is_compact(cls, compact: str):
+        """
+        Check if string is compact format uuid
+
+        :rtype: bool
+        """
+        if len(compact) != 32:
             return False
         _regex_exact = rf'^{cls.REGEX_COMPACT}$'
-        return re.compile(_regex_exact).match(str_) is not None
+        return re.compile(_regex_exact).match(compact) is not None
 
     @classmethod
-    def from_compact(cls, str_: str):
-        str_ = '_'.join([
-            str_[:8],
-            str_[8:12],
-            str_[12:16],
-            str_[16:20],
-            str_[20:]
+    def from_compact(cls, compact: str):
+        """
+        Create identity from compact format uuid
+
+        :rtype: Identity
+        """
+        compact = '_'.join([
+            compact[:8],
+            compact[8:12],
+            compact[12:16],
+            compact[16:20],
+            compact[20:]
         ]).upper()
-        return cls(str_)
+        return cls(compact)
 
     @classmethod
-    def elf(cls, str_):
-        if isinstance(str_, Identity):
-            return str_
-        elif isinstance(str_, str):
-            if cls.is_seed(str_):
-                return cls(str_)
-            elif cls.is_classic(str_):
-                return cls.from_classic(str_)
-            elif cls.is_compact(str_):
-                return cls.from_compact(str_)
-            elif cls.is_classic(str_.lower()):
-                return cls.from_classic(str_.lower())
-            elif cls.is_compact(str_.lower()):
-                return cls.from_compact(str_.lower())
+    def elf(cls, input):
+        """
+        Try to create an identity based on input
+
+        :raises AngryElf: If an identity cannot be created
+        :rtype: Identity
+        """
+        if isinstance(input, Identity):
+            return input
+        elif isinstance(input, str):
+            if cls.is_seed(input):
+                return cls(input)
+            elif cls.is_classic(input):
+                return cls.from_classic(input)
+            elif cls.is_compact(input):
+                return cls.from_compact(input)
+            elif cls.is_classic(input.lower()):
+                return cls.from_classic(input.lower())
+            elif cls.is_compact(input.lower()):
+                return cls.from_compact(input.lower())
 
             # Try to find one or more identities in string
-            ids = cls.find_seeds(str_)
+            ids = cls.find_seeds(input)
             if len(ids) > 0:
                 # If found, return the first
                 return ids[0]
         raise IdentityError(
             f'This useless excuse for a string has no soul, '
-            f'and hence no identity: \'{str_}\''
+            f'and hence no identity: \'{input}\''
         )
 
     def __new__(cls,
@@ -1026,9 +1057,25 @@ class Identity(str, Seed, Glass):
         return f'Identity(\'{self}\')'
 
     def classic(self):
+        """
+        Return uuid string on classic format::
+
+            Identity().classic()
+                '18a9e538-3b5e-4442-b2b9-f728fbe8f240'
+
+        :rtype: str
+        """
         return str(self).replace('_', '-').lower()
 
     def compact(self):
+        """
+        Return uuid string on compact format::
+
+            Identity().compact()
+                '18a9e5383b5e4442b2b9f728fbe8f240'
+
+        :rtype: str
+        """
         return str(self).replace('_', '').lower()
 
 

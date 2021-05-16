@@ -4,9 +4,11 @@
    contain the root `toctree` directive.
 
 
-Background
-==========
+Getting started
+---------------
 Typing ``os.path.join()`` one time too many
+
+
 
 Introduction
 ============
@@ -87,11 +89,14 @@ Class list
 :class:`.Archive`
 :class:`.Document`
 
+.. toctree::
+   :maxdepth: 2
 
+   api
 
 .. toctree::
    :maxdepth: 2
-   :caption: Contents:
+   :caption: Contents
 
    modules
 
@@ -102,3 +107,7 @@ Indices and tables
 * :ref:`genindex`
 * :ref:`modindex`
 * :ref:`search`
+
+
+API
+===
