@@ -10,6 +10,8 @@ import datetime
 import pytz
 import dateutil
 import time
+import signal
+from threading import Event
 from dateutil.parser import parse as dateparser
 from collections import namedtuple
 
@@ -1316,19 +1318,19 @@ class Zulu(datetime.datetime, Seed, Glass):
     ############################################################################
 
     @classmethod
-    def is_iso(cls, str_):
-        # TODO: Use regex instead, and include check on timezone (optional)
-        """Check if input string is
+    def is_iso(cls, st: str):
+        """
+        Check if input string is
         `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_
 
-        Check is done using regex ``Zulu.ISO_REGEX``
+        Check is done using regex :data:`Zulu.ISO_REGEX`
 
-        :param ts_str: Maybe an ISO formatted string
-        :return: True if word is iso, False if not
+        :param st: Maybe an ISO formatted string
+        :return: True if input string is iso, False if not
         :rtype: bool
         """
         try:
-            if cls.ISO_REGEX.match(str_) is not None:
+            if cls.ISO_REGEX.match(st) is not None:
                 return True
         except:
             pass
@@ -1346,7 +1348,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         Timezone \'local\' will return a datetime object with local timezone,
         but is not included in this list
 
-        Wrapper for ``pytz.all_timezones``
+        Wrapper for :meth:`pytz.all_timezones`
 
         :return: List of timezones
         :rtype: list
@@ -1369,18 +1371,6 @@ class Zulu(datetime.datetime, Seed, Glass):
                                 f'Use Zulu.all_timezones() for a list '
                                 f'of actual timezones')
         return tz
-
-    @classmethod
-    def sleep(cls, seconds):
-        """
-        Sleep for ``seconds`` seconds
-
-        Wrapper for ``time.sleep()``
-
-        :param seconds: Seconds to sleep
-        :type seconds: float
-        """
-        time.sleep(seconds)
 
     ############################################################################
     # Create methods
@@ -1427,7 +1417,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         :type ts: datetime.datetime
         :param tz: Time zone, with 'utc' as default.
             'local' will use local time zone
-        :return: Zulu
         :rtype: Zulu
         """
         if ts.tzinfo:
@@ -1440,22 +1429,22 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     @classmethod
     def from_unaware_local(cls, ts):
-        """ Create Zulu from timezone unaware local timestamp
+        """
+        Create Zulu from timezone unaware local timestamp
 
         :param ts: Timezone unaware datetime
         :type ts: datetime.datetime
-        :return: Zulu
         :rtype: Zulu
         """
         return cls.from_unaware(ts, tz='local')
 
     @classmethod
     def from_unaware_utc(cls, ts):
-        """ Create Zulu from timezone unaware UTC timestamp
+        """
+        Create Zulu from timezone unaware UTC timestamp
 
         :param ts: Timezone unaware datetime
         :type ts: datetime.datetime
-        :return: Zulu
         :rtype: Zulu
         """
         return cls.from_unaware(ts, tz='utc')
@@ -1663,7 +1652,7 @@ class Zulu(datetime.datetime, Seed, Glass):
               delta=datetime.timedelta(hours=1)):
         """Generate a list of Zulu of fixed intervals
 
-        .. warning:: Mainly for dev purposes. There are far better
+        .. note:: Mainly for dev purposes. There are far better
             ways of creating a range of timestamps, such as using pandas.
 
         :param start: Start time Zulu, default is *now*
@@ -1672,7 +1661,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         :type n: int
         :param delta: Time delta between items, with default one hour
         :type delta: datetime.timedelta
-        :return: [Zulu]
+        :rtype: [Zulu]
         """
         if not start:
             start = cls()
@@ -1754,7 +1743,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         """
         Get UNIX epoch (seconds since January 1st 1970)
 
-        Wrapper for ``datetime.datetime.timestamp()``
+        Wrapper for :meth:`datetime.datetime.timestamp`
 
         :return: Seconds since January 1st 1970
         :rtype: float
@@ -1763,6 +1752,12 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     @classmethod
     def from_str(cls, st: str):
+        """
+        Converts seed or iso string to Zulu
+
+        :param st: Seed or iso string
+        :rtype: Zulu
+        """
         if cls.is_seed(st):
             return cls.from_seed(st)
         elif cls.is_iso(st):
@@ -1783,16 +1778,27 @@ class Zulu(datetime.datetime, Seed, Glass):
             z.iso()
                 '2020-05-21T00:00:00+00:00'
 
+            z.iso(full=True)
+                '2020-05-21T00:00:00.000000+00:00'
+
+        :param full: If True, pad isostring to full length when microsecond is
+            zero, so that all strings returned will have same length (has
+            proved an issue with a certain document database tool, which
+            was not able to parse varying iso string length without help)
+        :type full: bool
         :return: str
         """
+        iso = self.isoformat()
         if full:
-            raise ZuluError('Full isoformat not implemented. Full means it '
-                            'has fixed length no matter the value. Is needed '
-                            'for certain document database based tools')
-        return self.isoformat()
+            if len(iso) == 25:
+                iso = iso.replace('+', '.000000+')
+        return iso
 
     def format(self, pattern):
-        """Format Zulu to string with the given pattern
+        """
+        Format Zulu to string with the given pattern
+
+        Wrapper for :meth:`datetime.datetime.strftime`
 
         :param pattern: Follows standard
             `Python strftime reference <https://strftime.org/>`_
@@ -1812,13 +1818,12 @@ class Zulu(datetime.datetime, Seed, Glass):
     def to_tz(self, tz='local'):
         """ Create regular datetime with input timezone
 
-        For a list of timezones use :meth:`.Zulu.all_timezones()`, which is a
-        wrapper for ``pytz.all_timezones``. 'local' is also allowed, although
-        not included in the list
+        For a list of timezones use :meth:`.Zulu.all_timezones()`.
+        'local' is also allowed, although not included in the list
 
         :param tz: Time zone to use. 'local' will return the local time zone.
             Default is 'local'
-        :return: datetime.datetime
+        :rtype: datetime.datetime
         """
         ts_utc = datetime.datetime.utcfromtimestamp(self.epoch())
         ts_utc = ts_utc.replace(tzinfo=pytz.UTC)
@@ -1827,7 +1832,7 @@ class Zulu(datetime.datetime, Seed, Glass):
     def to_local(self):
         """ Create regular datetime with local timezone
 
-        :return: datetime.datetime
+        :rtype: datetime.datetime
         """
         return self.to_tz(tz='local')
 
@@ -1839,7 +1844,8 @@ class Zulu(datetime.datetime, Seed, Glass):
               seconds=0,
               microseconds=0,
               weeks=0):
-        """Wrapper for datetime.timedelta
+
+        """Wrapper for :meth:`datetime.timedelta`
 
         :param days: Number of days
         :param hours: Number of hours
@@ -2331,3 +2337,48 @@ class Atom(Doc, Seed, Glass):
         return self._elements([self.__zulu.str.hour,
                                self.__zulu.str.minute,
                                self.__zulu.str.second], elements)
+
+
+class Waiter:
+    """
+    Convenience class for waiting or sleeping
+    """
+
+    @classmethod
+    def sleep(cls, seconds):
+        """
+        Simple sleep
+
+        :param seconds: Seconds to sleep
+        """
+        time.sleep(seconds)
+
+    def __init__(self, keyboard_interrupt=True):
+        self._come = Event()
+        if keyboard_interrupt:
+            for sig in ('SIGTERM', 'SIGHUP', 'SIGINT'):
+                signal.signal(getattr(signal, sig),
+                              self._keyboard_interrupt)
+
+    def wait(self, seconds):
+        """
+        Sleeps for the given time, can be aborted with :meth:`come` and
+        exits gracefully with keyboard interrupt
+
+        :param seconds: Seconds to wait
+        :type seconds: float
+        :return: True if interrupted, False if not
+        :rtype: bool
+        """
+        self._come.clear()
+        self._come.wait(seconds)
+        return self._come.is_set()
+
+    def _keyboard_interrupt(self, signo, _frame):
+        self._come.set()
+
+    def come(self):
+        """
+        Abort :meth:`wait`
+        """
+        self._come.set()

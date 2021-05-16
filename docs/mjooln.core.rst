@@ -1,6 +1,13 @@
 mjooln\.core package
 ====================
 
+Submodules
+----------
+
+.. toctree::
+
+   mjooln.core.sig
+
 Module contents
 ---------------
 
