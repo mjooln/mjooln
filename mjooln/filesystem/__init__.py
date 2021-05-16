@@ -1969,7 +1969,7 @@ class Archive:
                   file: File,
                   delete_source_file: bool = True):
         """
-        Convert zip archive to gzip compressed files recursively
+        Convert zip file to gzip compressed file
 
         :param file: Input zip archive
         :param delete_source_file: Delete source file if True
@@ -1997,6 +1997,8 @@ class Archive:
 
         if delete_source_file:
             file.delete()
+
+        return gz_file
 
 
 class Document(Doc):

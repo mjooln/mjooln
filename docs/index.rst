@@ -3,14 +3,17 @@
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
+
+Background
+==========
+Typing ``os.path.join()`` one time too many
+
 Introduction
 ============
 .. automodule:: mjooln
    :members:
 
-.. warning:: Documentation incomplete. Missing overview and examples.
-             Also, API/technical not updated to reflect refactoring to v0.5
-
+File handling
 File tree structure with convenience classes for file read/write/move/copy,
 encryption, UTC timestamps, UUID etc.
 
@@ -76,6 +79,14 @@ Class list
 :class:`.Zulu`
 :class:`.Atom`
 
+``mjooln.filesystem``
+
+:class:`.Path`
+:class:`.Folder`
+:class:`.File`
+:class:`.Archive`
+:class:`.Document`
+
 
 
 .. toctree::
@@ -83,7 +94,6 @@ Class list
    :caption: Contents:
 
    modules
-
 
 
 Indices and tables
