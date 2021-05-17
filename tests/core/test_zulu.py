@@ -120,8 +120,7 @@ def test_range():
 
 def test_delta():
     z1 = Zulu(2020, 1, 1)
-    z2 = z1 + Zulu.delta(days=2)
-    assert isinstance(z2, Zulu)
+    z2 = Zulu.glass(z1 + Zulu.delta(days=2))
     z3 = Zulu(2020, 1, 3)
     assert z3 == z2
 
