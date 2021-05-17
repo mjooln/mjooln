@@ -23,7 +23,6 @@ test python 3.7:
   image: python:3.7
   only:
     - master
-    - develop
   before_script:
     - echo "Install requirements"
     - pip3 install --upgrade pip
@@ -37,7 +36,6 @@ test python 3.8:
   image: python:3.8
   only:
     - master
-    - develop
   before_script:
     - echo "Install requirements"
     - pip3 install --upgrade pip
