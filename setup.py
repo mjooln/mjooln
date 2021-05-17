@@ -9,16 +9,16 @@ with open(_init_file) as fi:
     vline = fi.readline()
 VERSION = vline.strip().split(' = ')[1].replace('\'', '').replace('\"', '')
 
-
 with open('README') as f:
     long_description = f.read()
 
 setup(
     name='mjooln',
-    packages=['mjooln',
-              'mjooln.core',
-              'mjooln.filesystem',
-              ],
+    packages=[
+        'mjooln',
+        'mjooln.core',
+        'mjooln.filesystem',
+    ],
     version=VERSION,
     license='BSD-3-Clause',
     description='Environmentally Friendly File Handling',
@@ -46,7 +46,6 @@ setup(
         'Topic :: Artistic Software',
         'Topic :: Security :: Cryptography',
         'Topic :: Software Development',
-        'Topic :: Software Development :: Libraries :: Python Modules',
         'Topic :: System :: Filesystems',
         'Topic :: Utilities',
         'License :: OSI Approved :: BSD License',
