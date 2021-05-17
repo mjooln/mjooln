@@ -1,3 +1,5 @@
+.. _api:
+
 API
 ###
 
@@ -89,7 +91,6 @@ Zulu class
         from_iso, from_seed, from_str, from_unaware, from_unaware_local,
         from_unaware_utc, is_iso, iso, now, parse, range, to_local, to_tz,
         to_unaware
-
 
 
 File System

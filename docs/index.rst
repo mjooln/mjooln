@@ -11,71 +11,48 @@ Mjooln Documentation
 
 Getting started
 ---------------
+.. toctree::
+   :maxdepth: 1
 
-
-Introduction
-============
-
-
-File handling
-File tree structure with convenience classes for file read/write/move/copy,
-encryption, UTC timestamps, UUID etc.
-
-:class:`.Atom` is a triplet identifier consists of a timestamp, key and UUID.
-
-:class:`.File` wraps absolute file paths and has a range of convenience
-functions
-
-:class:`.Tree` is a folder with predefined and adjustable folder structure,
-and strict file naming based on :class:`.Atom`. The class also has preset and
-adjustable compression/encryption of all files in the tree
-
-
-Installation
-============
-::
-
-   pip install mjooln
-
-Quick start
-===========
-All classes can be imported from base module::
-
-   import mjooln as mj
-
-   z = mj.Zulu(2020, 5, 12)
-   z.iso()
-      '2020-05-12T00:00:00+00:00'
-
-   print(mj.Folder.home())
-      /Users/zaphod
-
-Create a tree and add some files::
-
-   folder = mj.Folder.home()
-   tree_name = 'oak'
-   tree = Tree.plant(folder, tree_name, is_compressed=True)
-
-   To be continued...
-
-
-
-
-
+   what_is_mjooln
 
 .. toctree::
    :maxdepth: 1
 
-   api
+   installation
 
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 1
 
-   genindex
+   quick_start
 
+API
+---
+.. toctree::
+    :maxdepth: 1
 
-Indices and tables
-==================
+    api
 
-* :ref:`genindex`
-* :ref:`modindex`
+Modules
+-------
+.. toctree::
+    :maxdepth: 1
+
+    modules
+
+References
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   references
+
+Changelog
+---------
+
+.. toctree ::
+    :maxdepth: 2
+
+    changelog
+

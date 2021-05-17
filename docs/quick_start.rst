@@ -1,3 +1,5 @@
+.. _quick_start:
+
 Quick start
 ===========
 
@@ -11,10 +13,14 @@ Files
 
     import mjooln as mj
 
-    fi = mj.File('my_file.txt')
-    fi
-    File('/home/zaphod/current/my_file.txt')
+    fi = mj.File.home('my_file.txt')
 
 
 Folders
 -------
+
+.. code-block:: python
+
+    import mjooln as mj
+
+    fi = mj.Folder.home()
