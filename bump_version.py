@@ -13,7 +13,8 @@ def from_ints(ints):
 
 def from_line(line):
     s, v = line.split(' = ')
-    assert s == '__version__', f'No version found in line: {line}'
+    if s != '__version__':
+        raise Exception(f'No version found in line: {line}')
     return to_ints(v.strip().replace('\'', '').replace('\"', ''))
 
 
