@@ -1,5 +1,6 @@
 import pytest
-from mjooln.core import Crypt
+
+from mjooln.core import *
 
 
 def test_error_on_string():

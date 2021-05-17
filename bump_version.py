@@ -10,13 +10,16 @@ def increment_int(version):
 def from_ints(ints):
     return '.'.join([str(x) for x in ints])
 
+
 def from_line(line):
     s, v = line.split(' = ')
-    assert s == 'VERSION', f'No version found in line: {line}'
-    return to_ints(v.strip().replace('\'', ''))
+    assert s == '__version__', f'No version found in line: {line}'
+    return to_ints(v.strip().replace('\'', '').replace('\"', ''))
+
 
 def to_line(version):
-    return f'VERSION = \'{from_ints(version)}\''
+    return f'__version__ = \'{from_ints(version)}\''
+
 
 def increment_line(line):
     ints = from_line(line)
@@ -24,15 +27,15 @@ def increment_line(line):
     return to_line(ints)
 
 
-def increment():
+def main():
     from mjooln import File
-    file = File(__file__).new('setup.py')
+    file = File(__file__).folder().append('mjooln').file('__init__.py')
     full_file = file.read()
     lines = full_file.splitlines()
-    lines[2] = increment_line(lines[2])
+    lines[0] = increment_line(lines[0])
     full_file = '\n'.join(lines)
     file.write(full_file)
 
 
 if __name__ == '__main__':
-    increment()
+    main()

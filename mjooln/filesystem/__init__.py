@@ -1,4 +1,3 @@
-import logging
 import psutil
 import socket
 from sys import platform
@@ -9,21 +8,20 @@ import zipfile
 import hashlib
 from pathlib import Path as Path_, PurePath
 
-from mjooln.environment import *
-from mjooln.exception import *
-from mjooln.core import Glass, Crypt, JSON, YAML
-from mjooln.atom import Zulu
+from mjooln.core import *
 
 
 # TODO: Add the lack of speed in documentation. Not meant to be used for
 # TODO: for large folders (thats the whole point)
 class Path(Glass):
-    """ Absolute paths as a string with convenience functions
+    """ Absolute paths as an instance with convenience functions
+
+    Intended use via subclasses :class:`.Folder` and :class:`.File`
 
     No relative paths are allowed. Paths not starting with a valid
-    mountpoint will be based in current folder.
+    mountpoint will be based in current folder
 
-    All backslashes are replaced with forward slash.
+    All backslashes are replaced with :data:`FOLDER_SEPARATOR`
     """
     logger = logging.getLogger(__name__)
 
@@ -42,10 +40,23 @@ class Path(Glass):
 
     @classmethod
     def platform(cls):
-        """ Get platform name
+        """
+        Get platform name alias
+
+            - :data:`WINDOWS`
+            - :data:`LINUX`
+            - :data:`OSX`
+
+        Example on a linux platform::
+
+            Path.platform()
+                'linux'
+
+            Path.platform() == Path.LINUX
+                True
 
         :raises PathError: If platform is unknown
-        :return: Platform name (linux/windows/osx)
+        :return: Platform name alias
         :rtype: str
         """
         if platform in cls.PLATFORM:
@@ -82,7 +93,7 @@ class Path(Glass):
             Path.join('code', 'donald')
                 '/Users/zaphod/dev/code/donald'
 
-        :return: Absolute path
+        :return: Joined path as absolute path
         :rtype: Path
         """
         return cls(cls._join(*args))
@@ -94,6 +105,9 @@ class Path(Glass):
 
         Finds mountpoints/partitions on linux/osx, and drives (C:, D:) on
         windows.
+
+        .. note:: Network drives on windows will not be found by this method,
+            unless they have been mapped
 
         :return: Valid mountpoints or drives
         :rtype: list
@@ -108,6 +122,10 @@ class Path(Glass):
     def has_valid_mountpoint(cls, path_str):
         """ Flags if the path starts with a valid mountpoint
 
+        .. note:: If platform is Windows, and path starts with double slash,
+            it is interpreted as a network drive and therefore as having
+            valid mountpoint
+
         :return: True if path has valid mountpoint, False if not
         :rtype: bool
         """
@@ -119,9 +137,12 @@ class Path(Glass):
     @classmethod
     def listdir(cls, path_str):
         """
-        Wrapper for ``os.listdir()``.
+        List folder content as plain strings with relative path names
 
-        Very fast and returns a list of plain strings with relative path names
+        Wrapper for ``os.listdir()``
+
+        Other list and walk methods in :class:`Folder` will instantiate
+        :class:`File` or :class:`Folder` objects. They are thus a bit slower
 
         :param path_str: String with path to folder
         :return: List of relative path strings
@@ -130,6 +151,14 @@ class Path(Glass):
 
     @classmethod
     def validate(cls, path_str):
+        """
+        Check if path is longer than :data:`PATH_CHARACTER_LIMIT`, which
+        on Windows may cause problems
+
+        :param path_str: Path to check
+        :type path_str: str
+        :raises PathError: If path is too long
+        """
         if len(path_str) > cls.PATH_CHARACTER_LIMIT:
             raise PathError(f'Path exceeds {cls.PATH_CHARACTER_LIMIT} '
                             f'characters, which may cause problems on '
@@ -179,19 +208,37 @@ class Path(Glass):
     def _rename(self, new_path: str):
         self.__path = new_path
 
+    def as_file(self):
+        """
+        Create :class:`File` with same path
+
+        :rtype: File
+        """
+        return File(self.__path)
+
+    def as_folder(self):
+        """
+        Create :class:`Folder` with same path
+
+        :rtype: Folder
+        """
+        return Folder(self.__path)
+
     def as_path(self):
         """
-        Get as pathlib.Path object
+        Get as ``pathlib.Path`` object
+
         :return: path
-        :rtype: Path
+        :rtype: pathlib.Path
         """
         return Path_(str(self))
 
     def as_pure_path(self):
         """
-        Get as pathlib.PurePath object
+        Get as ``pathlib.PurePath`` object
+
         :return: path
-        :rtype: PurePath
+        :rtype: pathlib.PurePath
         """
         return PurePath(str(self))
 
@@ -212,7 +259,13 @@ class Path(Glass):
             p2.name()
                 'donald'
 
-        :return: Name of folder or file
+            p3 = Path(p, 'dev', 'code', 'donald', 'content.txt')
+            p3
+                '/Users/zaphod/dev/code/donald/content.txt'
+            p3.name()
+                'content.txt'
+
+        :return: Folder or file name
         :rtype: str
         """
         return os.path.basename(str(self))
@@ -220,11 +273,11 @@ class Path(Glass):
     def volume(self):
         """ Return path volume
 
-        Volume is a collective term for mountpoint or drive
+        Volume is a collective term for mountpoint, drive and network drive
 
         :raises PathError: If volume cannot be determined
         :return: Volume of path
-        :rtype: Path
+        :rtype: Folder
         """
         try:
             return self.network_drive()
@@ -271,9 +324,10 @@ class Path(Glass):
             raise PathError(f'Path does not exist: {self}')
 
     def is_volume(self):
-        # TODO: Add handling of network drive
-        # TODO: Check if found as network drive if not in mountpoints
-        """ Check if path is a volume
+        """
+        Check if path is a volume
+
+        Volume is a collective term for mountpoint, drive and network drive
 
         :raises PathError: If path does not exist
         :return: True if path is a volume, False if not
@@ -286,22 +340,57 @@ class Path(Glass):
                             f'is a volume or not: {self}')
 
     def on_network_drive(self):
+        """
+        Check if path is on a network drive
+
+        .. warning:: Only checks if the path starts with double slash, and may
+            be somewhat unreliable. Make sure to test if it seems to work
+
+        :return: True if path is on network drive, False if not
+        :rtype: bool
+        """
         return str(self).startswith('//')
 
     def network_drive(self):
+        """
+        Returns the first part of the path following the double slash
+
+        Example::
+
+            p = Path('//netwdrive/extensions/parts')
+            p.network_drive()
+                Folder('//netwdrive')
+
+        :raises PathError: If path is not on a network drive
+            (see :meth:`on_network_drive()`)
+        :return: Network drive part of the path
+        :rtype: Folder
+        """
         if self.on_network_drive():
             return Folder('//' + self.parts()[0])
         else:
             raise PathError(f'Path is not on a network drive: {self}')
 
     def is_network_drive(self):
+        """
+        Check if path is a network drive following the same rules as
+        in :meth:`on_network_drive()`
+
+        .. note:: If on Windows, a mapped network drive will not be
+            interpreted as a network drive, since the path starts with a
+            drive letter
+
+        :return: True if path is network drive, False if not
+        :rtype: bool
+        """
         try:
             return self.network_drive() == self
         except PathError:
             return False
 
     def is_folder(self):
-        """ Check if path is a folder
+        """
+        Check if path is a folder
 
         :raises PathError: If path does not exist
         :return: True if path is a folder, False if not
@@ -329,7 +418,7 @@ class Path(Glass):
     def size(self):
         """ Return file or folder size
 
-        .. warning:: If Path is a folder, ``size()`` will return a small number,
+        .. note:: If Path is a folder, ``size()`` will return a small number,
             representing the size of the folder object, not its contents.
             For finding actual disk usage of a folder, use
             :meth:`.Folder.disk_usage()`
@@ -345,24 +434,42 @@ class Path(Glass):
                             f'non existent path: {self}')
 
     def created(self):
-        """ Get created timestamp
+        """
+        Get created timestamp from operating system
 
-        :return: Timestamp created
+        Wrapper for ``os.stat(<path>).st_ctime``
+
+        .. note:: Created timestamp tends to be unreliable, especially
+            when files have been moved around
+
+        :return: Timestamp created (perhaps)
         :rtype: Zulu
         """
         return Zulu.from_epoch(os.stat(self).st_ctime)
 
     def modified(self):
         """
-        Get modified timestamp
+        Get modified timestamp from operating system
 
-        :returns: Timestamp modified
+        Wrapper for ``os.stat(<path>).st_mtime``
+
+        .. note:: Modified timestamp tends to be unreliable, especially
+            when files have been moved around
+
+        :returns: Timestamp modified (perhaps)
         :rtype: Zulu
         """
         return Zulu.from_epoch(os.stat(self).st_mtime)
 
     def parts(self):
-        """ Get list of parts in path
+        """
+        Get list of parts in path
+
+        Example::
+
+            p = Path('/home/zaphod/dev/code')
+            p.parts()
+                ['home', 'zaphod', 'dev', 'code']
 
         :returns: String parts of path
         :rtype: list
@@ -380,18 +487,13 @@ class Path(Glass):
 class Folder(Path):
 
     @classmethod
-    def join(cls, *args):
-        # Purely cosmetic for IDE
-        return cls(cls._join(*args))
-
-    @classmethod
     def home(cls):
         """ Get path to user home folder
 
         Wrapper for ``os.path.expanduser()``
 
-        :return: Path to home folder
-        :rtype: Path
+        :return: Home folder path
+        :rtype: Folder
         """
         return Folder(os.path.expanduser('~'))
 
@@ -402,7 +504,7 @@ class Folder(Path):
         Wrapper for ``os.getcwd()``
 
         :return: Path to current folder
-        :rtype: Path
+        :rtype: Folder
         """
         return cls(os.getcwd())
 
@@ -437,17 +539,16 @@ class Folder(Path):
             return False
 
     def touch(self):
-        """ Create folder if it does not exist, ignore otherwise
-
-        :return: True if folder was created, False if not
-        :rtype: bool
+        """
+        Create folder if it does not exist, ignore otherwise
         """
         self.create(error_if_exists=False)
 
     def untouch(self):
-        """ Remove folder if it exists, ignore otherwise
-        :return: True if folder was removed, False otherwise
-        :rtype: bool
+        """
+        Remove folder if it exists, ignore otherwise
+
+        :raises OSError: If folder exists but is not empty
         """
         self.remove(error_if_not_exists=False)
 
@@ -464,15 +565,15 @@ class Folder(Path):
 
         Example::
 
-            f = Folder.home()
-            print(f)
+            fo = Folder.home()
+            print(fo)
                 '/Users/zaphod'
 
-            f.append('dev', 'code', 'donald')
+            fo.append('dev', 'code', 'donald')
                 '/Users/zaphod/dev/code/donald'
 
             parts = ['dev', 'code', 'donald']
-            f.append(parts)
+            fo.append(parts)
                 '/Users/zaphod/dev/code/donald'
 
         :param args: Strings or list of strings
@@ -488,7 +589,15 @@ class Folder(Path):
         else:
             return Folder.join(str(self), *args)
 
-    def file(self, name):
+    def file(self, name: str):
+        """
+        Create file path in this folder
+
+        :param name: File name
+        :type name: str
+        :return: File path in this folder
+        :rtype: File
+        """
         if PIXIE_IN_PIPELINE:
             if os.path.abspath(name) == name:
                 raise PixieInPipeline(f'File name is already full path: {name}')
@@ -509,19 +618,21 @@ class Folder(Path):
 
     # TODO: Add test for empty, with missing name
     def empty(self, name: str):
-        """  Recursively deletes all files and subfolders
+        """
+        Recursively deletes all files and subfolders
 
-        .. warning:: Be careful using this, as there is no double check
-            before all contents is deleted. Recursively
+        Name of folder is required to verify deleting content
 
-        :param name: Name of folder. Required to verify deleting all
-            contents
-        :raise FolderError: If folder does not exist
-        :return: Disk usage of folder and subfolders
-        :rtype: int
+        .. warning:: Be careful. Will delete  all content recursively
+
+        :param name: Folder name as given by :meth:`.Folder.name()`.
+            Required to verify deleting all contents
+        :type name: str
+        :raises FolderError: If folder does not exist, or if ``name`` is not
+            an exact match with folder name
         """
         if self.name() != name:
-            raise FolderError(f'Name of folder required to verify '
+            raise FolderError(f'Text of folder required to verify '
                               f'deletion: name={self.name()}')
         if self.exists():
             for name in os.listdir(self):
@@ -535,15 +646,15 @@ class Folder(Path):
 
     def remove(self,
                error_if_not_exists: bool = True):
-        """ Remove folder
+        """
+        Remove folder
 
-        Will raise an error if not empty
-
-        :raises FolderError: If folder already exists, *and* ``error_if_exists``
-            is set to ``True``
-        :param error_if_exists: Error flag. If True, method will raise an
+        :raises OSError: If folder exists but is not empty
+        :raises FolderError: If folder does not exist and
+            ``error_if_not_exists=True``
+        :param error_if_not_exists: If True, method will raise an
             error if the folder already exists
-        :type error_if_exists: bool
+        :type error_if_not_exists: bool
         """
         if self.exists():
             os.rmdir(str(self))
@@ -553,6 +664,9 @@ class Folder(Path):
                                   f'folder: {self}')
 
     def remove_empty_folders(self):
+        """
+        Recursively remove empty subfolders
+        """
         fo_str = str(self)
         for root, folders, files in os.walk(fo_str):
             if root != fo_str and not folders and not files:
@@ -561,12 +675,30 @@ class Folder(Path):
     def list(self,
              pattern: str = '*',
              recursive: bool = False):
+        """
+        List folder contents
+
+        Example patterns:
+
+            - ``'*'`` (default) Returns all files and folders except hidden
+            - ``'.*`` Returns all hidden files and folders
+            - ``'*.txt'`` Return all files ending with 'txt'
+
+        .. note:: For large amounts of files and folders, use the generator
+            returned by :meth:`.Folder.walk()` and handle them individually
+
+        :raises FolderError: If folder does not exist
+        :param pattern: Pattern to search for
+        :param recursive: If True search will include all subfolders and files
+        :return: List of :class:`.File` and/or :class:`Folder`
+        :rtype: list
+        """
         if not self.exists():
             raise FolderError(f'Cannot list non existent folder: {self}')
 
         if recursive:
             paths = glob.glob(str(self.append('**', pattern)),
-                              recursive=recursive)
+                              recursive=True)
         elif pattern is None:
             paths = os.listdir(str(self))
         else:
@@ -585,6 +717,21 @@ class Folder(Path):
     def list_files(self,
                    pattern='*',
                    recursive=False):
+        """
+        List all files in this folder matching ``pattern``
+
+        Uses :meth:`.Folder.list()` and then filters out all :class:`.File`
+        objects and returns the result
+
+        .. note:: For large amounts of files, use the generator
+            returned by :meth:`.Folder.files()` and handle them individually
+
+        :raises FolderError: If folder does not exist
+        :param pattern: Pattern to search for
+        :param recursive: If True search will include all subfolders and files
+        :return: List of :class:`.File` objects
+        :rtype: list
+        """
         paths = self.list(pattern=pattern,
                           recursive=recursive)
         return [x for x in paths if isinstance(x, File)]
@@ -592,6 +739,21 @@ class Folder(Path):
     def list_folders(self,
                      pattern='*',
                      recursive=False):
+        """
+        List all folders in this folder matching ``pattern``
+
+        Uses :meth:`.Folder.list()` and then filters out all :class:`.Folder`
+        objects and returns the result
+
+        .. note:: For large amounts of folders, use the generator
+            returned by :meth:`.Folder.folders()` and handle them individually
+
+        :raises FolderError: If folder does not exist
+        :param pattern: Pattern to search for
+        :param recursive: If True search will include all subfolders and files
+        :return: List of :class:`.Folder` objects
+        :rtype: list
+        """
         paths = self.list(pattern=pattern,
                           recursive=recursive)
         return [x for x in paths if isinstance(x, Folder)]
@@ -599,21 +761,94 @@ class Folder(Path):
     def walk(self,
              include_files: bool = True,
              include_folders: bool = True):
+        """
+        Generator listing all files and folders in this folder recursively
+
+        :return: Generator object returning :class:`File` or :class:`Folder`
+            for each iteration
+        :rtype: generator
+        """
         for root, fos, fis in os.walk(str(self)):
             if include_folders:
                 for fo in (Folder.join(root, x) for x in fos):
-                    yield fo
+                    if fo.exists():
+                        yield fo
             if include_files:
                 for fi in (File.join(root, x) for x in fis):
-                    yield fi
+                    if fi.exists():
+                        yield fi
 
     def files(self):
+        """
+        Generator listing all files in this folder recursively
+
+        Print all files larger than 1 kB in home folder and all subfolders::
+
+            fo = Folder.home()
+            for fi in fo.files():
+                if fi.size() > 1000:
+                    print(fi)
+
+        :return: Generator object returning :class:`File` for each iteration
+        :rtype: generator
+        """
         return self.walk(include_files=True,
                          include_folders=False)
 
     def folders(self):
+        """
+        Generator listing all folders in this folder recursively
+
+        :return: Generator object returning :class:`Folder` for each iteration
+        :rtype: generator
+        """
         return self.walk(include_files=False,
                          include_folders=True)
+
+    def count(self,
+              include_files: bool = True,
+              include_folders: bool = True):
+        """
+        Count number of files and/or folders recursively
+
+        .. note:: Links will also be included
+
+        :param include_files: Include files in count
+        :type include_files: bool
+        :param include_folders: Include folders in count
+        :type include_folders: bool
+        :return: Number of files and/or folders in folder
+        :rtype: int
+        """
+        count = 0
+        for root, fos, fis in os.walk(str(self)):
+            if include_folders:
+                count += len(fos)
+            if include_files:
+                count += len(fis)
+        return count
+
+    def count_files(self):
+        """
+        Count number of files recursively
+
+        .. note:: Links will also be included
+
+        :return: Number of files in folder
+        :rtype: int
+        """
+        return self.count(include_files=True, include_folders=False)
+
+    def count_folders(self):
+        """
+        Count number of folders recursively
+
+        .. note:: Links will also be included
+
+        :return: Number of folders in folder
+        :rtype: int
+        """
+        return self.count(include_files=False, include_folders=True)
 
     def disk_usage(self,
                    include_folders: bool = False,
@@ -621,11 +856,13 @@ class Folder(Path):
         """
         Recursively determines disk usage of all contents in folder
 
-        :param folder:
-        :param include_folders:
-        :param include_files:
-        :raise FileSystemError: If folder does not exist
-        :return: Disk usage of folder and subfolders
+        :param include_folders: If True, all folder sizes will be included in
+            total, but this is only the folder object and hence a small number.
+            Default is therefore False
+        :param include_files: If True, all file sizes are included in total.
+            Default is obviously True
+        :raises FolderError: If folder does not exist
+        :return: Disk usage of folder content
         :rtype: int
         """
         if not self.exists():
@@ -635,26 +872,77 @@ class Folder(Path):
         for root, fos, fis in os.walk(str(self)):
             if include_folders:
                 for fo in fos:
-                    size += os.stat(os.path.join(root, fo)).st_size
+                    try:
+                        size += os.stat(os.path.join(root, fo)).st_size
+                    except FileNotFoundError:
+                        pass
             if include_files:
                 for fi in fis:
-                    size += os.stat(os.path.join(root, fi)).st_size
+                    try:
+                        size += os.stat(os.path.join(root, fi)).st_size
+                    except FileNotFoundError:
+                        pass
         return size
 
     def print(self,
-              indent: int = 2,
-              include_files: bool = True,
-              include_folders: bool = True):
-        # TODO: Redo with sequential walkthrough, and max_depth
-        fo_str = str(self)
-        for path in self.walk(include_files=include_files,
-                              include_folders=include_folders):
-            level = path.replace(fo_str, '').count('/')
-            path_indent = ' ' * indent * level
-            path_tag = ''
-            if path.is_folder():
-                path_tag = '/'
-            print(f'{path_indent}{path.name()}{path_tag}')
+              count: bool = False,
+              disk_usage: bool = False):
+        """
+        Print folder content
+
+        :param count: Include count for each subfolder
+        :type count: bool
+        :param disk_usage: Include disk usage for each subfolder, and size
+            for each file
+        :type disk_usage: bool
+        """
+        paths = self.list()
+        for path in paths:
+            if not path.exists():
+                print(f'{path.name()} [link or deleted]')
+            else:
+                if path.is_folder():
+                    print(f'{path.name()} [Folder]')
+                    if count or disk_usage:
+                        fo = Folder(str(path))
+                        if count:
+                            nfo = fo.count_folders()
+                            print(f'\tSubfolder count: {nfo}')
+                            nfi = fo.count_files()
+                            print(f'\tFile count: {nfi}')
+                        if disk_usage:
+                            du = fo.disk_usage()
+                            dustr = Math.bytes_to_human(du)
+                            print(f'\tDisk usage: {dustr}')
+                elif path.is_file():
+                    print(f'{path.name()} [File]')
+                    if disk_usage:
+                        fi = File(str(path))
+                        size = Math.bytes_to_human(fi.size())
+                        print(f'\tSize: {size}')
+                else:
+                    print(f'{path.name()} [unknown]')
+
+    # def print(self,
+    #           indent: int = 2,
+    #           include_files: bool = True,
+    #           include_folders: bool = True):
+    #     """
+    #     :param indent:
+    #     :param include_files:
+    #     :param include_folders:
+    #     :return:
+    #     """
+    #     # TODO: Redo with sequential walkthrough, and max_depth
+    #     fo_str = str(self)
+    #     for path in self.walk(include_files=include_files,
+    #                           include_folders=include_folders):
+    #         level = str(path).replace(fo_str, '').count('/')
+    #         path_indent = ' ' * indent * level
+    #         path_tag = ''
+    #         if path.is_folder():
+    #             path_tag = '/'
+    #         print(f'{path_indent}{path.name()}{path_tag}')
 
 
 # class FileElements(Doc):
@@ -760,30 +1048,51 @@ class File(Path):
     """
     Convenience class for file handling
 
+    Create a file path in current folder::
+
+        fi = File('my_file.txt')
+        fi
+            File('/home/zaphod/current/my_file.txt')
+
+    Create a file path in home folder::
+
+        fi = File.home('my_file.txt')
+        fi
+            File('/home/zaphod/my_file.txt')
+
+    Create a file path in some folder::
+
+        fo = Folder.home().append('some/folder')
+        fo
+            Folder('/home/zaphod/some/folder')
+        fi = fo.file('my_file.txt')
+        fi
+            File('/home/zaphod/some/folder/my_file.txt')
+
     Create and read a file::
 
-        f = File('my_file.txt')
-        f.write('Hello world')
-        f.read()
+        fi = File('my_file.txt')
+        fi.write('Hello world')
+        fi.read()
             'Hello world'
-        f.size()
+        fi.size()
             11
 
     Compress and encrypt::
 
-        fc = f.compress()
-        fc.name()
+        fi.compress()
+        fi.name()
             'my_file.txt.gz'
-        fc.read()
+        fi.read()
             'Hello world'
 
         crypt_key = Crypt.generate_key()
         crypt_key
             b'aLQYOIxZOLllYThEKoXTH_eqTQGEnXm9CUl2glq3a2M='
-        fe = fc.encrypt(crypt_key)
-        fe.name()
+        fi.encrypt(crypt_key)
+        fi.name()
             'my_file.txt.gz.aes'
-        fe.read(crypt_key=crypt_key)
+        fi.read(crypt_key=crypt_key)
             'Hello world'
 
     Create an encrypted file, and write to it::
@@ -801,8 +1110,8 @@ class File(Path):
     .. note:: Using the ``password`` parameter, builds an encryption key by
         combining it with the builtin (i.e. hard coded) class salt.
         For proper security, generate your
-        own salt with :meth:`.Crypt.salt()`. Then use
-        :meth:`.Crypt.key_from_password()` to generate a crypt_key
+        own salt with :meth:`.Crypt.salt()`. Store this salt appropriately,
+        then use :meth:`.Crypt.key_from_password()` to generate a crypt_key
 
     .. warning:: \'123\' is not a real password
 
@@ -819,6 +1128,9 @@ class File(Path):
     #: decrypt after reading. The read/write methods therefore require a
     #: crypt_key
     ENCRYPTED_EXTENSION = ENCRYPTED_EXTENSION
+
+    JSON_EXTENSION = 'json'
+    YAML_EXTENSION = 'yaml'
 
     # #: Extensions reserved for compression and encryption
     # RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
@@ -841,6 +1153,26 @@ class File(Path):
              is_hidden: bool = False,
              is_compressed: bool = False,
              is_encrypted: bool = False):
+        """
+        Create a file path following proper file name structure
+
+        :param folder: Containing folder
+        :type folder: Folder
+        :param stub: File stub
+        :type stub: str
+        :param extension: File extension added after file stub
+        :type extension: str
+        :param is_hidden: Whether file is hidden or not. True will add
+             :data:`HIDDEN_STARTSWITH` to beginning of filename
+        :type is_hidden: bool
+        :param is_compressed: True will add the :data:`COMPRESSED_EXTENSION`
+            after the regular extension
+        :type is_compressed: bool
+        :param is_encrypted: True will add the :data:`ENCRYPTED_EXTENSION`
+            after the regular extension and possible compressed extension
+        :type is_encrypted: bool
+        :rtype: File
+        """
         folder = Folder.glass(folder)
         names = [stub, extension]
         if is_compressed:
@@ -854,11 +1186,6 @@ class File(Path):
         return cls.join(folder, name)
 
     @classmethod
-    def join(cls, *args):
-        # Seems necessary to avoid mixing File and Folder objects
-        return cls(cls._join(*args))
-
-    @classmethod
     def home(cls,
              file_name: str):
         """
@@ -866,7 +1193,6 @@ class File(Path):
 
         :param file_name: File name
         :type file_name: str
-        :return: File
         :rtype: File
         """
         return cls.join(Folder.home(), file_name)
@@ -875,9 +1201,6 @@ class File(Path):
     def _crypt_key(cls,
                    crypt_key: bytes = None,
                    password: str = None):
-        """ Using a password will make a encryption_key combined with the
-        internal class salt
-        """
         if crypt_key and password:
             raise FileError('Use either crypt_key or password.')
         elif not crypt_key and not password:
@@ -896,6 +1219,7 @@ class File(Path):
                 elif self.is_folder():
                     raise PixieInPipeline(f'Path is existing folder, '
                                           f'not file: {path}')
+        # Lazy parsing of file name to avoid unnecessary processing
         self.__name_is_parsed = False
         self.__parts = None
         self.__stub = None
@@ -950,6 +1274,9 @@ class File(Path):
         return self.__parts
 
     def touch(self):
+        """
+        Create empty file if it does not exist already
+        """
         Path_(self).touch()
 
     def untouch(self, ignore_if_not_empty=False):
@@ -971,7 +1298,7 @@ class File(Path):
 
     def extensions(self):
         """
-        Get file extensions
+        Get file extensions as a list of strings
 
         :return: List of file extensions
         :rtype: list
@@ -981,7 +1308,7 @@ class File(Path):
 
     def is_hidden(self):
         """
-        Check if file is hidden, i.e. starts with a period
+        Check if file is hidden, i.e. starts with :data:`HIDDEN_STARTSWITH`
 
         :return: True if hidden, False if not
         :rtype: bool
@@ -991,7 +1318,7 @@ class File(Path):
 
     def is_compressed(self):
         """
-        Check if file is compressed, i.e. has reserved extension \'gz\'
+        Check if file is compressed, i.e. has :data:`COMPRESSED_EXTENSION`
 
         :return: True if compressed, False if not
         :rtype: bool
@@ -1001,7 +1328,7 @@ class File(Path):
 
     def is_encrypted(self):
         """
-        Check if file is encrypted, i.e. ends with reserved extension \'aes\'
+        Check if file is encrypted, i.e. has :data:`ENCRYPTED_EXTENSION`
 
         :return: True if encrypted, False if not
         :rtype: bool
@@ -1011,7 +1338,14 @@ class File(Path):
 
     def stub(self):
         """
-        Get file stub, i.e. the part of the file name bar extensions
+        Get file stub, i.e. the part of the file name bar extensions and
+        :data:`HIDDEN_STARTSWITH`
+
+        Example::
+
+            fi = File('.hidden_with_extensions.json.gz')
+            fi.stub()
+                'hidden_with_extensions'
 
         :return: File stub
         :rtype: str
@@ -1025,7 +1359,8 @@ class File(Path):
         A file is only supposed to have one extension that does not indicate
         either compression or encryption.
 
-        :raise FileError: If file has more than one not reserved extensions
+        :raise FileError: If file has more than one extension barring
+            :data:`COMPRESSED_EXTENSION` and :data:`ENCRYPTED_EXTENSION`
         :return: File extension
         :rtype: str
         """
@@ -1050,6 +1385,12 @@ class File(Path):
         return md5.hexdigest()
 
     def new(self, name):
+        """
+        Create a new file path in same folder as current file
+
+        :param name: New file name
+        :rtype: File
+        """
         return self.folder().file(name)
 
     def delete(self,
@@ -1061,7 +1402,6 @@ class File(Path):
         :param missing_ok: Indicate if an exception should be raised if the
             file is missing. If True, an exception will not be raised
         :type missing_ok: bool
-        :return: None
         """
         if self.exists():
             self.logger.debug(f'Delete file: {self}')
@@ -1071,6 +1411,9 @@ class File(Path):
                             f'that doesn\'t exist: {self}')
 
     def delete_if_exists(self):
+        """
+        Delete file if exists
+        """
         self.delete(missing_ok=True)
 
     def write(self, data, mode='w',
@@ -1082,7 +1425,7 @@ class File(Path):
 
         For encryption, use either ``crypt_key`` or ``password``. None or both
         will raise an exception. Encryption requires the file name to end with
-        extension \'aes\'
+        :data:`ENCRYPTED_EXTENSION`
 
         :raise FileError: If using ``crypt_key`` or ``password``, and the
             file does not have encrypted extension
@@ -1094,9 +1437,6 @@ class File(Path):
         :type crypt_key: bytes
         :param password: Password (will use class salt)
         :type password: str
-        :param human_readable: JSON only, will write json to file with
-            new lines and indentation
-        :type human_readable: bool
         """
         if PIXIE_IN_PIPELINE and (
                 crypt_key or password) and not self.is_encrypted():
@@ -1120,25 +1460,60 @@ class File(Path):
         else:
             self._write(data, mode=mode)
 
-    def write_json(self, data: dict, human=False,
+    def write_json(self,
+                   data: dict,
+                   human: bool = False,
                    crypt_key: bytes = None,
                    password: str = None,
                    **kwargs):
+        """
+        Write dictionary to JSON file
+
+        Extends :meth:`.JSON.dumps()` with :meth:`.File.write()`
+
+        For encryption, use either ``crypt_key`` or ``password``. None or both
+        will raise an exception. Encryption requires the file name to end with
+        :data:`ENCRYPTED_EXTENSION`
+
+        :raise FileError: If using ``crypt_key`` or ``password``, and the
+            file does not have encrypted extension
+        :param data: Data to write
+        :type data: str or bytes
+        :param human: If True, write JSON as human readable
+        :type human: bool
+        :param crypt_key: Encryption key
+        :type crypt_key: bytes
+        :param password: Password (will use class salt)
+        :type password: str
+        """
         data = JSON.dumps(data, human=human)
         self.write(data, mode='w', crypt_key=crypt_key, password=password)
 
-    def write_yaml(self, data: dict,
+    def write_yaml(self,
+                   data: dict,
                    crypt_key: bytes = None,
                    password: str = None,
                    **kwargs):
+        """
+        Write dictionary to YAML file
+
+        Extends :meth:`.YAML.dumps()` with :meth:`.File.write()`
+
+        For encryption, use either ``crypt_key`` or ``password``. None or both
+        will raise an exception. Encryption requires the file name to end with
+        :data:`ENCRYPTED_EXTENSION`
+
+        :raise FileError: If using ``crypt_key`` or ``password``, and the
+            file does not have encrypted extension
+        :param data: Data to write
+        :type data: str or bytes
+        :param crypt_key: Encryption key
+        :type crypt_key: bytes
+        :param password: Password (will use class salt)
+        :type password: str
+        """
         data = YAML.dumps(data)
         self.write(data, mode='w', crypt_key=crypt_key, password=password)
-
-    # elif is_yaml:
-    #     if isinstance(data, Doc):
-    #         data = data.to_yaml()
-    #     elif isinstance(data, dict):
-    #         data = YAML.dumps(data)
 
     def _write(self, data, mode='w'):
         with open(self, mode=mode) as f:
@@ -1167,12 +1542,45 @@ class File(Path):
             f.write(Crypt.encrypt(content, crypt_key))
 
     def open(self, mode='r'):
+        """
+        Open file
+
+        Returns a file handle by extending builtin ``open()``
+
+        Intended use::
+
+            fi = File('look_at_me.txt')
+            with fi.open() as f:
+                print(f.read()) # Do something more elaborate than this
+
+            # This would also work (making this method rather useless)
+            with open(fi) as f:
+                print(f.read())
+
+            # Better solution for this simple example
+            print(fi.read())
+
+        :param mode: File open mode
+        :return: File handle
+        """
         return open(self, mode=mode)
 
     def _is_binary(self, mode):
         return 'b' in mode
 
     def readlines(self, num_lines=1):
+        """
+        Read lines in file
+
+        Does not work with encrypted files
+
+        Intended use is reading the header of a file
+
+        :param num_lines: Number of lines to read. Default is 1
+        :return: First line as a string if ``num_lines=1``, or a list of
+            strings for each line
+        :rtype: str or list
+        """
         if PIXIE_IN_PIPELINE and self.is_encrypted():
             raise PixieInPipeline(f'Cannot read lines in encrypted file')
         if self.is_compressed():
@@ -1189,21 +1597,16 @@ class File(Path):
 
         If file is encrypted, use either ``crypt_key`` or ``password``.
         None or both will raise an exception. Encryption requires the file
-        name to end with extension \'aes\'
+        name to end with :data:`ENCRYPTED_EXTENSION`
 
-        :param is_yaml:
-        :param is_json:
-        :raise FileError: If trying to decrypt a file without encryption
-            extension
+        :raises FileError: If trying to decrypt a file without
+            :data:`ENCRYPTED_EXTENSION`
         :param mode: Read mode
         :param crypt_key: Encryption key
         :type crypt_key: bytes
         :param password: Password (will use class salt)
         :type password: str
-        :param num_lines: Number of lines to read. ``None`` means read entire
-            file (normal read), and this is also default
-        :type num_lines: int
-        :return: data
+        :return: Data as string or bytes depending on read mode
         :rtype: str or bytes
         """
         if not self.exists():
@@ -1241,6 +1644,18 @@ class File(Path):
                   crypt_key: bytes = None,
                   password: str = None,
                   **kwargs):
+        """
+        Read json file
+
+        Extends :meth:`.File.read()` with :meth:`.JSON.loads()`
+
+        :param crypt_key: Encryption key
+        :type crypt_key: bytes
+        :param password: Password (will use class salt)
+        :type password: str
+        :return: Dictionary of JSON content
+        :rtype: dict
+        """
         data = self.read(mode='r', crypt_key=crypt_key, password=password)
         return JSON.loads(data)
 
@@ -1248,6 +1663,18 @@ class File(Path):
                   crypt_key: bytes = None,
                   password: str = None,
                   **kwargs):
+        """
+        Read json file
+
+        Extends :meth:`.File.read()` with :meth:`.YAML.loads()`
+
+        :param crypt_key: Encryption key
+        :type crypt_key: bytes
+        :param password: Password (will use class salt)
+        :type password: str
+        :return: Dictionary of YAML content
+        :rtype: dict
+        """
         data = self.read(mode='r', crypt_key=crypt_key, password=password)
         return YAML.loads(data)
 
@@ -1297,13 +1724,13 @@ class File(Path):
         decrypted = Crypt.decrypt(data, crypt_key)
         return decrypted
 
-    def make_new_name(self,
-                      stub,
-                      extension,
-                      is_hidden=False,
-                      is_compressed=False,
-                      is_encrypted=False):
-        pass
+    # def make_new_name(self,
+    #                   stub,
+    #                   extension,
+    #                   is_hidden=False,
+    #                   is_compressed=False,
+    #                   is_encrypted=False):
+    #     pass
 
     def rename(self,
                new_name: str):
@@ -1312,7 +1739,7 @@ class File(Path):
 
         :param new_name: New file name, including extension
         :type new_name: str
-        :return: A new File with the new file name
+        :return: A file path with the new file name
         :rtype: File
         """
         new_path = str(self.join(self.folder(), new_name))
@@ -1328,27 +1755,12 @@ class File(Path):
         """
         return Folder(os.path.dirname(self))
 
-    # def files(self,
-    #           pattern: str = '*',
-    #           recursive: bool = False):
-    #     """
-    #     Get a list of all files in folder containing the file
-    #
-    #     :param pattern: Wildcard or pattern
-    #     :param recursive: Recursive flag. When True, all subfolders will be
-    #         searched
-    #     :return: List of files
-    #     :rtype: list of File
-    #     """
-    #     files = self.folder().list(pattern='*', recursive=False)
-    #     return [File(x) for x in files if x.is_file()]
-
     def move(self,
              new_folder: Folder,
              new_name=None,
              overwrite: bool = False):
         """
-        Move file to a new folder, and optionally a new name
+        Move file to a new folder, and with an optional new name
 
         :param new_folder: New folder
         :type new_folder: Folder
@@ -1379,19 +1791,23 @@ class File(Path):
         self._rename(str(new_file))
 
     def copy(self,
-             new_folder: Folder,
+             new_folder,
              new_name: str = None,
              overwrite: bool = False):
         """
         Copy file to a new folder, and optionally give it a new name
 
+        :param overwrite: Set True to overwrite destination file if it exists
+        :type overwrite: bool
         :param new_folder: New folder
-        :type new_folder: Folder
+        :type new_folder: Folder or str
         :param new_name: New file name (optional). If missing, the file will
             keep the same name
+        :type new_name: str
         :return: Copied file
         :rtype: File
         """
+        new_folder = Folder.glass(new_folder)
         if self.folder() == new_folder:
             raise FileError(f'Cannot copy a file '
                             f'to the same folder: {new_folder}')
@@ -1412,9 +1828,8 @@ class File(Path):
         Compress file
 
         :param delete_original: If True, original file will be deleted after
-            compression
-        :return: New compressed file, with extension \'gz\'
-        :rtype: File
+            compression (default)
+        :type delete_original: bool
         """
         if self.is_compressed():
             raise FileError(f'File already compressed: {self}')
@@ -1446,10 +1861,10 @@ class File(Path):
 
         :param delete_original: If True, the original compressed file will be
             deleted after decompression
+        :type delete_original: bool
         :param replace_if_exists: If True, the decompressed file will replace
             any already existing file with the same name
-        :return: Decompressed file
-        :rtype: File
+        :type replace_if_exists: bool
         """
         if not self.is_compressed():
             raise FileError(f'File is not compressed: {self}')
@@ -1481,12 +1896,13 @@ class File(Path):
         """
         Encrypt file
 
-        :raise FileError: If file is already encrypted
+        :raise FileError: If file is already encrypted or if crypt_key is
+            missing
         :param crypt_key: Encryption key
+        :type crypt_key: bytes
         :param delete_original: If True, the original unencrypted file will
             be deleted after encryption
-        :return: Encrypted file
-        :rtype: File
+        :type delete_original: bool
         """
         if self.is_encrypted():
             raise FileError(f'File is already encrypted: {self}')
@@ -1505,12 +1921,12 @@ class File(Path):
         """
         Decrypt file
 
-        :raise FileError: If file is not encrypted
+        :raise FileError: If file is not encrypted or if crypt_key is missing
         :param crypt_key: Encryption key
+        :type crypt_key: bool
         :param delete_original: If True, the original encrypted file will
             be deleted after decryption
-        :return: Decrypted file
-        :rtype: File
+        :type delete_original: bool
         """
         if not self.is_encrypted():
             raise FileError(f'File is not encrypted: {self}')
@@ -1527,12 +1943,24 @@ class File(Path):
 
 
 class Archive:
+    """
+    Zip file to gz conversion
+
+    """
+
     # TODO: Add gz to zip
     # TODO: Add handling of multiple files and folders in archive
 
     @classmethod
     def is_zip(cls,
                file: File):
+        """
+        Check if input file is zip archive
+
+        :param file: Input file
+        :return: True if extension is 'zip', false if not
+        :rtype: bool
+        """
         extensions = file.extensions()
         return len(extensions) > 0 and extensions[-1] == 'zip'
 
@@ -1540,6 +1968,12 @@ class Archive:
     def zip_to_gz(cls,
                   file: File,
                   delete_source_file: bool = True):
+        """
+        Convert zip file to gzip compressed file
+
+        :param file: Input zip archive
+        :param delete_source_file: Delete source file if True
+        """
 
         if not cls.is_zip(file):
             raise ArchiveError(f'File is not zip-file: {file}')
@@ -1565,3 +1999,177 @@ class Archive:
             file.delete()
 
         return gz_file
+
+
+class Document(Doc):
+    """
+    Class with functionality to store attributes in file as JSON or YAML
+
+    Has an ``atom`` attribute as default, as well as private
+    created and modified attributes stored in file due
+    to unreliable file system handling of these
+    """
+
+    ALLOWED_EXTENSIONS = ['json', 'yaml']
+
+    @classmethod
+    def load(cls, file,
+             crypt_key: bytes = None,
+             password: str = None):
+        """
+        Load Document file
+
+        :param crypt_key: Encryption key
+        :type crypt_key: bytes
+        :param password: Password (will use builtin salt)
+        :type password: str
+        :raises DocumentError: If extension is not valid. Must be \'json\' or
+            \'yaml\'
+        :param file: Document file
+        :return: Document instance based on file contents
+        :rtype: Document
+        """
+        file = File.glass(file)
+        doc_str = file.read(crypt_key=crypt_key,
+                            password=password)
+        if file.extension() == File.JSON_EXTENSION:
+            doc = JSON.loads(doc_str)
+        elif file.extension() == File.YAML_EXTENSION:
+            doc = YAML.loads(doc_str)
+        else:
+            raise DocumentError(f'Invalid extension: {file.extension()}')
+        doc['file'] = file
+        doc['crypt_key'] = crypt_key
+        doc['password'] = password
+        return cls.from_doc(doc)
+
+    def __init__(self, file, atom=None,
+                 crypt_key=None,
+                 password=None,
+                 **kwargs):
+
+        self.__file = File.glass(file)
+        self.__crypt_key = crypt_key
+        self.__password = password
+        self.__created = None
+        self.__modified = None
+        self.atom = Atom.glass(atom) if atom else None
+        if PIXIE_IN_PIPELINE:
+            if self.__file.extension() not in self.ALLOWED_EXTENSIONS:
+                raise PixieInPipeline(f'Document file has invalid extension: '
+                                      f'{self.__file.extension()}; '
+                                      f'Valid extensions: '
+                                      f'{self.ALLOWED_EXTENSIONS}')
+        super(Document, self).__init__(**kwargs)
+
+    def __eq__(self, other):
+        if isinstance(other, Document):
+            return other.__file == self.__file \
+                   and other.to_dict() == self.to_dict()
+        return False
+
+    def delete(self):
+        """
+        Delete Document file
+        """
+        self.__file.delete()
+
+    def exists(self):
+        """
+        Check if Document file exists
+
+        :rtype: bool
+        """
+        return self.__file.exists()
+
+    def file(self):
+        """
+        Get Document file instance
+
+        :rtype: File
+        """
+        return self.__file
+
+    # def atom(self):
+    #     return self.__atom
+    #
+    # def key(self):
+    #     return self.__atom.key()
+    #
+    # def zulu(self):
+    #     return self.__atom.zulu()
+    #
+    # def identity(self):
+    #     return self.__atom.identity()
+
+    def modified(self):
+        """
+        Get Document modified date
+
+        :rtype: Zulu
+        """
+        return self.__created
+
+    def created(self):
+        """
+        Get Document created date
+
+        :rtype: Zulu
+        """
+        return self.__modified
+
+    def to_doc(self):
+        """
+        Get attributes as serializable dictionary
+
+        :rtype: dict
+        """
+        doc = super(Document, self).to_doc()
+        doc['__created'] = self.__created.seed()
+        doc['__modified'] = self.__modified.seed()
+        doc['atom'] = self.atom.seed()
+        return doc
+
+    @classmethod
+    def from_doc(cls, doc: dict):
+        """
+        Create Document file from serialized dictionary
+
+        :param doc: Input dictionary
+        :rtype: Document
+        """
+
+        created = doc.pop('__created')
+        modified = doc.pop('__modified')
+        doc['atom'] = Atom.from_seed(doc['atom'])
+        doc_file = cls(**doc)
+        doc_file.__created = Zulu.from_seed(created)
+        doc_file.__modified = Zulu.from_seed(modified)
+        return doc_file
+
+    def save(self,
+             human: bool = False,
+             crypt_key: bytes = None,
+             password: str = None,
+             **kwargs):
+        """
+        Save Document
+        """
+        now = Zulu.now()
+        if not self.exists():
+            self.__created = now
+        self.__modified = now
+        if self.__file.extension() == File.JSON_EXTENSION:
+            doc_str = self.to_json(human=human)
+        elif self.__file.extension() == File.YAML_EXTENSION:
+            doc_str = self.to_yaml()
+        else:
+            raise DocumentError(f'Invalid extension: '
+                                f'{self.__file.extension()}')
+        if crypt_key:
+            self.__crypt_key = crypt_key
+        if password:
+            self.__password = password
+        self.__file.write(doc_str,
+                          crypt_key=self.__crypt_key,
+                          password=self.__password)

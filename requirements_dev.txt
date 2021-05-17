@@ -1,7 +1,7 @@
 setuptools
 twine
 wheel
-Sphinx
+sphinx==1.6.5
 sphinx-rtd-theme
 pytest
 python-dateutil

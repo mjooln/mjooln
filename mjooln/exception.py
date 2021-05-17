@@ -28,11 +28,19 @@ class DocError(MjoolnException):
     pass
 
 
+class DocumentError(DocError):
+    pass
+
+
 class IdentityError(MjoolnException):
     pass
 
 
-class InvalidElement(MjoolnException):
+class BadWord(MjoolnException):
+    pass
+
+
+class NotAnInteger(BadWord):
     pass
 
 

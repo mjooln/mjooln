@@ -1,6 +1,14 @@
+import os
 from distutils.core import setup
 
-VERSION = '0.6.0.2' 
+ROOT_PATH = os.path.abspath(os.path.dirname(__file__))
+
+# parse version from mjooln/__init__.py
+_init_file = os.path.join(ROOT_PATH, "mjooln", "__init__.py")
+with open(_init_file) as fi:
+    vline = fi.readline()
+VERSION = vline.strip().split(' = ')[1].replace('\'', '').replace('\"', '')
+
 
 with open('README') as f:
     long_description = f.read()

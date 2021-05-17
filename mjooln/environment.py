@@ -1,37 +1,48 @@
 import os
 
+#: Home folder. Default is '~/.mjooln'
 HOME = os.getenv('MJOOLN__HOME',
-                 os.path.join(os.path.expanduser('~'),
-                              '.mjooln')).replace('\\', '/')
+                 os.path.join(
+                     os.path.expanduser('~'),
+                     '.mjooln')
+                 ).replace('\\', '/')
 
-PIXIE_IN_PIPELINE = \
-    os.getenv('MJOOLN__PIXIE_IN_PIPELINE', 'true') == 'true'
+#: Default values. Override by adding MJOOLN__ first, and put in environment
+#: variables
+DEFAULT = {
+    'PIXIE_IN_PIPELINE': 'false',
+    'MINIMUM_WORD_LENGTH': 1,
+    'WORD_SEPARATOR': '__',
+    'CLASS_SEPARATOR': '___',
+    'COMPRESSED_EXTENSION': 'gz',
+    'ENCRYPTED_EXTENSION': 'aes',
+    'TRUNK__PATH': os.path.join(HOME, 'trunk.yaml').replace('\\', '/'),
+    'TRUNK__EXTENSION': 'yaml',
+    'TRUNK__AUTO_SCAN': 'true',
+    'TRUNK__AUTO_SCAN_FOLDERS': '',
+}
 
-MINIMUM_ELEMENT_LENGTH = \
-    os.getenv('MJOOLN__MINIMUM_ELEMENT_LENGTH', 1)
 
-ELEMENT_SEPARATOR = \
-    os.getenv('MJOOLN__ELEMENT_SEPARATOR', '__')
+def get_env(name):
+    public_name = 'MJOOLN__' + name
+    return os.getenv(public_name, DEFAULT[name])
 
-CLASS_SEPARATOR = \
-    os.getenv('MJOOLN__CLASS_SEPARATOR', '___')
+#: When flag is set to 'true', the Pixie will slow down your code, but
+#: in return be very picky about your mistakes
+PIXIE_IN_PIPELINE = get_env('PIXIE_IN_PIPELINE') == 'true'
 
-COMPRESSED_EXTENSION = \
-    os.getenv('MJOOLN__COMPRESSED_EXTENSION', 'gz')
+#: Minimum word length. Default is 1
+MINIMUM_WORD_LENGTH = get_env('MINIMUM_WORD_LENGTH')
 
-ENCRYPTED_EXTENSION = \
-    os.getenv('MJOOLN__ENCRYPTED_EXTENSION', 'aes')
+#: Word separator. Default is double underscore
+WORD_SEPARATOR = get_env('WORD_SEPARATOR')
 
-TRUNK_PATH = \
-    os.getenv('MJOOLN__TRUNK_PATH',
-              os.path.join(HOME, 'trunk.yaml')).replace('\\', '/')
+#: Class separator. Default is triple underscore
+CLASS_SEPARATOR = get_env('CLASS_SEPARATOR')
 
-TRUNK_EXTENSION = \
-    os.getenv('MJOOLN__TRUNK_EXTENSION', 'yaml')
+#: Compressed (reserved) extension. Default is '.gz'
+COMPRESSED_EXTENSION = get_env('COMPRESSED_EXTENSION')
 
-TRUNK_AUTO_SCAN = \
-    os.getenv('MJOOLN__TRUNK_AUTO_SCAN', 'true') == 'true'
+#: Encrypted (reserved) extension. Default is '.aes'
+ENCRYPTED_EXTENSION = get_env('ENCRYPTED_EXTENSION')
 
-#: None will use all mountpoints
-TRUNK_AUTO_SCAN_FOLDERS = \
-    os.getenv('MJOOLN__TRUNK_AUTO_SCAN_FOLDERS', 'none') == 'none'

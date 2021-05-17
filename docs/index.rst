@@ -1,88 +1,58 @@
-.. mjooln documentation master file, created by
-   sphinx-quickstart on Wed May 13 22:09:56 2020.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+=====================
+Mjooln Documentation
+=====================
 
-Introduction
-============
-.. automodule:: mjooln
-   :members:
+.. sidebar:: About mjooln
 
-.. warning:: Documentation incomplete. Missing overview and examples.
-             Also, API/technical not updated to reflect refactoring to v0.5
+   Mjooln is a file handling toolbox for Data Scientists and
+   Microservice Developers working in Python
 
-File tree structure with convenience classes for file read/write/move/copy,
-encryption, UTC timestamps, UUID etc.
+    * **Source code**: `mjooln <https://gitlab.com/vemundaa/mjooln>`_
 
-:class:`.Atom` is a triplet identifier consists of a timestamp, key and UUID.
+Getting started
+---------------
+.. toctree::
+   :maxdepth: 1
 
-:class:`.File` wraps absolute file paths and has a range of convenience
-functions
-
-:class:`.Tree` is a folder with predefined and adjustable folder structure,
-and strict file naming based on :class:`.Atom`. The class also has preset and
-adjustable compression/encryption of all files in the tree
-
-
-Installation
-============
-::
-
-   pip install mjooln
-
-Quick start
-===========
-All classes can be imported from base module::
-
-   import mjooln as mj
-
-   z = mj.Zulu(2020, 5, 12)
-   z.iso()
-      '2020-05-12T00:00:00+00:00'
-
-   print(mj.Folder.home())
-      /Users/zaphod
-
-Create a tree and add some files::
-
-   folder = mj.Folder.home()
-   tree_name = 'oak'
-   tree = Tree.plant(folder, tree_name, is_compressed=True)
-
-   To be continued...
-
-
-
-
-Class list
-==========
-
-``mjooln.atom``
-
-:class:`.Identity`
-:class:`.Key`
-:class:`.Zulu`
-:class:`.Atom`
-
-``mjooln.core``
-
-:class:`.Crypt`
-:class:`.Dic`
-:class:`.Doc`
-:class:`.JSON`
-
-
-
+   what_is_mjooln
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Contents:
+   :maxdepth: 1
 
+   installation
 
+.. toctree::
+   :maxdepth: 1
 
-Indices and tables
-==================
+   quick_start
 
-* :ref:`genindex`
-* :ref:`modindex`
-* :ref:`search`
+API
+---
+.. toctree::
+    :maxdepth: 1
+
+    api
+
+Modules
+-------
+.. toctree::
+    :maxdepth: 1
+
+    modules
+
+References
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   references
+
+Changelog
+---------
+
+.. toctree ::
+    :maxdepth: 2
+
+    changelog
+

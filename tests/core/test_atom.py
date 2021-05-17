@@ -1,7 +1,6 @@
 import pytest
 
-from mjooln.environment import *
-from mjooln.atom import Atom, AtomError, Zulu, Key, Identity
+from mjooln.core import *
 
 
 def test_atom():
@@ -96,11 +95,6 @@ def test_atom_doc():
     aj = a.to_json()
     b = Atom.from_json(aj)
     assert a == b
-
-
-def test_default():
-    with pytest.raises(AtomError):
-        Atom.default()
 
 
 def test_is_atom():
