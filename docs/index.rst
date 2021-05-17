@@ -4,8 +4,8 @@ Mjooln Documentation
 
 .. sidebar:: About mjooln
 
-   Mjooln is a file handling toolbox for Data Scientists and
-   Microservice Developers working in Python
+    Mjooln is a file handling toolbox for Microservice Developers and
+    Data Scientists working in Python
 
     * **Source code**: `mjooln <https://gitlab.com/vemundaa/mjooln>`_
 
@@ -32,13 +32,6 @@ API
     :maxdepth: 1
 
     api
-
-Modules
--------
-.. toctree::
-    :maxdepth: 1
-
-    modules
 
 References
 ----------

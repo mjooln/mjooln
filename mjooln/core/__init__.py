@@ -831,6 +831,12 @@ class Word(Seed, Glass):
 
     @classmethod
     def none(cls):
+        """
+        Return Word repesentation of ``None``
+
+        :return: ``n_o_n_e``
+        :rtype: Word
+        """
         return cls(cls.NONE)
 
     @classmethod
@@ -879,9 +885,10 @@ class Word(Seed, Glass):
 
         .. warning: Elves are fickle
 
+        :raises AngryElf: If input cannot be interpreted as Word
         :param word: Input word string or word class
         :type word: str or Word
-        :return: Element
+        :rtype: Word
         """
         if isinstance(word, Word):
             return word
@@ -961,7 +968,20 @@ class Word(Seed, Glass):
     def _is_int(cls, element):
         return cls._int(element) is not None
 
+    def is_none(self):
+        """
+        Check if word is ``n_o_n_e``, i.e. word representation of ``None``
+
+        :rtype: bool
+        """
+        return self.__word == self.NONE
+
     def is_int(self):
+        """
+        Check if word is an integer
+
+        :rtype: bool
+        """
         ints = self._ints()
         return len(ints) == 1 and ints[0] is not None
 
@@ -972,6 +992,13 @@ class Word(Seed, Glass):
         return [self._int(x) for x in self._elements()]
 
     def index(self):
+        """
+        Get index of word
+
+        :raises BadWord: If word is an integer and thus cannot have an index
+        :return: 0 if word has no index, otherwise returns index
+        :rtype: int
+        """
         elements = self._elements()
         if len(elements) == 1:
             if self._is_int(elements[0]):
@@ -989,9 +1016,20 @@ class Word(Seed, Glass):
         return all(ints)
 
     def is_numeric(self):
+        """
+        Check if word is numeric, with all elements convertable to integer
+
+        :rtype: bool
+        """
         return self._is_numeric(self._ints())
 
     def to_int(self):
+        """
+        Convert word to integer
+
+        :raise NotAnInteger: If word is not an integer
+        :rtype: int
+        """
         ints = self._ints()
         if len(ints) == 1 and ints[0] is not None:
             return ints[0]
@@ -1000,8 +1038,15 @@ class Word(Seed, Glass):
 
     def increment(self):
         """
-        Returns
-        :return:
+        Create a new word with index incremented
+
+        Example::
+
+            word = Word('my_word_2')
+            word.increment()
+                Word('my_word_3')
+
+        :rtype: Word
         """
         elements = self._elements()
         if len(elements) == 1:
