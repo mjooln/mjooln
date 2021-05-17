@@ -40,6 +40,10 @@ class BadWord(MjoolnException):
     pass
 
 
+class NotAnInteger(BadWord):
+    pass
+
+
 class InvalidKey(MjoolnException):
     pass
 

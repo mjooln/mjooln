@@ -92,13 +92,6 @@ Zulu class
 
 
 
-
-
-
-
-
-
-
 File System
 ===========
 
@@ -148,4 +141,9 @@ Archive class
 .. autoclass:: mjooln.Archive
     :members: is_zip, zip_to_gz
 
+
+Exceptions
+==========
+
+.. autoexception:: mjooln.exception.PixieInPipeline
 

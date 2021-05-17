@@ -1,14 +1,17 @@
 import os
 
+#: Home folder. Default is '~/.mjooln'
 HOME = os.getenv('MJOOLN__HOME',
                  os.path.join(
                      os.path.expanduser('~'),
                      '.mjooln')
                  ).replace('\\', '/')
 
+#: Default values. Override by adding MJOOLN__ first, and put in environment
+#: variables
 DEFAULT = {
-    'PIXIE_IN_PIPELINE': 'true',
-    'MINIMUM_WORD_LENGTH': 2,
+    'PIXIE_IN_PIPELINE': 'false',
+    'MINIMUM_WORD_LENGTH': 1,
     'WORD_SEPARATOR': '__',
     'CLASS_SEPARATOR': '___',
     'COMPRESSED_EXTENSION': 'gz',
@@ -24,15 +27,22 @@ def get_env(name):
     public_name = 'MJOOLN__' + name
     return os.getenv(public_name, DEFAULT[name])
 
-
+#: When flag is set to 'true', the Pixie will slow down your code, but
+#: in return be very picky about your mistakes
 PIXIE_IN_PIPELINE = get_env('PIXIE_IN_PIPELINE') == 'true'
+
+#: Minimum word length. Default is 1
 MINIMUM_WORD_LENGTH = get_env('MINIMUM_WORD_LENGTH')
+
+#: Word separator. Default is double underscore
 WORD_SEPARATOR = get_env('WORD_SEPARATOR')
+
+#: Class separator. Default is triple underscore
 CLASS_SEPARATOR = get_env('CLASS_SEPARATOR')
+
+#: Compressed (reserved) extension. Default is '.gz'
 COMPRESSED_EXTENSION = get_env('COMPRESSED_EXTENSION')
+
+#: Encrypted (reserved) extension. Default is '.aes'
 ENCRYPTED_EXTENSION = get_env('ENCRYPTED_EXTENSION')
 
-TRUNK__PATH = get_env('TRUNK__PATH')
-TRUNK__EXTENSION = get_env('TRUNK__EXTENSION')
-TRUNK__AUTO_SCAN = get_env('TRUNK__AUTO_SCAN')
-TRUNK__AUTO_SCAN_FOLDERS = get_env('TRUNK__AUTO_SCAN_FOLDERS')

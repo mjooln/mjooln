@@ -779,12 +779,12 @@ class Tic:
             return elapsed_time
 
 
-class Word(str, Seed, Glass):
+class Word(Seed, Glass):
     """
     Defines a short string with limitations
 
-    - Minimum length is set in Environment with default 1,
-        empty word is ``n_o_n_e``
+    - Minimum length is set in Environment with default 1
+    - Empty word is ``n_o_n_e``
     - Allowed characters are
 
         - Lower case ascii ``a-z``
@@ -892,41 +892,133 @@ class Word(str, Seed, Glass):
             if WORD_SEPARATOR in word:
                 raise AngryElf(f'This looks more like a Key: \'{_original}\'; '
                                f'Try the Key.elf() not me. In case you '
-                               f'didn\'t notice I\'m the Element.elf()')
-            if '  ' in word:
-                word = word.replace(' ', '')
-            else:
-                word = word.replace(' ', '_')
-            if WORD_SEPARATOR in word:
-                raise AngryElf(f'This looks more like a Key: \'{word}\'; '
-                               f'Try the Key.elf() not me. In case you '
-                               f'didn\'t notice I\'m the Element.elf()')
+                               f'didn\'t notice I\'m the Word.elf()')
+
+            # Test camel to snake
+            if ' ' not in word and '_' not in word:
+                word = Text.camel_to_snake(word)
+                if cls.is_seed(word):
+                    return cls(word)
+                word = _original
+
+            word = word.replace('_', ' ')
+            word = word.strip()
+            word = word.replace(' ', '_')
+            while '__' in word:
+                word = word.replace('__', '_')
             word = Text.camel_to_snake(word)
+            while '__' in word:
+                word = word.replace('__', '_')
             if cls.is_seed(word):
                 return cls(word)
-            else:
-                raise AngryElf(f'Cannot for the bleeding world figure out '
-                               f'how to make an Element from this sorry '
-                               f'excuse of a string: {_original}')
+            raise AngryElf(f'Cannot for the bleeding world figure out '
+                           f'how to make an Element from this sorry '
+                           f'excuse of a string: {_original}')
 
-    def __new__(cls,
-                word: str):
+    def __init__(self, word: str):
         if PIXIE_IN_PIPELINE:
             try:
-                cls.check(word)
+                self.check(word)
             except BadWord as ie:
                 raise PixieInPipeline(f'Invalid word: {ie}') from ie
         else:
-            if not cls.is_seed(word):
+            if not self.is_seed(word):
                 raise BadWord(f'Invalid word: {word}')
-        self = super(Word, cls).__new__(cls, word)
-        return self
+        self.__word = word
+
+    def __str__(self):
+        return self.__word
+
+    def __eq__(self, other):
+        return str(self) == str(other)
+
+    def __lt__(self, other):
+        return str(self) < str(other)
+
+    def __gt__(self, other):
+        return str(self) > str(other)
+
+    def __le__(self, other):
+        return str(self) <= str(other)
+
+    def __ge__(self, other):
+        return str(self) >= str(other)
+
+    def __hash__(self):
+        return hash(self.__word)
 
     def __repr__(self):
-        return f'Word(\'{self}\')'
+        return f'Word(\'{self.__word}\')'
+
+    @staticmethod
+    def _int(element):
+        try:
+            return int(element)
+        except ValueError:
+            return None
+
+    @classmethod
+    def _is_int(cls, element):
+        return cls._int(element) is not None
+
+    def is_int(self):
+        ints = self._ints()
+        return len(ints) == 1 and ints[0] is not None
+
+    def _elements(self):
+        return self.__word.split('_')
+
+    def _ints(self):
+        return [self._int(x) for x in self._elements()]
+
+    def index(self):
+        elements = self._elements()
+        if len(elements) == 1:
+            if self._is_int(elements[0]):
+                raise BadWord(f'Word is an integer, cannot get index: {self}')
+            return 0
+        else:
+            idx = elements[-1]
+            if self._is_int(idx):
+                return self._int(idx)
+            else:
+                return 0
+
+    @classmethod
+    def _is_numeric(cls, ints):
+        return all(ints)
+
+    def is_numeric(self):
+        return self._is_numeric(self._ints())
+
+    def to_int(self):
+        ints = self._ints()
+        if len(ints) == 1 and ints[0] is not None:
+            return ints[0]
+        else:
+            raise NotAnInteger(f'Word is not an integer: {self}')
+
+    def increment(self):
+        """
+        Returns
+        :return:
+        """
+        elements = self._elements()
+        if len(elements) == 1:
+            if self._is_int(elements[0]):
+                raise BadWord(f'Word is an integer and '
+                              f'cannot be incremented: {self}')
+            elements = elements + ['1']
+        else:
+            idx = self._int(elements[-1])
+            if idx is None:
+                elements += ['1']
+            else:
+                elements[-1] = str(idx + 1)
+        return Word('_'.join(elements))
 
 
-class Identity(str, Seed, Glass):
+class Identity(Seed, Glass):
     """ UUID string generator with convenience functions
 
     Inherits str, and is therefore an immutable string, with a fixed format
@@ -1044,17 +1136,37 @@ class Identity(str, Seed, Glass):
             f'and hence no identity: \'{input}\''
         )
 
-    def __new__(cls,
-                identity: str = None):
+    def __init__(self,
+                 identity: str = None):
         if not identity:
             identity = str(uuid.uuid4()).replace('-', '_').upper()
-        elif not cls.is_seed(identity):
+        elif not self.is_seed(identity):
             raise IdentityError(f'String is not valid identity: {identity}')
-        instance = super(Identity, cls).__new__(cls, identity)
-        return instance
+        self.__identity = identity
+
+    def __str__(self):
+        return self.__identity
+
+    def __eq__(self, other):
+        return str(self) == str(other)
+
+    def __lt__(self, other):
+        return str(self) < str(other)
+
+    def __gt__(self, other):
+        return str(self) > str(other)
+
+    def __le__(self, other):
+        return str(self) <= str(other)
+
+    def __ge__(self, other):
+        return str(self) >= str(other)
+
+    def __hash__(self):
+        return hash(self.__identity)
 
     def __repr__(self):
-        return f'Identity(\'{self}\')'
+        return f'Identity(\'{self.__identity}\')'
 
     def classic(self):
         """
@@ -1065,7 +1177,7 @@ class Identity(str, Seed, Glass):
 
         :rtype: str
         """
-        return str(self).replace('_', '-').lower()
+        return self.__identity.replace('_', '-').lower()
 
     def compact(self):
         """
@@ -1076,10 +1188,10 @@ class Identity(str, Seed, Glass):
 
         :rtype: str
         """
-        return str(self).replace('_', '').lower()
+        return self.__identity.replace('_', '').lower()
 
 
-class Key(str, Seed, Glass):
+class Key(Seed, Glass):
     """
     Defines key string with limitations:
 
@@ -1122,26 +1234,46 @@ class Key(str, Seed, Glass):
     #: Regular expression for verifying and finding keys
     REGEX = rf'(?!.*{CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
 
-    def __new__(cls,
-                key: str):
+    def __init__(self,
+                 key: str):
         if PIXIE_IN_PIPELINE:
             try:
-                cls.verify_key(key)
+                self.verify_key(key)
             except BadWord as ie:
                 raise PixieInPipeline('Invalid word in key') from ie
             except InvalidKey as ik:
                 raise PixieInPipeline('Invalid key') from ik
-        if not cls.is_seed(key):
+        if not self.is_seed(key):
             raise InvalidKey(f'Invalid key: {key}')
-        self = super(Key, cls).__new__(cls, key)
-        return self
+        self.__key = key
+
+    def __str__(self):
+        return self.__key
+
+    def __eq__(self, other):
+        return str(self) == str(other)
+
+    def __lt__(self, other):
+        return str(self) < str(other)
+
+    def __gt__(self, other):
+        return str(self) > str(other)
+
+    def __le__(self, other):
+        return str(self) <= str(other)
+
+    def __ge__(self, other):
+        return str(self) >= str(other)
+
+    def __hash__(self):
+        return hash(self.__key)
 
     def __repr__(self):
-        return f'Key(\'{self}\')'
+        return f'Key(\'{self.__key}\')'
 
     def __iter__(self):
-        for element in self.words():
-            yield element
+        for word in self.words():
+            yield word
 
     @classmethod
     def verify_key(cls, key: str):
@@ -1184,7 +1316,7 @@ class Key(str, Seed, Glass):
 
         :returns: [:class:`.Word`]
         """
-        return [x for x in self.split(WORD_SEPARATOR)]
+        return [Word(x) for x in self.__key.split(WORD_SEPARATOR)]
 
     def with_separator(self,
                        separator: str):
@@ -1200,7 +1332,7 @@ class Key(str, Seed, Glass):
         :type separator: str
         :return: str
         """
-        return separator.join(self.words())
+        return separator.join([str(x) for x in self.words()])
 
     @classmethod
     def elf(cls, key):

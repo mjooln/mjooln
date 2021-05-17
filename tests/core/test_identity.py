@@ -10,7 +10,7 @@ def test_identity():
     id1 = Identity()
     id2 = Identity()
     id3 = Identity()
-    assert Identity(id1) == id1
+    assert Identity(str(id1)) == id1
     idstr = f'Some {id1} thing with {id2} identities {id3} spread in between'
     assert Identity.find_seeds(idstr) == [id1, id2, id3]
     with pytest.raises(BadSeed):

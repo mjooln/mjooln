@@ -67,3 +67,62 @@ def test_is_seed():
     assert Word.is_seed('ab3')
     assert Word.is_seed('a44')
     assert Word.is_seed('55a')
+
+
+def test_integer():
+    with pytest.raises(NotAnInteger):
+        Word('not').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('not_an').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('not_an_integer').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('not1').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('not_an2').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('not_an_integer3').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('not_1').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('not_an_2').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('not_an_integer_3').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('1not').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('2not_an').to_int()
+    with pytest.raises(NotAnInteger):
+        Word('3not_an_integer').to_int()
+
+    assert Word('33').to_int() == 33
+    assert Word('123').to_int() == 123
+    assert Word('142341234').to_int() == 142341234
+    assert Word('1').to_int() == 1
+
+
+def test_numeric():
+    assert Word('22_33_66').is_numeric()
+    assert Word('22_3366').is_numeric()
+    assert Word('22').is_numeric()
+    assert Word('22_33_66_333').is_numeric()
+    assert not Word('22_3a3_66').is_numeric()
+    assert not Word('22_a3366').is_numeric()
+    assert not Word('22a').is_numeric()
+    assert not Word('a22_33_66_333').is_numeric()
+
+
+def test_increment():
+    wi = Word('with_index_11')
+    assert wi.index() == 11
+    word = Word('some_word')
+    assert word.index() == 0
+    word1 = word.increment()
+    word2 = word1.increment()
+    assert str(word1) == 'some_word_1'
+    assert str(word2) == 'some_word_2'
+    assert word1 < word2
+    for _ in range(100):
+        word = word.increment()
+
+    assert word == Word('some_word_100')

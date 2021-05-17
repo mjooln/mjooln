@@ -1,19 +1,21 @@
-.. mjooln documentation master file, created by
-   sphinx-quickstart on Wed May 13 22:09:56 2020.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+=====================
+Mjooln Documentation
+=====================
 
+.. sidebar:: About mjooln
+
+   Mjooln is a file handling toolbox for Data Scientists and
+   Microservice Developers working in Python
+
+    * **Source code**: `mjooln <https://gitlab.com/vemundaa/mjooln>`_
 
 Getting started
 ---------------
-Typing ``os.path.join()`` one time too many
-
 
 
 Introduction
 ============
-.. automodule:: mjooln
-   :members:
+
 
 File handling
 File tree structure with convenience classes for file read/write/move/copy,
@@ -59,46 +61,17 @@ Create a tree and add some files::
 
 
 
-Class list
-==========
 
-``mjooln.core``
-
-:class:`.Crypt`
-:class:`.Glass`
-:class:`.Math`
-:class:`.Text`
-:class:`.Seed`
-:class:`.Text`
-:class:`.Dic`
-:class:`.JSON`
-:class:`.YAML`
-:class:`.Doc`
-:class:`.Tic`
-:class:`.Word`
-:class:`.Identity`
-:class:`.Key`
-:class:`.Zulu`
-:class:`.Atom`
-
-``mjooln.filesystem``
-
-:class:`.Path`
-:class:`.Folder`
-:class:`.File`
-:class:`.Archive`
-:class:`.Document`
 
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 1
 
    api
 
 .. toctree::
    :maxdepth: 2
-   :caption: Contents
 
-   modules
+   genindex
 
 
 Indices and tables
@@ -106,8 +79,3 @@ Indices and tables
 
 * :ref:`genindex`
 * :ref:`modindex`
-* :ref:`search`
-
-
-API
-===
