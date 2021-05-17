@@ -24,10 +24,11 @@ Getting started
 .. toctree::
    :maxdepth: 1
 
-   quick_start
+   examples
 
 API
 ---
+
 .. toctree::
     :maxdepth: 1
 
@@ -44,7 +45,7 @@ References
 Changelog
 ---------
 
-.. toctree ::
+.. toctree::
     :maxdepth: 2
 
     changelog

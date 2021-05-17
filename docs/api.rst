@@ -147,5 +147,18 @@ Archive class
 Exceptions
 ==========
 
-.. autoexception:: mjooln.exception.PixieInPipeline
+.. autoexception:: mjooln.exception.MjoolnException
+.. autoexception:: mjooln.exception.CryptError
+.. autoexception:: mjooln.exception.BadSeed
+.. autoexception:: mjooln.exception.DicError
+.. autoexception:: mjooln.exception.DocError
+.. autoexception:: mjooln.exception.DocumentError
+.. autoexception:: mjooln.exception.IdentityError
+.. autoexception:: mjooln.exception.BadWord
+.. autoexception:: mjooln.exception.NotAnInteger
+.. autoexception:: mjooln.exception.ZuluError
+.. autoexception:: mjooln.exception.PathError
+.. autoexception:: mjooln.exception.FileError
+.. autoexception:: mjooln.exception.ArchiveError
+.. autoexception:: mjooln.exception.FolderError
 

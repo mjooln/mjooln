@@ -1,9 +1,9 @@
-.. _quick_start:
+.. _examples:
 
-Quick start
-===========
+Examples
+========
 
-Import
+.. note:: To be continued...
 
 Files
 -----

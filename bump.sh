@@ -1,4 +1,5 @@
 #!/bin/bash
+
 echo "Bump version"
 python bump_version.py
 

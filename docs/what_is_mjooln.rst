@@ -21,5 +21,6 @@ as well as read/write -- with or without compression/encryption
 :class:`Zulu` extends ``datetime.datetime`` with convenience methods, and
 is timezone aware and *always* UTC
 
-:class:`Doc` mirrors class attributes to serializable dictionaries
-
+:class:`Doc` mirrors class attributes to JSON and YAML, while
+:class:`Document` mirrors class attributes to a JSON or YAML file with some
+builtin metadata
