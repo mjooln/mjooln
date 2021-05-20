@@ -52,3 +52,12 @@ def test_is_seed():
     assert not Key.is_seed('__a__at_all')
 
 
+def test_words():
+    wstrs = ['one_word', 'two_word', 'three_word']
+    words = [Word(x) for x in wstrs]
+    keystr = 'one_word__two_word__three_word'
+    key = Key(keystr)
+    assert Key.from_words('one_word', 'two_word', 'three_word') == key
+    assert Key.from_words(words) == key
+    assert Key.from_words(wstrs) == key
+    assert Key.from_words(keystr) == key
