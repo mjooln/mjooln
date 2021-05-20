@@ -1347,6 +1347,18 @@ class Key(Seed, Glass):
         for word in words:
             Word.check(word)
 
+    @classmethod
+    def from_words(cls, *args):
+        if len(args) == 1:
+            arg = args[0]
+            if isinstance(arg, str):
+                return cls(arg)
+            elif isinstance(arg, tuple) or isinstance(arg, list):
+                args = arg
+
+        args = [str(x) for x in args]
+        return cls(WORD_SEPARATOR.join(args))
+
     def words(self):
         """
         Return list of words in key (separated by double underscore)
