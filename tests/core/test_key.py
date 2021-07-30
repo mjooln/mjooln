@@ -6,7 +6,7 @@ from mjooln.core import *
 def test_key():
     key = Key('some_key')
     assert key == 'some_key'
-    if PIXIE_IN_PIPELINE:
+    if PIXIE:
         with pytest.raises(PixieInPipeline):
             Key('Invalidkey')
         with pytest.raises(PixieInPipeline):

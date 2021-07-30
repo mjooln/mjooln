@@ -20,6 +20,15 @@ def test_touch(tmp_folder):
     assert not new_folder.exists()
 
 
+def test_create_folder(tmp_folder):
+    assert tmp_folder.is_empty()
+    folder = tmp_folder.append('new_folder')
+    folder.create()
+    assert len(tmp_folder.list()) == 1
+    folder.remove()
+    assert tmp_folder.is_empty()
+
+
 def test_append(tmp_folder):
     f = tmp_folder
     assert f.append('a') == str(f) + '/a'

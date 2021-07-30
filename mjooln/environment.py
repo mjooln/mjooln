@@ -10,7 +10,7 @@ HOME = os.getenv('MJOOLN__HOME',
 #: Default values. Override by adding MJOOLN__ first, and put in environment
 #: variables
 DEFAULT = {
-    'PIXIE_IN_PIPELINE': 'false',
+    'PIXIE': 'false',
     'MINIMUM_WORD_LENGTH': 1,
     'WORD_SEPARATOR': '__',
     'CLASS_SEPARATOR': '___',
@@ -29,7 +29,7 @@ def get_env(name):
 
 #: When flag is set to 'true', the Pixie will slow down your code, but
 #: in return be very picky about your mistakes
-PIXIE_IN_PIPELINE = get_env('PIXIE_IN_PIPELINE') == 'true'
+PIXIE = get_env('PIXIE') == 'true'
 
 #: Minimum word length. Default is 1
 MINIMUM_WORD_LENGTH = get_env('MINIMUM_WORD_LENGTH')

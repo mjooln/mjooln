@@ -5,22 +5,12 @@ Examples
 
 .. note:: To be continued...
 
-Files
------
+.. toctree::
+   :maxdepth: 1
 
+   examples_snippets
 
-.. code-block:: python
+.. toctree::
+   :maxdepth: 1
 
-    import mjooln as mj
-
-    fi = mj.File.home('my_file.txt')
-
-
-Folders
--------
-
-.. code-block:: python
-
-    import mjooln as mj
-
-    fi = mj.Folder.home()
+   examples_advanced

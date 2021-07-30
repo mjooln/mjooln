@@ -14,7 +14,7 @@ def test_extensions():
 
 def test_folder(tmp_folder, tmp_files):
     _num_test_files = len(tmp_files)
-    if PIXIE_IN_PIPELINE:
+    if PIXIE:
         with pytest.raises(PixieInPipeline):
             Folder(str(tmp_files[0]))
     folder = Folder.join(tmp_folder, 'new_folder')
@@ -30,10 +30,21 @@ def test_folder(tmp_folder, tmp_files):
     assert len(tmp_folder.list_folders()) == 0
 
 
+def test_touch(tmp_folder):
+    subfolder = tmp_folder.append('subfolder')
+    file = subfolder.file('file_to_touch.txt')
+    assert not subfolder.exists()
+    assert not file.exists()
+    file.touch()
+    assert subfolder.exists()
+    assert file.exists()
+    assert file.size() == 0
+
+
 def test_file_error(tmp_folder):
     folder = tmp_folder.append('new_folder')
     folder.create()
-    if PIXIE_IN_PIPELINE:
+    if PIXIE:
         with pytest.raises(PixieInPipeline):
             File(str(folder))
 
@@ -43,22 +54,13 @@ def test_glass(tmp_folder):
     folder.create()
     file = folder.file('somefile.txt')
     file_str = str(file)
-    if PIXIE_IN_PIPELINE:
+    if PIXIE:
         with pytest.raises(PixieInPipeline):
             File(file)
     assert file == File.glass(file)
     assert file == File.glass(file_str)
     assert file == file.glass(file)
     assert file == file.glass(file_str)
-
-
-def test_create_folder(tmp_folder):
-    assert tmp_folder.is_empty()
-    folder = tmp_folder.append('new_folder')
-    folder.create()
-    assert len(tmp_folder.list()) == 1
-    folder.remove()
-    assert tmp_folder.is_empty()
 
 
 def test_delete(tmp_folder, tmp_files):
@@ -152,6 +154,7 @@ def test_extension():
     for v in variations:
         f = File(v['file_name'])
         assert f.extension() == v['extension']
+
 
 def test_compression(tmp_folder, tmp_files):
     _num_test_files = len(tmp_files)
@@ -323,7 +326,6 @@ def test_json_file(tmp_folder, dic):
     dic2 = f.read_json(password='test')
     dic2['zulu'] = Zulu.from_iso(dic2['zulu'])
     assert dic == dic2
-
 
 
 def test_yaml_file(tmp_folder, dic):

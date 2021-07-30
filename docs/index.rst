@@ -1,11 +1,12 @@
 =====================
-Mjooln Documentation
+mjooln Documentation
 =====================
 
 .. sidebar:: About mjooln
 
-    Mjooln is a file handling toolbox for Microservice Developers and
+    mjooln [`no: "mjøln"; en: "myawln"`] is a file handling toolbox for Microservice Developers and
     Data Scientists working in Python
+
 
     * **Source code**: `mjooln <https://gitlab.com/vemundaa/mjooln>`_
 

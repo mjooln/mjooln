@@ -6,7 +6,7 @@ API
 Core
 ====
 
-Atom class
+Atom
 ----------
 
 .. autoclass:: mjooln.Atom
@@ -14,63 +14,63 @@ Atom class
         from_dict, from_doc, from_seed, identity, key, to_dict, to_doc,
         with_sep, zulu
 
-Crypt class
+Crypt
 -----------
 
 .. autoclass:: mjooln.Crypt
     :members: decrypt, encrypt, generate_key, key_from_password, salt
 
-Dic class
+Dic
 ---------
 
 .. autoclass:: mjooln.Dic
     :members: add, add_only_existing, flatten, force_equal, from_dict,
-        from_flat, keys, print, print_flat, to_dict, to_flat, unflatten,
+        from_flat, keys, print, print_flat, to_dict, to_flat, unflatten
 
-Doc class
+Doc
 ---------
 
 .. autoclass:: mjooln.Doc
     :members: add_json, add_yaml, from_doc, from_json, from_yaml, to_doc,
         to_json, to_yaml
 
-Identity class
+Identity
 --------------
 
 .. autoclass:: mjooln.Identity
     :members: elf, from_classic, from_compact, from_seed, is_classic,
         is_compact
 
-JSON class
+JSON
 ----------
 
 .. autoclass:: mjooln.JSON
     :members: dumps, loads
 
 
-Key class
+Key
 ---------
 
 .. autoclass:: mjooln.Key
     :members: elf, verify_key, with_separator, words
 
 
-Seed class
+Seed
 ----------
 
 .. autoclass:: mjooln.Seed
-    :members: find_seed, find_seeds, from_seed, is_seed, seed, seed_in
+    :members: find_seed, find_seeds, from_seed, is_seed, seed, seed_in,
         verify_seed
 
 
-Waiter class
+Waiter
 ------------
 
 .. autoclass:: mjooln.Waiter
     :members: come, wait, sleep
 
 
-Word class
+Word
 ----------
 
 .. autoclass:: mjooln.Word
@@ -78,13 +78,13 @@ Word class
         increment, index, is_none
 
 
-YAML class
+YAML
 ----------
 
 .. autoclass:: mjooln.YAML
     :members: dumps, loads
 
-Zulu class
+Zulu
 ----------
 
 .. autoclass:: mjooln.Zulu
@@ -97,7 +97,7 @@ Zulu class
 File System
 ===========
 
-File class
+File
 ----------
 
 .. autoclass:: mjooln.File
@@ -108,7 +108,7 @@ File class
         untouch
 
 
-Folder class
+Folder
 ------------
 
 .. autoclass:: mjooln.Folder
@@ -118,7 +118,7 @@ Folder class
         walk
 
 
-Path class
+Path
 ----------
 
 .. autoclass:: mjooln.Path
@@ -126,22 +126,27 @@ Path class
         exists, has_valid_mountpoint, host, is_file, is_folder,
         is_network_drive, is_volume, join, listdir, mountpoints, name,
         network_drive, on_network_drive, parts, platform, raise_if_not_exists,
-        size, validate, volume,
+        size, validate, volume
 
 
-Document class
---------------
 
-.. autoclass:: mjooln.Document
-    :members: created, delete, exists, file, from_doc, to_doc, load, save,
-        modified
-
-
-Archive class
+Archive
 -------------
 
 .. autoclass:: mjooln.Archive
     :members: is_zip, zip_to_gz
+
+
+Experimental
+============
+
+Document
+--------------
+
+.. autoclass:: mjooln.experimental.document.Document
+    :members: created, delete, exists, file, from_doc, to_doc, load, save,
+        modified
+
 
 
 Exceptions

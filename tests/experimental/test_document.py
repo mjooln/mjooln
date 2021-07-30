@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.filesystem import *
+from mjooln.experimental.document import *
 
 
 def test_save_and_load_json(tmp_folder):
@@ -33,7 +33,7 @@ def test_save_and_load_yaml(tmp_folder):
 
 def test_invalid_extension(tmp_folder):
     file = tmp_folder.file('my_docfile.txt')
-    if PIXIE_IN_PIPELINE:
+    if PIXIE:
         with pytest.raises(PixieInPipeline):
             Document(file, 'test', one=1, two=2, three='four')
     else:
