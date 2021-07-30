@@ -8,7 +8,9 @@ import string
 def error():
     class TestError(Exception):
         pass
+
     return TestError
+
 
 @pytest.fixture()
 def random_string(num_chars=1000):

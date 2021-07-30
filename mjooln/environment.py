@@ -27,6 +27,7 @@ def get_env(name):
     public_name = 'MJOOLN__' + name
     return os.getenv(public_name, DEFAULT[name])
 
+
 #: When flag is set to 'true', the Pixie will slow down your code, but
 #: in return be very picky about your mistakes
 PIXIE = get_env('PIXIE') == 'true'
@@ -45,4 +46,3 @@ COMPRESSED_EXTENSION = get_env('COMPRESSED_EXTENSION')
 
 #: Encrypted (reserved) extension. Default is '.aes'
 ENCRYPTED_EXTENSION = get_env('ENCRYPTED_EXTENSION')
-

@@ -7,3 +7,4 @@ from mjooln.filesystem import Path, Folder, File, Archive
 
 # Experimental classes
 from mjooln.experimental.document import Document
+from mjooln.experimental.store import Store, DocStore, ConfigStore

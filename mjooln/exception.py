@@ -125,3 +125,10 @@ class ArchiveError(MjoolnException):
     Raised by :class:`.Archive`
     """
     pass
+
+
+class StoreError(MjoolnException):
+    """
+    Raised by :class:`.Store`
+    """
+    pass
