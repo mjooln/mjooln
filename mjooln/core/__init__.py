@@ -778,12 +778,19 @@ class Tic:
     def __init__(self):
         self.start_time = time.time()
 
+    def elapsed_time(self):
+        return time.time() - self.start_time
+
     def toc(self, text=''):
-        elapsed_time = time.time() - self.start_time
         if text:
-            return f'{text}: {elapsed_time:.3f} seconds'
+            return f'{text}: {self.elapsed_time():.3f} seconds'
         else:
-            return elapsed_time
+            return self.elapsed_time()
+
+    def tac(self, min_sleep_s=1.0):
+        remaining_time = min_sleep_s - self.elapsed_time()
+        if remaining_time > 0:
+            time.sleep(remaining_time)
 
 
 class Word(Seed, Glass):

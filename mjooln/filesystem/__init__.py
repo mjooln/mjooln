@@ -11,7 +11,7 @@ from pathlib import Path as Path_, PurePath
 from mjooln.core import *
 
 
-#TODO: Add the lack of speed in documentation. Not meant to be used
+# TODO: Add the lack of speed in documentation. Not meant to be used
 # for large folders (thats the whole point)
 class Path(Glass):
     """ Absolute paths as an instance with convenience functions
@@ -2002,3 +2002,4 @@ class Archive:
         return gz_file
 
 
+HOME = Folder.glass(HOME)

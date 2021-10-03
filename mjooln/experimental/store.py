@@ -2,7 +2,7 @@ from mjooln.filesystem import *
 
 
 class Store:
-    _folder = Folder(HOME).append('store')
+    _folder = HOME.append('store')
     _extension = 'txt'
     _is_compressed = False
     _is_encrypted = False
@@ -17,6 +17,10 @@ class Store:
                          extension=cls._extension,
                          is_compressed=cls._is_compressed,
                          is_encrypted=cls._is_encrypted)
+
+    @classmethod
+    def exists(cls, key):
+        return cls._get_file(key).exists()
 
     @classmethod
     def get(cls, key, crypt_key=None, password=None):
@@ -35,6 +39,7 @@ class Store:
 
 
 class DocStore(Store):
+    _folder = Store._folder.append('doc')
     _extension = 'json'
 
     @classmethod
@@ -50,7 +55,9 @@ class DocStore(Store):
                         password=password,
                         crypt_key=crypt_key)
 
+
 class ConfigStore(Store):
+    _folder = Store._folder.append('config')
     _extension = 'yaml'
 
     @classmethod
@@ -65,3 +72,10 @@ class ConfigStore(Store):
         file.write_yaml(data=data,
                         password=password,
                         crypt_key=crypt_key)
+
+
+class CryptKeyStore(Store):
+    _folder = Store._folder.append('crypt_key')
+    _extension = 'txt'
+    _is_encrypted = True
+    _is_compressed = True
