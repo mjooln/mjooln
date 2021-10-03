@@ -44,11 +44,13 @@ class Doc3(Doc):
     def __init__(self,
                  zulu=Zulu(),
                  key=Key('some__key'),
-                 identity=Identity()):
+                 identity=Identity(),
+                 folder=Folder('~/somewhere/home')):
         super(Doc3, self).__init__()
         self.zulu = zulu
         self.key = key
         self.identity = identity
+        self.folder = folder
 
 
 def test_doc1():
@@ -104,7 +106,7 @@ def test_json_list():
     assert dic == some_list
 
 
-def test_zulu_and_seed_in_doc():
+def test_zulu_and_seed_and_path_in_doc():
     doc3 = Doc3()
     doc = doc3.to_doc()
     if ZULU_TO_ISO:
@@ -114,3 +116,4 @@ def test_zulu_and_seed_in_doc():
     assert doc['key'] == doc3.key.seed()
     assert doc['key'] == str(doc3.key)
     assert doc['identity'] == doc3.identity.seed()
+    assert doc['folder'] == str(doc3.folder)

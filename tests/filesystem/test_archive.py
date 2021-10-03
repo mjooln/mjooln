@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.filesystem import *
+from mjooln.core import *
 
 
 def test_zip_to_gz(tmp_folder, tmp_files):

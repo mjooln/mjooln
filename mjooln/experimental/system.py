@@ -1,6 +1,6 @@
 from multiprocessing import cpu_count
 
-from mjooln.filesystem import *
+from mjooln.core import *
 
 
 class System:
