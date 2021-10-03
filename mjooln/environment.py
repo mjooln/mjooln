@@ -1,11 +1,7 @@
 import os
 
 #: Home folder. Default is '~/.mjooln'
-HOME = os.getenv('MJOOLN__HOME',
-                 os.path.join(
-                     os.path.expanduser('~'),
-                     '.mjooln')
-                 ).replace('\\', '/')
+HOME = os.getenv('MJOOLN__HOME', '~/.mjooln').replace('\\', '/')
 
 #: Default values. Override by adding MJOOLN__ first, and put in environment
 #: variables
@@ -16,6 +12,7 @@ DEFAULT = {
     'CLASS_SEPARATOR': '___',
     'COMPRESSED_EXTENSION': 'gz',
     'ENCRYPTED_EXTENSION': 'aes',
+    'ZULU_TO_ISO': 'true',
     'TRUNK__PATH': os.path.join(HOME, 'trunk.yaml').replace('\\', '/'),
     'TRUNK__EXTENSION': 'yaml',
     'TRUNK__AUTO_SCAN': 'true',
@@ -30,7 +27,7 @@ def get_env(name):
 
 #: When flag is set to 'true', the Pixie will slow down your code, but
 #: in return be very picky about your mistakes
-PIXIE = get_env('PIXIE') == 'false'
+PIXIE = get_env('PIXIE') == 'true'
 
 #: Minimum word length. Default is 1
 MINIMUM_WORD_LENGTH = get_env('MINIMUM_WORD_LENGTH')
@@ -46,3 +43,6 @@ COMPRESSED_EXTENSION = get_env('COMPRESSED_EXTENSION')
 
 #: Encrypted (reserved) extension. Default is '.aes'
 ENCRYPTED_EXTENSION = get_env('ENCRYPTED_EXTENSION')
+
+#: Flags converting Zulu to iso string when creating doc
+ZULU_TO_ISO = get_env('ZULU_TO_ISO') == 'true'

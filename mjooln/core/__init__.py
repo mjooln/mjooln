@@ -736,6 +736,11 @@ class Doc(Dic):
         :return: Dictionary of serialized objects
         """
         doc = self.to_dict(ignore_private=True)
+        for key, item in doc.items():
+            if ZULU_TO_ISO and isinstance(item, Zulu):
+                doc[key] = item.iso()
+            elif isinstance(item, Seed):
+                doc[key] = item.seed()
         return doc
 
     def to_json(self, human: bool = False):
@@ -1829,6 +1834,16 @@ class Zulu(datetime.datetime, Seed, Glass):
         return tuple(args)
 
     @classmethod
+    def glass(cls, *args, **kwargs):
+        if len(kwargs) == 0 and len(args) == 1:
+            if isinstance(args[0], Zulu):
+                return args[0]
+            elif isinstance(args[0], str):
+                return cls.from_str(args[0])
+        else:
+            return cls(*args, **kwargs)
+
+    @classmethod
     def elf(cls, *args, tz='local'):
         """
         General input Zulu constructor
@@ -2036,7 +2051,6 @@ class Zulu(datetime.datetime, Seed, Glass):
                             f'timezone')
 
     def iso(self, full=False):
-        # TODO: Implement full flag
         """Create `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_ string
 
         Example::

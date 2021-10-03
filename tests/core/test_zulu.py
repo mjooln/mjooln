@@ -5,18 +5,23 @@ from mjooln.core import *
 samples = [
     ('Zulu(2020, 1, 1)',
      '20200101T000000u000000Z',
-     '2020-01-01T00:00:00+00:00'),
+     '2020-01-01T00:00:00+00:00',
+     '2020-01-01T00:00:00.000000+00:00'),
 
     ('Zulu(2020, 1, 1, 12, 12, 12)',
      '20200101T121212u000000Z',
-     '2020-01-01T12:12:12+00:00'),
+     '2020-01-01T12:12:12+00:00',
+     '2020-01-01T12:12:12.000000+00:00'
+     ),
 
     ('Zulu(2020, 1, 1, 12, 12, 12, 30000)',
      '20200101T121212u030000Z',
+     '2020-01-01T12:12:12.030000+00:00',
      '2020-01-01T12:12:12.030000+00:00'),
 
     ('Zulu(2020, 10, 6, 11, 7, 37, 512216)',
      '20201006T110737u512216Z',
+     '2020-10-06T11:07:37.512216+00:00',
      '2020-10-06T11:07:37.512216+00:00'),
 ]
 
@@ -65,8 +70,12 @@ def test_constructor_datetime():
     assert str(c) == str(Zulu(dtt))
 
 
+def test_fixed_iso_str():
+    zulu = Zulu()
+
+
 def test_str_and_repr():
-    for repr_str, zulu_str, iso_str in samples:
+    for repr_str, zulu_str, iso_str, iso_str_full in samples:
         z = eval(repr_str)
         assert z.__repr__() == repr_str
         assert str(z) == zulu_str
@@ -74,10 +83,14 @@ def test_str_and_repr():
         assert z.iso() == iso_str
         assert Zulu.is_seed(zulu_str)
         assert Zulu.is_iso(iso_str)
+        assert Zulu.is_iso(iso_str_full)
+        assert Zulu.from_iso(iso_str) == Zulu.from_iso(iso_str_full)
+        assert z.iso() == iso_str
+        assert z.iso(full=True) == iso_str_full
 
 
 def test_instantiate_string():
-    for repr_str, zulu_str, iso_str in samples:
+    for repr_str, zulu_str, iso_str, iso_str_full in samples:
         with pytest.raises(ZuluError):
             Zulu(zulu_str)
         with pytest.raises(ZuluError):
@@ -250,3 +263,11 @@ def test_zulu_elf_old():
     dtz = z.to_tz('utc').replace(tzinfo=None)
     assert str(z) == str(Zulu.elf(dtz, tz='utc'))
     assert str(z) == str(Zulu.elf(z))
+
+
+def test_glass():
+    zulu = Zulu()
+    assert Zulu.glass(zulu.seed()) == zulu
+    assert Zulu.glass(zulu.iso()) == zulu
+    assert Zulu.glass(zulu) == zulu
+    assert Zulu.glass(2020, 1, 1) == Zulu(2020, 1, 1)
