@@ -4,19 +4,19 @@ stages:
   - testpypi install
   - deploy
 
-test python 3.6:
-  stage: test
-  image: python:3.6
-  only:
-    - master
-    - develop
-  before_script:
-    - echo "Install requirements"
-    - pip3 install --upgrade pip
-    - pip3 install -r requirements_test.txt
-  script:
-    - echo "Testing commit $CI_COMMIT_SHORT_SHA"
-    - pytest
+#test python 3.6:
+#  stage: test
+#  image: python:3.6
+#  only:
+#    - master
+#    - develop
+#  before_script:
+#    - echo "Install requirements"
+#    - pip3 install --upgrade pip
+#    - pip3 install -r requirements_test.txt
+#  script:
+#    - echo "Testing commit $CI_COMMIT_SHORT_SHA"
+#    - pytest
 
 test python 3.7:
   stage: test

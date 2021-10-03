@@ -40,6 +40,19 @@ class Doc2(Doc):
         return super(Doc2, cls).from_doc(doc)
 
 
+class Doc3(Doc):
+    def __init__(self,
+                 zulu=Zulu(),
+                 key=Key('some__key'),
+                 identity=Identity(),
+                 folder=Folder('~/somewhere/home')):
+        super(Doc3, self).__init__()
+        self.zulu = zulu
+        self.key = key
+        self.identity = identity
+        self.folder = folder
+
+
 def test_doc1():
     doc1 = Doc1()
     assert str(doc1) == 'Doc1(a=3, b=5.5, c=\'text\')'
@@ -93,3 +106,14 @@ def test_json_list():
     assert dic == some_list
 
 
+def test_zulu_and_seed_and_path_in_doc():
+    doc3 = Doc3()
+    doc = doc3.to_doc()
+    if ZULU_TO_ISO:
+        assert doc['zulu'] == doc3.zulu.iso()
+    else:
+        assert doc['zulu'] == doc3.zulu.seed()
+    assert doc['key'] == doc3.key.seed()
+    assert doc['key'] == str(doc3.key)
+    assert doc['identity'] == doc3.identity.seed()
+    assert doc['folder'] == str(doc3.folder)
