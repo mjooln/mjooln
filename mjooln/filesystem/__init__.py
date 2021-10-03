@@ -169,6 +169,8 @@ class Path(Glass):
         if PIXIE and not isinstance(path, str):
             raise PixieInPipeline(f'Input to Path constructor '
                                   f'must be of type str')
+        if path.startswith('~'):
+            path = os.path.expanduser(path)
         if not os.path.isabs(path):
             path = path.replace('\\', self.FOLDER_SEPARATOR)
             path = os.path.abspath(path)

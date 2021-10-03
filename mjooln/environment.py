@@ -30,7 +30,7 @@ def get_env(name):
 
 #: When flag is set to 'true', the Pixie will slow down your code, but
 #: in return be very picky about your mistakes
-PIXIE = get_env('PIXIE') == 'true'
+PIXIE = get_env('PIXIE') == 'false'
 
 #: Minimum word length. Default is 1
 MINIMUM_WORD_LENGTH = get_env('MINIMUM_WORD_LENGTH')

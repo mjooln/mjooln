@@ -82,6 +82,16 @@ def test_name():
     assert Path('another/path/here').name() == 'here'
 
 
+def test_tilde():
+    home = os.path.expanduser('~')
+    home_path = Path(home)
+    assert Path('~') == home_path
+
+    sth_at_home = os.path.expanduser('~/somewhere/at_home.txt')
+    sth_at_home_path = Path(sth_at_home)
+    assert Path('~/somewhere/at_home.txt') == sth_at_home_path
+
+
 def test_parts():
     if Path.platform() == Path.WINDOWS:
         assert Path('C:/dev/dummy').parts() == ['C:', 'dev', 'dummy']

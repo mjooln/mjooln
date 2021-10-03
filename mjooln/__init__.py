@@ -1,4 +1,4 @@
-__version__ = '0.6.0.9'
+__version__ = '0.6.0.10'
 
 from mjooln.exception import *
 from mjooln.core import Crypt, Glass, Math, Text, Seed, \
