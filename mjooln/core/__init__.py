@@ -360,11 +360,11 @@ class Dic:
         if len(args) == 1:
             if isinstance(args[0], dict):
                 self.add(args[0])
-            elif PIXIE_IN_PIPELINE:
+            elif PIXIE:
                 raise PixieInPipeline(
                     'Only allowed argument for constructor is '
                     'a dict. Use kwargs, or inheritance for customization')
-        elif len(args) > 1 and PIXIE_IN_PIPELINE:
+        elif len(args) > 1 and PIXIE:
             raise PixieInPipeline(
                 'Dic cannot be instantiated with multiple args, only '
                 'kwargs. Use inheritance for customization')
@@ -591,11 +591,11 @@ class JSON:
     """Dict to/from JSON string, with optional human readable"""
 
     @classmethod
-    def dumps(cls, dic, human=True, sort_keys=False, indent=4 * ' '):
+    def dumps(cls, di, human=True, sort_keys=False, indent=4 * ' '):
         """Convert from dict to JSON string
 
-        :param dic: Input dictionary
-        :type dic: dict
+        :param di: Input dictionary
+        :type di: dict
         :param human: Human readable flag
         :param sort_keys: Sort key flag (human readable only)
         :param indent: Indent to use (human readable only)
@@ -603,9 +603,9 @@ class JSON:
         :rtype: str
         """
         if human:
-            return simplejson.dumps(dic, sort_keys=sort_keys, indent=indent)
+            return simplejson.dumps(di, sort_keys=sort_keys, indent=indent)
         else:
-            return json.dumps(dic)
+            return json.dumps(di)
 
     @classmethod
     def loads(cls, json_string):
@@ -617,6 +617,11 @@ class JSON:
         :rtype: dict
         """
         return simplejson.loads(json_string)
+
+    @classmethod
+    def to_yaml(cls, json_string):
+        di = cls.loads(json_string)
+        return YAML.dumps(di)
 
 
 class YAML:
@@ -645,11 +650,13 @@ class YAML:
         """
         return yaml.safe_load(yaml_str)
 
+    @classmethod
+    def to_json(cls, yaml_str, human=False):
+        di = cls.loads(yaml_str)
+        return JSON.dumps(di, human=human)
 
-# TODO: Rewrite as serializer/deserializer
-# TODO: In other words, doc will be dic with dates as strings.
-# TODO: Atom can be builtin, otherwise it will be a bit tricky.
-# TODO: SHould zulu/key/identity also be builtin?
+
+# TODO: Add zulu/key/identity as builtin? Alternatively optional with environment variable
 class Doc(Dic):
     """
     Enables child classes to mirror attributes, dictionaries, JSON and
@@ -771,12 +778,19 @@ class Tic:
     def __init__(self):
         self.start_time = time.time()
 
+    def elapsed_time(self):
+        return time.time() - self.start_time
+
     def toc(self, text=''):
-        elapsed_time = time.time() - self.start_time
         if text:
-            return f'{text}: {elapsed_time:.3f} seconds'
+            return f'{text}: {self.elapsed_time():.3f} seconds'
         else:
-            return elapsed_time
+            return self.elapsed_time()
+
+    def tac(self, min_sleep_s=1.0):
+        remaining_time = min_sleep_s - self.elapsed_time()
+        if remaining_time > 0:
+            time.sleep(remaining_time)
 
 
 class Word(Seed, Glass):
@@ -838,6 +852,15 @@ class Word(Seed, Glass):
         :rtype: Word
         """
         return cls(cls.NONE)
+
+    @classmethod
+    def from_int(cls, number):
+        return cls(str(number))
+
+    @classmethod
+    def from_ints(cls, numbers):
+        numstr = '_'.join([str(x) for x in numbers])
+        return cls(numstr)
 
     @classmethod
     def check(cls, word: str):
@@ -923,7 +946,7 @@ class Word(Seed, Glass):
                            f'excuse of a string: {_original}')
 
     def __init__(self, word: str):
-        if PIXIE_IN_PIPELINE:
+        if PIXIE:
             try:
                 self.check(word)
             except BadWord as ie:
@@ -1017,7 +1040,7 @@ class Word(Seed, Glass):
 
     def is_numeric(self):
         """
-        Check if word is numeric, with all elements convertable to integer
+        Check if word is numeric, i.e. can be converted to integer
 
         :rtype: bool
         """
@@ -1035,6 +1058,14 @@ class Word(Seed, Glass):
             return ints[0]
         else:
             raise NotAnInteger(f'Word is not an integer: {self}')
+
+    def to_ints(self):
+        """
+        Convert word to list of integers
+
+        :rtype: int
+        """
+        return self._ints()
 
     def increment(self):
         """
@@ -1281,7 +1312,7 @@ class Key(Seed, Glass):
 
     def __init__(self,
                  key: str):
-        if PIXIE_IN_PIPELINE:
+        if PIXIE:
             try:
                 self.verify_key(key)
             except BadWord as ie:
@@ -1450,12 +1481,12 @@ class Zulu(datetime.datetime, Seed, Glass):
         Zulu(2020, 5, 21, 20, 5, 31)
             Zulu(2020, 5, 21, 20, 5, 31)
 
-    :meth:`seed()` is inherited from :class:`Seed` and returns a string
+    :meth:`Seed.seed` is inherited from :class:`Seed` and returns a string
     on the format ``<date>T<time>u<microseconds>Z``, and is \'designed\'
     to be file name and double click friendly, as well as easily recognizable
     within some string when using regular expressions.
     Printing a Zulu object returns seed, and Zulu can be created using
-    :meth:`from_seed()`::
+    :meth:`from_seed`::
 
         z = Zulu(2020, 5, 12)
         print(z)
@@ -2336,6 +2367,7 @@ class Atom(Doc, Seed, Glass):
     def key(self):
         """
         Get Atom Key
+
         :rtype: Key
         """
         return self.__key
@@ -2343,6 +2375,7 @@ class Atom(Doc, Seed, Glass):
     def zulu(self):
         """
         Get Atom Zulu
+
         :rtype: Zulu
         """
         return self.__zulu
@@ -2350,6 +2383,7 @@ class Atom(Doc, Seed, Glass):
     def identity(self):
         """
         Get Atom Identity
+
         :rtype: Identity
         """
         return self.__identity

@@ -23,56 +23,56 @@ class AngryElf(MjoolnException):
 
 class CryptError(MjoolnException):
     """
-    Rased by :class:`Crupt`, mainly when password or crypt_key is invalid
+    Rased by :class:`.Crypt`, mainly when password or crypt_key is invalid
     """
     pass
 
 
 class BadSeed(MjoolnException):
     """
-    Raised by :class:`Seed`
+    Raised by :class:`.Seed`
     """
     pass
 
 
 class DicError(MjoolnException):
     """
-    Raised by :class:`Dic`
+    Raised by :class:`.Dic`
     """
     pass
 
 
 class DocError(MjoolnException):
     """
-    Raised by :class:`Doc`
+    Raised by :class:`.Doc`
     """
     pass
 
 
 class DocumentError(DocError):
     """
-    Raised by :class:`Document`
+    Raised by :class:`.Document`
     """
     pass
 
 
 class IdentityError(MjoolnException):
     """
-    Raised by :class:`Identity`
+    Raised by :class:`.Identity`
     """
     pass
 
 
 class BadWord(MjoolnException):
     """
-    Raised by :class:`Word`
+    Raised by :class:`.Word`
     """
     pass
 
 
 class NotAnInteger(BadWord):
     """
-    Raised by :class:`Word` when trying to get an integer from a non-integer
+    Raised by :class:`.Word` when trying to get an integer from a non-integer
     word
     """
     pass
@@ -80,48 +80,55 @@ class NotAnInteger(BadWord):
 
 class InvalidKey(MjoolnException):
     """
-    Raised by :class:`Key`
+    Raised by :class:`.Key`
     """
     pass
 
 
 class ZuluError(MjoolnException):
     """
-    Raised by :class:`Zulu`
+    Raised by :class:`.Zulu`
     """
     pass
 
 
 class AtomError(MjoolnException):
     """
-    Raised by :class:`Atom`
+    Raised by :class:`.Atom`
     """
     pass
 
 
 class PathError(MjoolnException):
     """
-    Raised by :class:`Path`
-    """
-    pass
-
-
-class FileError(MjoolnException):
-    """
-    Raised by :class:`File`
-    """
-    pass
-
-
-class ArchiveError(MjoolnException):
-    """
-    Raised by :class:`Archive`
+    Raised by :class:`.Path`
     """
     pass
 
 
 class FolderError(MjoolnException):
     """
-    Raised by :class:`Folder`
+    Raised by :class:`.Folder`
+    """
+    pass
+
+
+class FileError(MjoolnException):
+    """
+    Raised by :class:`.File`
+    """
+    pass
+
+
+class ArchiveError(MjoolnException):
+    """
+    Raised by :class:`.Archive`
+    """
+    pass
+
+
+class StoreError(MjoolnException):
+    """
+    Raised by :class:`.Store`
     """
     pass

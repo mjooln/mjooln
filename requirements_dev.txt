@@ -11,4 +11,5 @@ pandas
 psutil
 cryptography
 pyyaml
+pytest
 

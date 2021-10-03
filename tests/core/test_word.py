@@ -6,7 +6,7 @@ from mjooln.core import *
 def test_word():
     word = Word('some_word')
     assert word == 'some_word'
-    if PIXIE_IN_PIPELINE:
+    if PIXIE:
         with pytest.raises(PixieInPipeline):
             Word('Invalidword')
         with pytest.raises(PixieInPipeline):
@@ -100,6 +100,8 @@ def test_integer():
     assert Word('142341234').to_int() == 142341234
     assert Word('1').to_int() == 1
 
+    assert Word.from_int(3).to_int() == 3
+
 
 def test_numeric():
     assert Word('22_33_66').is_numeric()
@@ -110,6 +112,9 @@ def test_numeric():
     assert not Word('22_a3366').is_numeric()
     assert not Word('22a').is_numeric()
     assert not Word('a22_33_66_333').is_numeric()
+
+    assert Word('22_33_44').to_ints() == [22, 33, 44]
+    assert Word.from_ints([22, 33, 44]).to_ints() == [22, 33, 44]
 
 
 def test_increment():
