@@ -18,6 +18,7 @@ setup(
         'mjooln',
         'mjooln.core',
         'mjooln.filesystem',
+        'mjooln.experimental',
     ],
     version=VERSION,
     license='BSD-3-Clause',
