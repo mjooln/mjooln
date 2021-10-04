@@ -131,3 +131,34 @@ def test_increment():
         word = word.increment()
 
     assert word == Word('some_word_100')
+
+
+def test_equal():
+    assert Word('a') == 'a'
+    assert Word('b') == Word('b')
+
+
+def test_add():
+    assert Word('a') + 'b' == Word('a_b')
+    assert 'b' + Word('a') == Word('b_a')
+    assert Word('a') + Word('b') == Key('a__b')
+
+
+def test_elf():
+    assert Word.elf('test') == Word('test')
+    assert Word.elf('Test') == Word('test')
+    assert Word.elf('TestTest') == Word('test_test')
+    assert Word.elf('Test_Test') == Word('test_test')
+    assert Word.elf('Test.Test') == Word('test_test')
+    assert Word.elf('Test..Test') == Word('test_test')
+    assert Word.elf('Test./Test') == Word('test_test')
+    assert Word.elf('.Test.Test') == Word('test_test')
+    assert Word.elf('..Test..Test') == Word('test_test')
+    assert Word.elf('Test./Test..') == Word('test_test')
+    assert Word.elf(1) == Word('1')
+    assert Word.elf(1.1) == Word('1_1')
+    assert Word.elf(1e4) == Word('10000')
+    with pytest.raises(AngryElf):
+        Word.elf(Key('test'))
+    with pytest.raises(AngryElf):
+        Word.elf('test__key')

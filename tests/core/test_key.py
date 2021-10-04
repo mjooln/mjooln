@@ -52,6 +52,19 @@ def test_is_seed():
     assert not Key.is_seed('__a__at_all')
 
 
+def test_elf():
+    assert str(Key.elf('AbCd')) == 'abcd'
+    assert str(Key.elf('AbC2d')) == 'abc2d'
+    assert str(Key.elf('Ab.Cd')) == 'ab_cd'
+    assert str(Key.elf('.Ab.Cd')) == 'ab_cd'
+    assert str(Key.elf('..Ab.Cd')) == 'ab_cd'
+    assert str(Key.elf('Ab.Cd.')) == 'ab_cd'
+    assert str(Key.elf('Ab.Cd..')) == 'ab_cd'
+    assert str(Key.elf('Ab..Cd.')) == 'ab__cd'
+
+    assert str(Key.elf('AbCd__Cd')) == 'ab_cd__cd'
+
+
 def test_words():
     wstrs = ['one_word', 'two_word', 'three_word']
     words = [Word(x) for x in wstrs]
@@ -61,3 +74,12 @@ def test_words():
     assert Key.from_words(words) == key
     assert Key.from_words(wstrs) == key
     assert Key.from_words(keystr) == key
+
+
+def test_add():
+    assert Key('aa__bb') == Key('aa') + Key('bb')
+    assert Key('aa__bb') == Key('aa') + Word('bb')
+    assert Key('aa__bb') == Key('aa') + 'bb'
+
+    assert Key('bb__aa') == Word('bb') + Key('aa')
+    assert Key('bb__aa') == 'bb' + Key('aa')
