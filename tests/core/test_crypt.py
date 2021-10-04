@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.core import *
+from mjooln import *
 
 
 def test_error_on_string():

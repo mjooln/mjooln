@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.core import *
+from mjooln import *
 
 _num_items = 3
 

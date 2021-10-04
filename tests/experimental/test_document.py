@@ -1,6 +1,7 @@
 import pytest
 
-from mjooln.experimental.document import *
+from mjooln import *
+from mjooln.experimental import *
 
 
 def test_save_and_load_json(tmp_folder):

@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.core import *
+from mjooln import *
 
 samples = [
     ('Zulu(2020, 1, 1)',
@@ -139,6 +139,8 @@ def test_delta():
 
     d1 = Zulu.delta(days=1)
     d2 = Zulu.delta(hours=1)
+    #TODO: Consider skipping this test for python 3.6 and 3.7 to keep compatibility
+    # since this is not that important..
     assert d1 + d2 == Zulu.delta(hours=1, days=1)
 
 

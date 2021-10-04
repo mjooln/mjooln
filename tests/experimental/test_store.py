@@ -1,5 +1,7 @@
 import pytest
-from mjooln.experimental.store import *
+
+from mjooln import *
+from mjooln.experimental import *
 
 HASH = 'ai0cv6'
 
