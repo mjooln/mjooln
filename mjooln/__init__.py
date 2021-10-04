@@ -1,4 +1,4 @@
-__version__ = '0.6.0.14'
+__version__ = '0.6.0.15'
 
 import os
 import base64
@@ -43,7 +43,7 @@ HOME = os.getenv('MJOOLN__HOME', '~/.mjooln').replace('\\', '/')
 #: Default values. Override by adding MJOOLN__ first, and put in environment
 #: variables
 DEFAULT = {
-    'PIXIE': 'false',
+    'PIXIE': 'true',
     'MINIMUM_WORD_LENGTH': 1,
     'WORD_SEPARATOR': '__',
     'CLASS_SEPARATOR': '___',
@@ -99,7 +99,7 @@ class MjoolnException(Exception):
 class PixieInPipeline(MjoolnException):
     """
     Raised by code mistakes if environment variable
-    ``MJOOLN__PIXIE_IN_PIPELINE='true'``
+    ``MJOOLN__PIXIE_IN_PIPELINE=true``
     """
     pass
 
@@ -1126,10 +1126,24 @@ class Word(Seed, Glass):
         """
         if isinstance(word, Word):
             return word
-        elif cls.is_seed(word):
+        elif isinstance(word, Key):
+            raise AngryElf(f'This is a Key, not a word. Idiot.')
+        elif isinstance(word, str) and cls.is_seed(word):
             return cls(word)
+        elif isinstance(word, int):
+            return cls(str(word))
+        elif isinstance(word, float):
+            if word.is_integer():
+                return cls(str(int(word)))
+            return cls(str(word).replace('.', '_'))
         else:
+            _orignial_class = None
+            if not isinstance(word, str):
+                _original_class = type(word).__name__
+                word = str(word)
+
             _original = word
+
             if WORD_SEPARATOR in word:
                 raise AngryElf(f'This looks more like a Key: \'{_original}\'; '
                                f'Try the Key.elf() not me. In case you '
@@ -1152,8 +1166,30 @@ class Word(Seed, Glass):
                 word = word.replace('__', '_')
             if cls.is_seed(word):
                 return cls(word)
+            word = _original
+            word = word.lower()
+            new_word = ''
+            for letter in word:
+                if letter in cls.ALLOWED_CHARACTERS:
+                    new_word += letter
+                else:
+                    new_word += '_'
+            while '__' in new_word:
+                new_word = new_word.replace('__', '_')
+
+            while len(new_word) > MINIMUM_WORD_LENGTH:
+                if new_word[0] not in cls.ALLOWED_STARTSWITH:
+                    new_word = new_word[1:]
+                elif new_word[-1] not in cls.ALLOWED_ENDSWITH:
+                    new_word = new_word[:-1]
+                else:
+                    break
+
+            if Word.is_seed(new_word):
+                return Word(new_word)
+
             raise AngryElf(f'Cannot for the bleeding world figure out '
-                           f'how to make an Element from this sorry '
+                           f'how to make a Word from this sorry '
                            f'excuse of a string: {_original}')
 
     def __init__(self, word: str):
@@ -1190,6 +1226,16 @@ class Word(Seed, Glass):
 
     def __repr__(self):
         return f'Word(\'{self.__word}\')'
+
+    def __add__(self, other):
+        if isinstance(other, str):
+            return Word(f'{self}_{other}')
+        elif isinstance(other, Word):
+            return Key.from_words([self, other])
+
+    def __radd__(self, other):
+        if isinstance(other, str):
+            return Word(f'{other}_{self}')
 
     @staticmethod
     def _int(element):
@@ -1553,7 +1599,7 @@ class Key(Seed, Glass):
         return str(self) >= str(other)
 
     def __hash__(self):
-        return hash(self.__key)
+        return hash(str(self))
 
     def __repr__(self):
         return f'Key(\'{self.__key}\')'
@@ -1561,6 +1607,24 @@ class Key(Seed, Glass):
     def __iter__(self):
         for word in self.words():
             yield word
+
+    def __add__(self, other):
+        if isinstance(other, Key):
+            return Key.from_words(self.words() + other.words())
+        elif isinstance(other, Word):
+            return Key.from_words(self.words() + [other])
+        elif isinstance(other, str):
+            return Key.from_words(self.words() + [Word(other)])
+        # else:
+        #     raise
+
+    def __radd__(self, other):
+        if isinstance(other, Word):
+            return Key.from_words([other] + self.words())
+        elif isinstance(other, str):
+            return Key.from_words([Word(other)] + self.words())
+        # else:
+        #     raise
 
     @classmethod
     def verify_key(cls, key: str):
@@ -1646,13 +1710,24 @@ class Key(Seed, Glass):
         """
         if isinstance(key, Key):
             return key
-        elif Key.is_seed(key):
-            return cls(key)
+        elif isinstance(key, Word):
+            return Key.from_words([key])
+        elif isinstance(key, Atom):
+            raise AngryElf('This is an Atom. Idiot.')
+        elif isinstance(key, str) and Key.is_seed(key):
+            return cls.from_seed(key)
         else:
             _original_class = None
             if not isinstance(key, str):
                 _original_class = type(key).__name__
                 key = str(key)
+
+            if CLASS_SEPARATOR in key:
+                raise AngryElf(f'This looks more like an Atom. Do I look '
+                               f'like an Atom elf?')
+            if WORD_SEPARATOR in key:
+                words = [Word.elf(x) for x in key.split(WORD_SEPARATOR)]
+                return Key.from_words(words)
 
             _original = key
             if Key.is_seed(key):
@@ -1671,8 +1746,26 @@ class Key(Seed, Glass):
                                  f'a key from \'{_original_class}\' is, as '
                                  f'you should have known, not meant to be. '
                                  f'Resulting string was: {_original}')
+            key = _original.lower()
+            new_key = ''
+            for char in key:
+                if char in cls.ALLOWED_CHARACTERS:
+                    new_key += char
+                else:
+                    new_key += '_'
+            while len(new_key) > MINIMUM_WORD_LENGTH:
+                if new_key[0] not in cls.ALLOWED_STARTSWITH:
+                    new_key = new_key[1:]
+                elif new_key[-1] not in cls.ALLOWED_ENDSWITH:
+                    new_key = new_key[:-1]
+                else:
+                    break
+
+            if Key.is_seed(new_key):
+                return cls(new_key)
+
             raise InvalidKey(f'I tried but no way I can make a key out of '
-                             f'this excuse of a string: {_original}')
+                             f'this sorry excuse of a string: {_original}')
 
 
 class Zulu(datetime.datetime, Seed, Glass):
@@ -3451,9 +3544,13 @@ class Folder(Path):
         if len(args) == 1:
             arg = args[0]
             if isinstance(arg, list):
+                arg = [str(x) for x in arg]
                 return Folder.join(str(self), '/'.join(arg))
+            elif isinstance(arg, Key):
+                return Folder.join(str(self),
+                                   '/'.join([str(x) for x in arg.words()]))
             else:
-                return Folder.join(str(self), arg)
+                return Folder.join(str(self), str(arg))
         else:
             return Folder.join(str(self), *args)
 

@@ -39,6 +39,13 @@ def test_append(tmp_folder):
     assert f.append(['a', 'b', 'c']) == str(f) + '/a/b/c'
 
 
+def test_append_word_and_key(tmp_folder):
+    f = tmp_folder
+    assert f.append(Word('a')) == str(f) + '/a'
+    assert f.append(Key('a__b')) == str(f) + '/a/b'
+    assert f.append(Key('a__b__c')) == str(f) + '/a/b/c'
+
+
 def test_list(tmp_folder):
     folder = tmp_folder
     f1 = folder.append('f1')
