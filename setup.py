@@ -16,8 +16,6 @@ setup(
     name='mjooln',
     packages=[
         'mjooln',
-        'mjooln.core',
-        'mjooln.filesystem',
         'mjooln.experimental',
     ],
     version=VERSION,

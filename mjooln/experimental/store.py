@@ -1,4 +1,4 @@
-from mjooln.core import *
+from mjooln import *
 
 
 class Store:

@@ -1,7 +1,7 @@
 import pytest
 import pandas as pd
 
-from mjooln.core import *
+from mjooln import *
 
 
 def test_volume():
