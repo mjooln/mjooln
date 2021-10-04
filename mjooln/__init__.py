@@ -1232,6 +1232,7 @@ class Word(Seed, Glass):
             return Word(f'{self}_{other}')
         elif isinstance(other, Word):
             return Key.from_words([self, other])
+        return NotImplemented
 
     def __radd__(self, other):
         if isinstance(other, str):
@@ -1615,8 +1616,7 @@ class Key(Seed, Glass):
             return Key.from_words(self.words() + [other])
         elif isinstance(other, str):
             return Key.from_words(self.words() + [Word(other)])
-        # else:
-        #     raise
+        return NotImplemented
 
     def __radd__(self, other):
         if isinstance(other, Word):
@@ -2965,6 +2965,7 @@ class Waiter:
         Abort :meth:`wait`
         """
         self._come.set()
+
 
 #######################################################################################
 # File System
