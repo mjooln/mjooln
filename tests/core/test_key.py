@@ -74,6 +74,14 @@ def test_words():
     assert Key.from_words(words) == key
     assert Key.from_words(wstrs) == key
     assert Key.from_words(keystr) == key
+    assert Key('one_word__two_word__three_word').first() == Word('one_word')
+    assert Key('one_word__two_word__three_word').first() == 'one_word'
+    assert Key('one_word__two_word__three_word').last() == 'three_word'
+
+
+def test_parts():
+    assert Key('one_word__two_word__three_word').parts() == ['one_word', 'two_word', 'three_word']
+    assert Key('one_word__three_word').parts() == ['one_word', 'three_word']
 
 
 def test_add():

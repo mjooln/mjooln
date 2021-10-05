@@ -1,4 +1,4 @@
-__version__ = '0.6.0.15'
+__version__ = '0.6.0.16'
 
 import os
 import base64
@@ -1667,19 +1667,41 @@ class Key(Seed, Glass):
 
     def words(self):
         """
-        Return list of words in key (separated by double underscore)
+        Return list of words in key
 
         Example::
 
             key = Key('some_key__with_two__no_three_elements')
             key.words()
-                ['some_key', 'with_two', 'three_elements']
+                [Word('some_key'), Word('with_two'), Word('three_elements')]
             key.words()[0]
-                Word('some_key)
+                Word('some_key')
 
         :returns: [:class:`.Word`]
         """
-        return [Word(x) for x in self.__key.split(WORD_SEPARATOR)]
+        return [Word(x) for x in self.parts()]
+
+    def parts(self):
+        """
+        Return list of words as strings in key
+
+        Example::
+
+            key = Key('some_key__with_two__no_three_elements')
+            key.parts()
+                ['some_key', 'with_two', 'three_elements']
+            key.parts()[0]
+                'some_key'
+
+        :returns: [str]
+        """
+        return [x for x in self.__key.split(WORD_SEPARATOR)]
+
+    def first(self):
+        return self.words()[0]
+
+    def last(self):
+        return self.words()[-1]
 
     def with_separator(self,
                        separator: str):
