@@ -51,7 +51,7 @@ def test_div_and_add(tmp_folder):
     fo = Folder(f + '/target/folder')
     fi = File(f + '/target/folder/target_file.txt')
     assert tmp_folder / 'target' / 'folder' == fo
-    assert tmp_folder / 'target' / 'folder' + 'target_file.txt' == fi
+    assert tmp_folder / 'target' / 'folder' * 'target_file.txt' == fi
 
 
 

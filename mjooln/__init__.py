@@ -1,4 +1,4 @@
-__version__ = '0.6.0.18'
+__version__ = '0.6.0.19'
 
 import os
 import base64
@@ -3512,7 +3512,7 @@ class Folder(Path):
             return self.append(other)
         return NotImplemented
 
-    def __add__(self, other):
+    def __mul__(self, other):
         if isinstance(other, str):
             return self.file(other)
         return NotImplemented
