@@ -1,4 +1,4 @@
-__version__ = '0.6.0.16'
+__version__ = '0.6.0.17'
 
 import os
 import base64
@@ -1664,6 +1664,10 @@ class Key(Seed, Glass):
 
         args = [str(x) for x in args]
         return cls(WORD_SEPARATOR.join(args))
+
+    @classmethod
+    def from_seed(cls, str_: str):
+        return cls(str_)
 
     def words(self):
         """
