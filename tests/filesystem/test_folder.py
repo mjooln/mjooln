@@ -46,6 +46,15 @@ def test_append_word_and_key(tmp_folder):
     assert f.append(Key('a__b__c')) == str(f) + '/a/b/c'
 
 
+def test_div_and_add(tmp_folder):
+    f = str(tmp_folder)
+    fo = Folder(f + '/target/folder')
+    fi = File(f + '/target/folder/target_file.txt')
+    assert tmp_folder / 'target' / 'folder' == fo
+    assert tmp_folder / 'target' / 'folder' + 'target_file.txt' == fi
+
+
+
 def test_list(tmp_folder):
     folder = tmp_folder
     f1 = folder.append('f1')
