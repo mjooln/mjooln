@@ -9,7 +9,7 @@ class Store:
     _type = None
 
     @classmethod
-    def _get_file(cls, key):
+    def file(cls, key):
         key = Key.glass(key)
         type = cls._type if cls._type is not None else key.first()
         return File.make(folder=cls._folder.append(type),
@@ -20,18 +20,18 @@ class Store:
 
     @classmethod
     def exists(cls, key):
-        return cls._get_file(key).exists()
+        return cls.file(key).exists()
 
     @classmethod
     def get(cls, key, crypt_key=None, password=None):
-        file = cls._get_file(key)
+        file = cls.file(key)
         return file.read(mode='rt',
                          crypt_key=crypt_key,
                          password=password)
 
     @classmethod
     def put(cls, key, data, crypt_key=None, password=None):
-        file = cls._get_file(key)
+        file = cls.file(key)
         file.write(data=data,
                    mode='wt',
                    crypt_key=crypt_key,
@@ -44,13 +44,13 @@ class DocStore(Store):
 
     @classmethod
     def get(cls, key, crypt_key=None, password=None):
-        file = cls._get_file(key)
+        file = cls.file(key)
         return file.read_json(crypt_key=crypt_key,
                               password=password)
 
     @classmethod
     def put(cls, key, data, crypt_key=None, password=None):
-        file = cls._get_file(key)
+        file = cls.file(key)
         file.write_json(data=data,
                         password=password,
                         crypt_key=crypt_key)
@@ -62,13 +62,13 @@ class ConfigStore(Store):
 
     @classmethod
     def get(cls, key, crypt_key=None, password=None):
-        file = cls._get_file(key)
+        file = cls.file(key)
         return file.read_yaml(crypt_key=crypt_key,
                               password=password)
 
     @classmethod
     def put(cls, key, data, crypt_key=None, password=None):
-        file = cls._get_file(key)
+        file = cls.file(key)
         file.write_yaml(data=data,
                         password=password,
                         crypt_key=crypt_key)

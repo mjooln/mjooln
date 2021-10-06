@@ -26,7 +26,7 @@ class App(Doc):
     @classmethod
     def load(cls):
         if not cls._store.exists(cls._key()):
-            raise AppError(f'Missing store file: {cls._store._get_file(cls._key())}')
+            raise AppError(f'Missing store file: {cls._store.file(cls._key())}')
         doc = cls._store.get(cls._key())
         return cls.from_doc(doc)
 
