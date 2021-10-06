@@ -3503,6 +3503,16 @@ class Folder(Path):
     def __repr__(self):
         return f'Folder(\'{self}\')'
 
+    def __truediv__(self, other):
+        if isinstance(other, str) or isinstance(other, Word) or isinstance(other, Key):
+            return self.append(other)
+        return NotImplemented
+
+    def __add__(self, other):
+        if isinstance(other, str):
+            return self.file(other)
+        return NotImplemented
+
     def create(self, error_if_exists=True):
         """ Create new folder, including non existent parent folders
 

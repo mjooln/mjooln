@@ -2,7 +2,7 @@ from mjooln import *
 
 
 class Store:
-    _folder = HOME.append('store')
+    _folder = HOME / 'store'
     _extension = 'txt'
     _is_compressed = False
     _is_encrypted = False
@@ -11,7 +11,7 @@ class Store:
     @classmethod
     def _get_file(cls, key):
         key = Key.glass(key)
-        type = cls._type if cls._type is not None else str(key.words()[0])
+        type = cls._type if cls._type is not None else key.first()
         return File.make(folder=cls._folder.append(type),
                          stub=key.seed(),
                          extension=cls._extension,
