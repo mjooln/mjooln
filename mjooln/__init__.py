@@ -1665,6 +1665,10 @@ class Key(Seed, Glass):
         args = [str(x) for x in args]
         return cls(WORD_SEPARATOR.join(args))
 
+    @classmethod
+    def from_seed(cls, str_: str):
+        return cls(str_)
+
     def words(self):
         """
         Return list of words in key

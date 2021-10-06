@@ -64,6 +64,8 @@ def test_elf():
 
     assert str(Key.elf('AbCd__Cd')) == 'ab_cd__cd'
 
+    assert str(Key.elf('just_testing')) == 'just_testing'
+
 
 def test_words():
     wstrs = ['one_word', 'two_word', 'three_word']
