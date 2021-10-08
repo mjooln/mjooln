@@ -54,6 +54,15 @@ def test_div_and_add(tmp_folder):
     assert tmp_folder / 'target' / 'folder' * 'target_file.txt' == fi
 
 
+def test_sub(tmp_folder):
+    branch = 'some/sub/folders'
+    fo = tmp_folder.append(branch)
+    assert fo - tmp_folder == branch
+    assert fo - fo == ''
+    assert tmp_folder - tmp_folder == ''
+    assert tmp_folder.append(fo - tmp_folder) == fo
+    assert tmp_folder / branch == fo
+
 
 def test_list(tmp_folder):
     folder = tmp_folder

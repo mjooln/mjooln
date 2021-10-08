@@ -1,4 +1,4 @@
-__version__ = '0.6.0.19'
+__version__ = '0.6.0.20'
 
 import os
 import base64
@@ -1669,6 +1669,11 @@ class Key(Seed, Glass):
     def from_seed(cls, str_: str):
         return cls(str_)
 
+    @classmethod
+    def from_branch(cls, branch: str):
+        words = [Word(x) for x in branch.split('/')]
+        return cls.from_words(words)
+
     def words(self):
         """
         Return list of words in key
@@ -1700,6 +1705,9 @@ class Key(Seed, Glass):
         :returns: [str]
         """
         return [x for x in self.__key.split(WORD_SEPARATOR)]
+
+    def branch(self):
+        return self.with_separator('/')
 
     def first(self):
         return self.words()[0]
@@ -3516,6 +3524,23 @@ class Folder(Path):
         if isinstance(other, str):
             return self.file(other)
         return NotImplemented
+
+    def __sub__(self, other):
+        if isinstance(other, Folder):
+            str_self = str(self)
+            str_other = str(other)
+            if str_self.startswith(str_other):
+                new_str = str_self[len(str(other)):]
+                if new_str.startswith('/'):
+                    new_str = new_str[1:]
+                return new_str
+            else:
+                raise FolderError(f'Cannot subtract folder which is not part of other; '
+                                  f'This: {str_self};'
+                                  f'Other: {str_other}; '
+                                  f'This must start with Other')
+        return NotImplemented
+
 
     def create(self, error_if_exists=True):
         """ Create new folder, including non existent parent folders
