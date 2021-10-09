@@ -2450,6 +2450,37 @@ class Zulu(datetime.datetime, Seed, Glass):
         """
         return self.to_tz(tz='local')
 
+    def round_to_ms(self, floor=False):
+        """ Round to nearest millisecond
+
+        :rtype: Zulu
+        """
+        mod = self.microsecond % 1000
+        if mod == 0:
+            return self
+        elif floor or mod < 500:
+            return self.add(microseconds=-mod)
+        else:
+            return self.add(microseconds=1000-mod)
+
+    def floor_to_ms(self):
+        return self.round_to_ms(floor=True)
+
+    def round_to_s(self, floor=False):
+        """ Round to nearest second
+
+        :rtype: Zulu
+        """
+        if self.microsecond == 0:
+            return self
+        elif floor or self.microsecond < 50000:
+            return self.add(microseconds=-self.microsecond)
+        else:
+            return self.add(seconds=1, microseconds=-self.microsecond)
+
+    def floor_to_s(self):
+        return self.round_to_s(floor=True)
+
     @classmethod
     def delta(cls,
               days=0,

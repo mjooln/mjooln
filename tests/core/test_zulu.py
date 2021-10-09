@@ -139,7 +139,7 @@ def test_delta():
 
     d1 = Zulu.delta(days=1)
     d2 = Zulu.delta(hours=1)
-    #TODO: Consider skipping this test for python 3.6 and 3.7 to keep compatibility
+    # TODO: Consider skipping this test for python 3.6 and 3.7 to keep compatibility
     # since this is not that important..
     assert d1 + d2 == Zulu.delta(hours=1, days=1)
 
@@ -273,3 +273,35 @@ def test_glass():
     assert Zulu.glass(zulu.iso()) == zulu
     assert Zulu.glass(zulu) == zulu
     assert Zulu.glass(2020, 1, 1) == Zulu(2020, 1, 1)
+
+
+def test_round():
+    zulu = Zulu(2020, 1, 1, 0, 0, 0)
+    assert zulu.round_to_ms() == zulu
+    assert zulu.floor_to_ms() == zulu
+    assert zulu.round_to_s() == zulu
+    assert zulu.floor_to_s() == zulu
+
+    zulu = Zulu(2020, 1, 1, 0, 0, 0, 500)
+    assert zulu.round_to_ms() == Zulu(2020, 1, 1, 0, 0, 0, 1000)
+    assert zulu.floor_to_ms() == Zulu(2020, 1, 1, 0, 0, 0, 0)
+    assert zulu.round_to_s() == Zulu(2020, 1, 1, 0, 0, 0)
+    assert zulu.floor_to_s() == Zulu(2020, 1, 1, 0, 0, 0)
+
+    zulu = Zulu(2020, 1, 1, 0, 0, 0, 499)
+    assert zulu.round_to_ms() == Zulu(2020, 1, 1, 0, 0, 0)
+    assert zulu.floor_to_ms() == Zulu(2020, 1, 1, 0, 0, 0, 0)
+    assert zulu.round_to_s() == Zulu(2020, 1, 1, 0, 0, 0)
+    assert zulu.floor_to_s() == Zulu(2020, 1, 1, 0, 0, 0)
+
+    zulu = Zulu(2020, 1, 1, 0, 0, 0, 50000)
+    assert zulu.round_to_ms() == zulu
+    assert zulu.floor_to_ms() == zulu
+    assert zulu.round_to_s() == Zulu(2020, 1, 1, 0, 0, 1)
+    assert zulu.floor_to_s() == Zulu(2020, 1, 1, 0, 0, 0)
+
+    zulu = Zulu(2020, 1, 1, 0, 0, 0, 49999)
+    assert zulu.round_to_ms() == Zulu(2020, 1, 1, 0, 0, 0, 50000)
+    assert zulu.floor_to_ms() == Zulu(2020, 1, 1, 0, 0, 0, 49000)
+    assert zulu.round_to_s() == Zulu(2020, 1, 1, 0, 0, 0)
+    assert zulu.floor_to_s() == Zulu(2020, 1, 1, 0, 0, 0)
