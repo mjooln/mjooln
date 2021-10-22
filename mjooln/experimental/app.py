@@ -19,7 +19,7 @@ class App(Doc):
 
     @classmethod
     def from_doc(cls, doc: dict):
-        doc['atom'] = Atom.from_doc(doc['atom'])
+        doc['atom'] = Atom.from_seed(doc['atom'])
         doc['runfile'] = File.glass(doc['runfile'])
         return super().from_doc(doc)
 
@@ -68,7 +68,6 @@ class App(Doc):
 
     def to_doc(self):
         doc = super().to_doc()
-        doc['atom'] = doc['atom'].to_doc()
         doc['runfile'] = str(doc['runfile'])
         return doc
 
