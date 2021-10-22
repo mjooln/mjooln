@@ -113,7 +113,7 @@ class App(Doc):
     def run(self):
         self._logger.debug('Start app')
         self._continue = True
-        while self._continue:
+        while self._continue and self.runfile and self.runfile.exists():
             self.execute_bulk()
         self._logger.debug('Stop app')
 
