@@ -1,4 +1,4 @@
-__version__ = '0.6.0.22'
+__version__ = '0.6.0.23'
 
 import os
 import base64
