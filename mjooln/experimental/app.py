@@ -113,8 +113,12 @@ class App(Doc):
     def run(self):
         self._logger.debug('Start app')
         self._continue = True
+        if self.runfile and isinstance(self.runfile, File):
+            self.runfile.touch()
         while self._continue and self.runfile and self.runfile.exists():
             self.execute_bulk()
+        if self.runfile and isinstance(self.runfile, File):
+            self.runfile.untouch()
         self._logger.debug('Stop app')
 
 
