@@ -39,7 +39,7 @@ class App(Doc):
                  continuous=True,
                  runfile=True,
                  **kwargs):
-        if not max_workers:
+        if max_workers is None:
             max_workers = System.cores(fraction=0.5)
 
         if atom is None:
