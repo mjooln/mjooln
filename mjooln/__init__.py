@@ -1,4 +1,4 @@
-__version__ = '0.6.0.24'
+__version__ = '0.6.0.25'
 
 import os
 import base64
@@ -2785,11 +2785,12 @@ class Atom(Doc, Seed, Glass):
         :rtype: dict
 
         """
-        return {
-            'zulu': self.__zulu,
-            'key': self.__key,
-            'identity': self.__identity,
-        }
+        di = super(Atom, self).to_dict(ignore_private=ignore_private,
+                                       recursive=recursive)
+        di['zulu'] = self.__zulu
+        di['key'] = self.__key
+        di['identity'] = self.__identity
+        return di
 
     def to_doc(self,
                ignore_private: bool = True):
@@ -2809,11 +2810,11 @@ class Atom(Doc, Seed, Glass):
         :rtype: dict
 
         """
-        return {
-            'zulu': self.__zulu.iso(),
-            'key': self.__key.seed(),
-            'identity': self.__identity.seed(),
-        }
+        doc = self.to_dict(ignore_private=ignore_private)
+        doc['zulu'] = doc['zulu'].iso()
+        doc['key'] = doc['key'].seed()
+        doc['identity'] = doc['identity'].seed()
+        return doc
 
     @classmethod
     def from_doc(cls, doc: dict):
