@@ -20,7 +20,10 @@ class App(Doc):
     @classmethod
     def from_doc(cls, doc: dict):
         doc['atom'] = Atom.from_seed(doc['atom'])
-        doc['runfile'] = File.glass(doc['runfile'])
+        if doc['runfile'] == 'None':
+            doc['runfile'] = None
+        else:
+            doc['runfile'] = File.glass(doc['runfile'])
         return super().from_doc(doc)
 
     @classmethod
@@ -36,25 +39,34 @@ class App(Doc):
                  num_tasks=10,
                  min_wait_s=0.2,
                  pause_s=2.0,
-                 continuous=True,
-                 runfile=True,
+                 continuous=False,
+                 runfile=False,
                  **kwargs):
+        super().__init__(**kwargs)
+        self._logger = logging.getLogger(self._key().seed())
         if max_workers is None:
             max_workers = System.cores(fraction=0.5)
+            self._logger.debug(f'Set max_workers to half num cores: {max_workers}')
 
         if atom is None:
+            self._logger.debug(f'No input atom. Created new {atom}')
             atom = Atom(self._key())
         self.atom = Atom.glass(atom)
         self.max_workers = max_workers
         self.num_tasks = num_tasks
         self.min_wait_s = min_wait_s
         self.pause_s = pause_s
-        if runfile:
+        if runfile is not None:
             if isinstance(runfile, bool):
-                runfile = HOME.append('app').file(self.atom.seed())
+                if runfile:
+                    self.runfile = HOME.append('.run').file(self.atom.seed())
+                    self._logger.debug(f'No input runfile. Using default {self.runfile}')
+                else:
+                    self.runfile = None
             else:
-                runfile = File.glass(runfile)
-        self.runfile = runfile
+                self.runfile = File.glass(runfile)
+        else:
+            self.runfile = None
         self.continuous = continuous
         self._executor = None
         self._futures = []
@@ -63,8 +75,6 @@ class App(Doc):
             self._executor = cfut.ThreadPoolExecutor(max_workers=self.max_workers)
 
         self._continue = False
-        self._logger = logging.getLogger(self._key().seed())
-        super().__init__(**kwargs)
 
     def to_doc(self):
         doc = super().to_doc()
@@ -74,6 +84,11 @@ class App(Doc):
     def save(self, crypt_key=None, password=None):
         doc = self.to_doc()
         self._store.put(self._key(), doc, crypt_key=crypt_key, password=password)
+
+    @classmethod
+    def stop(cls, runfile):
+        runfile = File.glass(runfile)
+        runfile.untouch()
 
     def tasks(self):
         raise AppError('tasks() must be overridden in child class')
@@ -113,12 +128,16 @@ class App(Doc):
     def run(self):
         self._logger.debug('Start app')
         self._continue = True
-        if self.runfile and isinstance(self.runfile, File):
-            self.runfile.touch()
-        while self._continue and self.runfile and self.runfile.exists():
-            self.execute_bulk()
-        if self.runfile and isinstance(self.runfile, File):
-            self.runfile.untouch()
+        try:
+            if self.runfile:
+                self.runfile.touch()
+            while self._continue and (not self.runfile or self.runfile.exists()):
+                self.execute_bulk()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            if self.runfile:
+                self.runfile.untouch()
         self._logger.debug('Stop app')
 
 
@@ -137,12 +156,9 @@ class TestApp(App):
 
 if __name__ == '__main__':
     logging.basicConfig(level=logging.DEBUG)
-    ta = TestApp()
+    ta = TestApp(runfile=False, max_workers=0)
     ta.save()
     tr = TestApp.load()
     tr.run()
 
-
 # LAdele24
-
-
