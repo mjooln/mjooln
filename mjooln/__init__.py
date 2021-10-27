@@ -1,4 +1,4 @@
-__version__ = '0.6.0.26'
+__version__ = '0.6.0.27'
 
 import os
 import base64
@@ -34,7 +34,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 #######################################################################################
-# Exceptions
+# Environment variables
 #######################################################################################
 
 #: Home folder. Default is '~/.mjooln'
