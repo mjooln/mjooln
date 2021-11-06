@@ -43,7 +43,7 @@ HOME = os.getenv('MJOOLN__HOME', '~/.mjooln').replace('\\', '/')
 #: Default values. Override by adding MJOOLN__ first, and put in environment
 #: variables
 DEFAULT = {
-    'PIXIE': 'true',
+    'PIXIE': 'false',
     'MINIMUM_WORD_LENGTH': 1,
     'WORD_SEPARATOR': '__',
     'CLASS_SEPARATOR': '___',
