@@ -1,4 +1,24 @@
-__version__ = '0.6.0.27'
+# Copyright (c) 2020 Vemund Halmø Aarstrand
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+__version__ = '0.6.1'
 
 import os
 import base64
@@ -40,6 +60,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 #: Home folder. Default is '~/.mjooln'
 HOME = os.getenv('MJOOLN__HOME', '~/.mjooln').replace('\\', '/')
 
+# TODO: Add check to make sure word and class separator don't interfere with each other, and path separator
 #: Default values. Override by adding MJOOLN__ first, and put in environment
 #: variables
 DEFAULT = {
@@ -2536,6 +2557,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         return self + delta
 
 
+# TODO: Add DocAtom class, which includes atom conversion to dictionary both ways (or seed, if set)
 class Atom(Doc, Seed, Glass):
     """
     Triplet identifier intended for objects and data sets alike
