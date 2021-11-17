@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-__version__ = '0.6.1'
+__version__ = '0.6.2'
 
 import os
 import base64
@@ -37,7 +37,6 @@ import signal
 from threading import Event
 from dateutil.parser import parse as dateparser
 from collections import namedtuple
-import psutil
 import socket
 from sys import platform
 import shutil
@@ -3086,6 +3085,16 @@ class Path(Glass):
         'win32': WINDOWS,
     }
 
+    try:
+        # Import psutil if it exists. This makes it possible
+        # to use this module on Windows without installing psutil,
+        # which again requires Visual Studio C++ Build Tools
+        from psutil import disk_partitions
+        __disk_partitions = disk_partitions
+    except ModuleNotFoundError:
+        __disk_partitions = None
+
+
     @classmethod
     def platform(cls):
         """
@@ -3154,14 +3163,34 @@ class Path(Glass):
         Finds mountpoints/partitions on linux/osx, and drives (C:, D:) on
         windows.
 
-        .. note:: Network drives on windows will not be found by this method,
+        .. warning:: Windows requires installing package with an extra:
+            ``mjooln[mp]``.
+            Alternatively, install package ``psutil`` manually
+
+        .. warning:: Network drives on windows will not be found by this method,
             unless they have been mapped
+
+        .. note:: Requires installation of Visual Studio C++ Build Tools on Windows.
+            Go to the download page
+            and find the Build Tools download (this is why the package
+            ``psutil`` is not included by default on Windows)
 
         :return: Valid mountpoints or drives
         :rtype: list
         """
+        if cls.__disk_partitions is None:
+            raise PathError('Method requires module \'psutil\' '
+                            'installed. The module is not included in '
+                            'requirements since it requires '
+                            'Visual Studio C++ Build Tools on Windows. If '
+                            'you are not using Windows, simply install '
+                            'this package as mjooln[mountpoints]'
+                            'package handler. If you are on Windows, go '
+                            'to https://visualstudio.microsoft.com/downloads/ '
+                            'and find the Build Tools download')
+
         mps = [Folder(x.mountpoint.replace('\\', cls.FOLDER_SEPARATOR))
-               for x in psutil.disk_partitions(all=True)
+               for x in cls.__disk_partitions(all=True)
                if os.path.isdir(x.mountpoint)]
         # Remove duplicates (got double instance of root in a terraform vm)
         return list(set(mps))
@@ -3170,17 +3199,14 @@ class Path(Glass):
     def has_valid_mountpoint(cls, path_str):
         """ Flags if the path starts with a valid mountpoint
 
-        .. note:: If platform is Windows, and path starts with double slash,
-            it is interpreted as a network drive and therefore as having
-            valid mountpoint
+        Wrapper for ``os.path.isabs()``
 
         :return: True if path has valid mountpoint, False if not
         :rtype: bool
         """
         if cls.platform() == cls.WINDOWS and cls.is_network_drive(path_str):
             return True
-        return len([x for x in cls.mountpoints()
-                    if path_str.startswith(x)]) > 0
+        return os.path.isabs(path_str)
 
     @classmethod
     def listdir(cls, path_str):
@@ -3333,27 +3359,10 @@ class Path(Glass):
             return self.network_drive()
         except PathError:
             pass
-        mountpoints = self.mountpoints()
-        candidates = [x for x in mountpoints if str(self).startswith(str(x))]
-        if len(candidates) > 1:
-            candidates = [x for x in candidates
-                          if not x == self.FOLDER_SEPARATOR]
-        if len(candidates) == 1:
-            return Folder.glass(candidates[0])
-        else:
-            # Find the longest matching candidate (should be the one)
-            lens = [(len(x), x) for x in candidates]
-            lens.sort(reverse=True)
-            # Check that the two longest don't have same length
-            # (this should not happen, since that would mean there were
-            # two identical mountpoints)
-            if lens[0][0] > lens[1][0]:
-                return lens[0][1]
-            else:
-                raise PathError(
-                    f'Could not determine volume for path: {self}; '
-                    f'Based on candidates: {candidates};'
-                    f'Avaliable mountpoints: {mountpoints}')
+        path = os.path.abspath(str(self))
+        while not os.path.ismount(path):
+            path = os.path.dirname(path)
+        return Folder(path)
 
     def exists(self):
         """ Check if path exists
@@ -3384,7 +3393,7 @@ class Path(Glass):
         :rtype: bool
         """
         if self.exists():
-            return self.is_network_drive() or self in self.mountpoints()
+            return self.is_network_drive() or self == self.volume()
         else:
             raise PathError(f'Cannot see if non existent path '
                             f'is a volume or not: {self}')
@@ -4866,10 +4875,7 @@ class File(Path):
         if not overwrite and new_file.exists():
             raise FileError(f'Target file already exists. '
                             f'Use overwrite=True to allow overwrite')
-        if self.volume() == new_folder.volume():
-            os.rename(self, new_file)
-        else:
-            shutil.move(self, new_file)
+        shutil.move(self, new_file)
         self._rename(str(new_file))
 
     def copy(self,

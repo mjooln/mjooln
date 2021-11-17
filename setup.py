@@ -14,6 +14,19 @@ VERSION = vline.strip().split(' = ')[1].replace('\'', '').replace('\"', '')
 with open('README') as f:
     long_description = f.read()
 
+install_requires = [
+    'python-dateutil',
+    'pytz',
+    'simplejson',
+    'cryptography',
+    'pyyaml',
+]
+
+import platform
+
+if platform != 'win32':
+    install_requires += ['psutil']
+
 setup(
     name='mjooln',
     packages=[
@@ -32,14 +45,10 @@ setup(
               'encryption', 'compression', 'aes', 'gzip', 'uuid', 'utc',
               'md5 checksum', 'data science', 'data lake',
               'microservice'],
-    install_requires=[
-        'python-dateutil',
-        'pytz',
-        'simplejson',
-        'psutil',
-        'cryptography',
-        'pyyaml',
-    ],
+    install_requires=install_requires,
+    extras_require={
+        'mp': ['psutil']
+    },
     classifiers=[
         'Development Status :: 3 - Alpha',
         'Intended Audience :: Developers',
