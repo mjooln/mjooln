@@ -152,18 +152,18 @@ Document
 Exceptions
 ==========
 
-.. autoexception:: mjooln.exception.MjoolnException
-.. autoexception:: mjooln.exception.CryptError
-.. autoexception:: mjooln.exception.BadSeed
-.. autoexception:: mjooln.exception.DicError
-.. autoexception:: mjooln.exception.DocError
-.. autoexception:: mjooln.exception.DocumentError
-.. autoexception:: mjooln.exception.IdentityError
-.. autoexception:: mjooln.exception.BadWord
-.. autoexception:: mjooln.exception.NotAnInteger
-.. autoexception:: mjooln.exception.ZuluError
-.. autoexception:: mjooln.exception.PathError
-.. autoexception:: mjooln.exception.FileError
-.. autoexception:: mjooln.exception.ArchiveError
-.. autoexception:: mjooln.exception.FolderError
+.. autoexception:: mjooln.MjoolnException
+.. autoexception:: mjooln.CryptError
+.. autoexception:: mjooln.BadSeed
+.. autoexception:: mjooln.DicError
+.. autoexception:: mjooln.DocError
+.. autoexception:: mjooln.DocumentError
+.. autoexception:: mjooln.IdentityError
+.. autoexception:: mjooln.BadWord
+.. autoexception:: mjooln.NotAnInteger
+.. autoexception:: mjooln.ZuluError
+.. autoexception:: mjooln.PathError
+.. autoexception:: mjooln.FileError
+.. autoexception:: mjooln.ArchiveError
+.. autoexception:: mjooln.FolderError
 
