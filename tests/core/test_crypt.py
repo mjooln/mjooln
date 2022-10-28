@@ -1,3 +1,5 @@
+import binascii
+
 import pytest
 
 from mjooln import *
@@ -8,7 +10,7 @@ def test_error_on_string():
     with pytest.raises(TypeError):
         Crypt.encrypt('not_bytes', crypt_key)
 
-    with pytest.raises(TypeError):
+    with pytest.raises(CryptError):
         Crypt.decrypt('not_bytes', crypt_key)
 
 
