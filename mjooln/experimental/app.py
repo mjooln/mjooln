@@ -31,6 +31,13 @@ class AppError(MjoolnException):
 
 
 class App(Doc):
+    """
+    .. danger:: Experimental class. May change without notice and suddenly disappear
+
+    Facilitates task execution by inheriting this class, then override mehtods
+    :meth:`App.tasks` and :meth:`App.execute`
+
+    """
     _store = ConfigStore
 
     @classmethod

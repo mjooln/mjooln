@@ -22,6 +22,13 @@ from mjooln import *
 
 
 class Store:
+    """
+    .. danger:: Experimental class. May change without notice and suddenly disappear
+
+    Facilitates storage of config files and encryption keys using :class:`Key` as
+    a replacement for file name
+
+    """
     _folder = HOME / 'store'
     _extension = 'txt'
     _is_compressed = False

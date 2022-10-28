@@ -147,6 +147,20 @@ Document
     :members: created, delete, exists, file, from_doc, to_doc, load, save,
         modified
 
+App
+--------------
+
+.. autoclass:: mjooln.experimental.app.App
+
+Store
+--------------
+
+.. autoclass:: mjooln.experimental.store.Store
+
+System
+--------------
+
+.. autoclass:: mjooln.experimental.system.System
 
 
 Exceptions

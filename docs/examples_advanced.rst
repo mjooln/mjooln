@@ -1,25 +1,11 @@
 
-Snippets
+Advanced
 ========
 
 .. note:: To be continued...
 
-
-
-Import
------
+Create an encrypted access data file for S3
 
 .. code-block:: python
 
     import mjooln as mj
-
-Read Text From File
------
-
-.. code-block:: python
-
-    contents = mj.File(file_path).read()
-        ''
-
-
-

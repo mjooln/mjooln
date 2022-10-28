@@ -24,7 +24,12 @@ from mjooln import *
 
 
 class System:
+    """
+    .. danger:: Experimental class. May change without notice and suddenly disappear
 
+    Convenience methods for system status (cores, memory, disk space)
+
+    """
     @classmethod
     def cores(cls, fraction=None):
         """
