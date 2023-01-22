@@ -56,7 +56,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 # Environment variables
 #######################################################################################
 
-#: Home folder. Default is '~/.mjooln'
+#: Home folder. Default is '~/.mjooln'. Override by setting environment variable MJOOLN__HOME
 HOME = os.getenv('MJOOLN__HOME', '~/.mjooln').replace('\\', '/')
 
 # TODO: Add check to make sure word and class separator don't interfere with each other, and path separator
