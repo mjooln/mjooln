@@ -1,6 +1,14 @@
 Changelog
 =========
 
+0.7.0
+-----
+
+Changed
+^^^^^
+Switched to ``poetry`` with ``pyproject.toml``, thus removing
+requirements.txt and setup.py
+
 0.6.3
 -----
 
