@@ -18,101 +18,104 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-__version__ = '0.6.3'
+__version__ = "0.6.3"
 
-import os
 import base64
-import json
-import simplejson
-import yaml
-import logging
-import string
-import re
-import uuid
 import datetime
-import pytz
-import dateutil
-import time
-import signal
-from threading import Event
-from dateutil.parser import parse as dateparser
-from collections import namedtuple
-import socket
-from sys import platform
-import shutil
 import glob
 import gzip
-import zipfile
 import hashlib
-from pathlib import Path as Path_, PurePath
+import json
+import logging
+import os
+import re
+import shutil
+import signal
+import socket
+import string
+import time
+import uuid
+import zipfile
+from collections import namedtuple
+from pathlib import Path as Path_
+from pathlib import PurePath
+from sys import platform
+from threading import Event
+from typing import Optional, Union, List, Dict, Any, Protocol, ClassVar, runtime_checkable
 
-from cryptography.fernet import Fernet
-from cryptography.fernet import InvalidToken
+import dateutil
+import pytz
+import simplejson
+import yaml
+from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from dateutil.parser import parse as dateparser
 
 #######################################################################################
 # Environment variables
 #######################################################################################
 
 #: Home folder. Default is '~/.mjooln'. Override by setting environment variable MJOOLN__HOME
-HOME = os.getenv('MJOOLN__HOME', '~/.mjooln').replace('\\', '/')
+HOME = os.getenv("MJOOLN__HOME", "~/.mjooln").replace("\\", "/")
 
 # TODO: Add check to make sure word and class separator don't interfere with each other, and path separator
 #: Default values. Override by adding MJOOLN__ first, and put in environment
 #: variables
 DEFAULT = {
-    'PIXIE': 'false',
-    'MINIMUM_WORD_LENGTH': 1,
-    'WORD_SEPARATOR': '__',
-    'CLASS_SEPARATOR': '___',
-    'COMPRESSED_EXTENSION': 'gz',
-    'ENCRYPTED_EXTENSION': 'aes',
-    'ZULU_TO_ISO': 'true',
-    'TRUNK__PATH': os.path.join(HOME, 'trunk.yaml').replace('\\', '/'),
-    'TRUNK__EXTENSION': 'yaml',
-    'TRUNK__AUTO_SCAN': 'true',
-    'TRUNK__AUTO_SCAN_FOLDERS': '',
+    "PIXIE": "false",
+    "MINIMUM_WORD_LENGTH": 1,
+    "WORD_SEPARATOR": "__",
+    "CLASS_SEPARATOR": "___",
+    "COMPRESSED_EXTENSION": "gz",
+    "ENCRYPTED_EXTENSION": "aes",
+    "ZULU_TO_ISO": "true",
+    "TRUNK__PATH": os.path.join(HOME, "trunk.yaml").replace("\\", "/"),
+    "TRUNK__EXTENSION": "yaml",
+    "TRUNK__AUTO_SCAN": "true",
+    "TRUNK__AUTO_SCAN_FOLDERS": "",
 }
 
 
 def get_env(name):
-    public_name = 'MJOOLN__' + name
+    public_name = "MJOOLN__" + name
     return os.getenv(public_name, DEFAULT[name])
 
 
 #: When flag is set to 'true', the Pixie will slow down your code, but
 #: in return be very picky about your mistakes
-PIXIE = get_env('PIXIE') == 'true'
+PIXIE = get_env("PIXIE") == "true"
 
 #: Minimum word length. Default is 1
-MINIMUM_WORD_LENGTH = get_env('MINIMUM_WORD_LENGTH')
+MINIMUM_WORD_LENGTH = int(get_env("MINIMUM_WORD_LENGTH"))
 
 #: Word separator. Default is double underscore
-WORD_SEPARATOR = get_env('WORD_SEPARATOR')
+WORD_SEPARATOR = get_env("WORD_SEPARATOR")
 
 #: Class separator. Default is triple underscore
-CLASS_SEPARATOR = get_env('CLASS_SEPARATOR')
+CLASS_SEPARATOR = get_env("CLASS_SEPARATOR")
 
 #: Compressed (reserved) extension. Default is '.gz'
-COMPRESSED_EXTENSION = get_env('COMPRESSED_EXTENSION')
+COMPRESSED_EXTENSION = get_env("COMPRESSED_EXTENSION")
 
 #: Encrypted (reserved) extension. Default is '.aes'
-ENCRYPTED_EXTENSION = get_env('ENCRYPTED_EXTENSION')
+ENCRYPTED_EXTENSION = get_env("ENCRYPTED_EXTENSION")
 
 #: Flags converting Zulu to iso string when creating doc
-ZULU_TO_ISO = get_env('ZULU_TO_ISO') == 'true'
+ZULU_TO_ISO = get_env("ZULU_TO_ISO") == "true"
 
 
 #######################################################################################
 # Exceptions
 #######################################################################################
 
+
 class MjoolnException(Exception):
     """
     Parent for all module specific exceptions
     """
+
     pass
 
 
@@ -121,6 +124,7 @@ class PixieInPipeline(MjoolnException):
     Raised by code mistakes if environment variable
     ``MJOOLN__PIXIE_IN_PIPELINE=true``
     """
+
     pass
 
 
@@ -129,6 +133,7 @@ class AngryElf(MjoolnException):
     Raised when ``elf()`` is unable to figure out what you are trying to do.
     It usually does not take well to not being able to do magic
     """
+
     pass
 
 
@@ -136,6 +141,7 @@ class CryptError(MjoolnException):
     """
     Rased by :class:`.Crypt`, mainly when password or crypt_key is invalid
     """
+
     pass
 
 
@@ -143,6 +149,7 @@ class BadSeed(MjoolnException):
     """
     Raised by :class:`.Seed`
     """
+
     pass
 
 
@@ -150,6 +157,7 @@ class DicError(MjoolnException):
     """
     Raised by :class:`.Dic`
     """
+
     pass
 
 
@@ -157,6 +165,7 @@ class DocError(MjoolnException):
     """
     Raised by :class:`.Doc`
     """
+
     pass
 
 
@@ -164,6 +173,7 @@ class DocumentError(DocError):
     """
     Raised by :class:`.Document`
     """
+
     pass
 
 
@@ -171,6 +181,7 @@ class IdentityError(MjoolnException):
     """
     Raised by :class:`.Identity`
     """
+
     pass
 
 
@@ -178,6 +189,7 @@ class BadWord(MjoolnException):
     """
     Raised by :class:`.Word`
     """
+
     pass
 
 
@@ -186,6 +198,7 @@ class NotAnInteger(BadWord):
     Raised by :class:`.Word` when trying to get an integer from a non-integer
     word
     """
+
     pass
 
 
@@ -193,6 +206,7 @@ class InvalidKey(MjoolnException):
     """
     Raised by :class:`.Key`
     """
+
     pass
 
 
@@ -200,6 +214,7 @@ class ZuluError(MjoolnException):
     """
     Raised by :class:`.Zulu`
     """
+
     pass
 
 
@@ -207,6 +222,7 @@ class AtomError(MjoolnException):
     """
     Raised by :class:`.Atom`
     """
+
     pass
 
 
@@ -214,6 +230,7 @@ class PathError(MjoolnException):
     """
     Raised by :class:`.Path`
     """
+
     pass
 
 
@@ -221,6 +238,7 @@ class FolderError(MjoolnException):
     """
     Raised by :class:`.Folder`
     """
+
     pass
 
 
@@ -228,6 +246,7 @@ class FileError(MjoolnException):
     """
     Raised by :class:`.File`
     """
+
     pass
 
 
@@ -235,6 +254,7 @@ class ArchiveError(MjoolnException):
     """
     Raised by :class:`.Archive`
     """
+
     pass
 
 
@@ -242,6 +262,7 @@ class StoreError(MjoolnException):
     """
     Raised by :class:`.Store`
     """
+
     pass
 
 
@@ -249,8 +270,9 @@ class StoreError(MjoolnException):
 # Core
 #######################################################################################
 
+
 class Crypt:
-    """ Wrapper for best practice key generation and AES 128 encryption
+    """Wrapper for best practice key generation and AES 128 encryption
 
     From `Fernet Docs <https://cryptography.io/en/latest/fernet/>`_:
     HMAC using SHA256 for authentication, and PKCS7 padding.
@@ -261,12 +283,12 @@ class Crypt:
 
     @classmethod
     def generate_key(cls):
-        """ Generates URL-safe base64-encoded random key with length 44 """
+        """Generates URL-safe base64-encoded random key with length 44"""
         return Fernet.generate_key()
 
     @classmethod
     def salt(cls):
-        """ Generates URL-safe base64-encoded random string with length 24
+        """Generates URL-safe base64-encoded random string with length 24
 
         :return: bytes
         """
@@ -276,59 +298,54 @@ class Crypt:
         return base64.urlsafe_b64encode(os.urandom(18))
 
     @classmethod
-    def key_from_password(cls,
-                          salt: bytes,
-                          password: str):
-        """ Generates URL-safe base64-encoded random string with length 44
+    def key_from_password(cls, salt: bytes, password: str):
+        """Generates URL-safe base64-encoded random string with length 44
 
         :type salt: bytes
         :type password: str
         :return: bytes
         """
 
-        password = password.encode()  # Convert to type bytes
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),
             length=32,
             salt=salt,
             iterations=100000,
-            backend=default_backend()
+            backend=default_backend(),
         )
-        return base64.urlsafe_b64encode(kdf.derive(password))
+        return base64.urlsafe_b64encode(kdf.derive(password.encode()))
 
     @classmethod
-    def encrypt(cls,
-                data: bytes,
-                key: bytes):
-        """ Encrypts input data with the given key
+    def encrypt(cls, data: bytes, key: bytes):
+        """Encrypts input data with the given key
 
         :type data: bytes
         :type key: bytes
         :return: bytes
         """
         if key is None:
-            raise CryptError(f'Encryption key missing, cannot encrypt')
+            raise CryptError("Encryption key missing, cannot encrypt")
         fernet = Fernet(key)
         return fernet.encrypt(data)
 
     @classmethod
-    def decrypt(cls,
-                data: bytes,
-                key: bytes):
-        """ Decrypts input data with the given key
+    def decrypt(cls, data: bytes, key: bytes):
+        """Decrypts input data with the given key
 
         :type data: bytes
         :type key: bytes
         :return: bytes
         """
         if key is None:
-            raise CryptError(f'Encryption key missing, cannot encrypt')
+            raise CryptError("Encryption key missing, cannot encrypt")
         fernet = Fernet(key)
         try:
             return fernet.decrypt(data)
         except InvalidToken as it:
-            raise CryptError(f'Invalid token. Probably due to '
-                             f'invalid password/key. Actual message: {it}')
+            raise CryptError(
+                f"Invalid token. Probably due to "
+                f"invalid password/key. Actual message: {it}"
+            )
 
 
 class Glass:
@@ -346,32 +363,28 @@ class Glass:
 
 
 class Math:
-    """ Utility math methods
-
-    """
+    """Utility math methods"""
 
     @classmethod
     def human_size(cls, size_bytes: int):
-        """ Convert bytes to a human readable format
+        """Convert bytes to a human readable format
 
         :type size_bytes: int
         :return: Tuple of size as a float and unit as a string
         :rtype: (float, str)
         """
         # 2**10 = 1024
-        power = 2 ** 10
+        power = 2**10
         n = 0
-        size = size_bytes
-        power_labels = {0: '', 1: 'k', 2: 'M', 3: 'G', 4: 'T'}
+        size = float(size_bytes)
+        power_labels = {0: "", 1: "k", 2: "M", 3: "G", 4: "T"}
         while size > power:
             size /= power
             n += 1
-        return size, power_labels[n] + 'B'
+        return size, power_labels[n] + "B"
 
     @classmethod
-    def bytes_to_human(cls,
-                       size_bytes: int,
-                       min_precision=5):
+    def bytes_to_human(cls, size_bytes: int, min_precision=5):
         """
         Convert size in bytes to human readable string
 
@@ -381,18 +394,18 @@ class Math:
         """
         value, unit = cls.human_size(size_bytes=size_bytes)
         len_int = len(str(int(value)))
-        if len_int >= min_precision or unit == 'B':
+        if len_int >= min_precision or unit == "B":
             len_dec = 0
         else:
             len_dec = min_precision - len_int
-        return f'{value:.{len_dec}f} {unit}'
+        return f"{value:.{len_dec}f} {unit}"
 
 
 class Text:
-    """ String utility functions
-    """
-    _CAMEL_TO_SNAKE = r'(?<!^)(?=[A-Z])'
-    _SNAKE_TO_CAMEL = r'(.+?)_([a-z])'
+    """String utility functions"""
+
+    _CAMEL_TO_SNAKE = r"(?<!^)(?=[A-Z])"
+    _SNAKE_TO_CAMEL = r"(.+?)_([a-z])"
     _RE_CAMEL_TO_SNAKE = re.compile(_CAMEL_TO_SNAKE)
     _RE_SNAKE_TO_CAMEL = re.compile(_SNAKE_TO_CAMEL)
 
@@ -404,7 +417,7 @@ class Text:
             Text.camel_to_snake('ThisIsCamel')
                 this_is_camel
         """
-        return cls._RE_CAMEL_TO_SNAKE.sub('_', camel).lower()
+        return cls._RE_CAMEL_TO_SNAKE.sub("_", camel).lower()
 
     @classmethod
     def snake_to_camel(cls, snake: str):
@@ -415,11 +428,10 @@ class Text:
                 ThisIsSnake
         """
         # TODO: Implement regex instead
-        return ''.join(x[0].upper() + x[1:] for x in
-                       snake.split('_'))
+        return "".join(x[0].upper() + x[1:] for x in snake.split("_"))
 
-
-class Seed:
+@runtime_checkable
+class Seed(Protocol):
     """
     Convenience methods for unique string representation of an object
 
@@ -432,22 +444,22 @@ class Seed:
     """
 
     #: Regex identifying seed must be overridden in child class
-    REGEX = None
+    REGEX: ClassVar[str]
 
     #: If seed has a fixed length, override in child class
-    LENGTH = None
+    LENGTH: Optional[int] = None
 
     @classmethod
     def _search(cls, str_: str):
         if not cls.REGEX:
-            raise BadSeed(f'_REGEX must be overridden in child class')
+            raise BadSeed("REGEX must be overridden in child class")
         return re.compile(cls.REGEX).search(str_)
 
     @classmethod
     def _exact_match(cls, str_: str):
         if not cls.REGEX:
-            raise BadSeed(f'_REGEX must be overridden in child class')
-        _regex_exact = rf'^{cls.REGEX}$'
+            raise BadSeed("_REGEX must be overridden in child class")
+        _regex_exact = rf"^{cls.REGEX}$"
         return re.compile(_regex_exact).match(str_)
 
     @classmethod
@@ -459,7 +471,7 @@ class Seed:
         :param str_: Seed to verify
         """
         if not cls.is_seed(str_):
-            raise BadSeed(f'Sting is not seed: {str_}')
+            raise BadSeed(f"Sting is not seed: {str_}")
 
     @classmethod
     def is_seed(cls, str_: str):
@@ -475,7 +487,7 @@ class Seed:
 
     @classmethod
     def seed_in(cls, str_: str):
-        """ Check if input string contains one or more seeds
+        """Check if input string contains one or more seeds
 
         :param str_: String to check
         :type str_: str
@@ -506,20 +518,20 @@ class Seed:
             return cls.from_seed(res[0])
         elif not res:
             raise BadSeed(
-                f'No {cls.__name__} found in this text: \'{str_}\'; '
-                f'Consider using find_seeds(), which will '
-                f'return empty list if none are found.')
+                f"No {cls.__name__} found in this text: '{str_}'; "
+                f"Consider using find_seeds(), which will "
+                f"return empty list if none are found."
+            )
         else:
             raise BadSeed(
-                f'Found {len(res)} instances of {cls.__name__} in this '
-                f'text: \'{str_}\'; '
-                f'Use find_all() to return a list of all instances'
+                f"Found {len(res)} instances of {cls.__name__} in this "
+                f"text: '{str_}'; "
+                f"Use find_all() to return a list of all instances"
             )
 
     @classmethod
-    def find_seeds(cls,
-                   str_: str):
-        """ Finds and returns all seeds in text
+    def find_seeds(cls, str_: str):
+        """Finds and returns all seeds in text
 
         :type str_: str
         :return: List of objects
@@ -537,8 +549,9 @@ class Seed:
         :param str_: Seed
         :return: Instance of child class
         """
-        raise BadSeed(f'Method from_seed() must be overridden '
-                      f'in child class \'{cls.__name__}')
+        raise BadSeed(
+            f"Method from_seed() must be overridden " f"in child class '{cls.__name__}"
+        )
 
     def seed(self):
         """
@@ -578,7 +591,8 @@ class Dic:
 
 
     """
-    _PRIVATE_STARTSWITH = '_'
+
+    _PRIVATE_STARTSWITH = "_"
 
     def __init__(self, *args, **kwargs):
         if len(args) == 1:
@@ -586,24 +600,24 @@ class Dic:
                 self.add(args[0])
             elif PIXIE:
                 raise PixieInPipeline(
-                    'Only allowed argument for constructor is '
-                    'a dict. Use kwargs, or inheritance for customization')
+                    "Only allowed argument for constructor is "
+                    "a dict. Use kwargs, or inheritance for customization"
+                )
         elif len(args) > 1 and PIXIE:
             raise PixieInPipeline(
-                'Dic cannot be instantiated with multiple args, only '
-                'kwargs. Use inheritance for customization')
+                "Dic cannot be instantiated with multiple args, only "
+                "kwargs. Use inheritance for customization"
+            )
         self.add(kwargs)
 
     @classmethod
-    def from_dict(cls,
-                  di: dict):
+    def from_dict(cls, di: dict):
         """
         Create a new object from input dictionary
         """
         return cls(**di)
 
-    def to_vars(self,
-                ignore_private: bool = True):
+    def to_vars(self, ignore_private: bool = True):
         di = vars(self).copy()
         if ignore_private:
             pop_keys = [x for x in di if x.startswith(self._PRIVATE_STARTSWITH)]
@@ -612,11 +626,9 @@ class Dic:
 
         return di
 
-    def to_dict(self,
-                ignore_private: bool = True,
-                recursive: bool = False):
+    def to_dict(self, ignore_private: bool = True, recursive: bool = False):
         # TODO: Populate to_doc etc with recursive, same way as ignoreprivate
-        """ Return dictionary with a copy of attributes
+        """Return dictionary with a copy of attributes
 
         :param ignore_private: Ignore private attributes flag
         :return: dict
@@ -636,25 +648,21 @@ class Dic:
         di = self.to_vars()
         dicstr = []
         for key, item in di.items():
-            dicstr.append(f'{key}={item.__repr__()}')
-        dicstr = ', '.join(dicstr)
-        return f'{type(self).__name__}({dicstr})'
+            dicstr.append(f"{key}={item.__repr__()}")
+        dicstr = ", ".join(dicstr)
+        return f"{type(self).__name__}({dicstr})"
 
     def _add_item(self, key, item, ignore_private=True):
         # Add item and ignore private items if ignore_private is set to True
         if not ignore_private or not key.startswith(self._PRIVATE_STARTSWITH):
             self.__setattr__(key, item)
 
-    def _add_dict(self,
-                  dic: dict,
-                  ignore_private: bool = True):
+    def _add_dict(self, dic: dict, ignore_private: bool = True):
         for key, item in dic.items():
             self._add_item(key, item, ignore_private=ignore_private)
 
-    def add(self,
-            dic: dict,
-            ignore_private: bool = True):
-        """ Add dictionary to class as attributes
+    def add(self, dic: dict, ignore_private: bool = True):
+        """Add dictionary to class as attributes
 
         :param dic: Dictionary to add
         :param ignore_private: Ignore private attributes flag
@@ -664,7 +672,7 @@ class Dic:
 
     # TODO: Consider always requiring equal
     def add_only_existing(self, dic, ignore_private=True):
-        """ Add dictionary keys and items as attributes if they already exist
+        """Add dictionary keys and items as attributes if they already exist
         as attributes
 
         :param dic: Dictionary to add
@@ -679,7 +687,7 @@ class Dic:
 
     # TODO: Consider decprecation
     def force_equal(self, dic, ignore_private=True):
-        """ Add all dictionary keys and items as attributes in object, and
+        """Add all dictionary keys and items as attributes in object, and
         delete existing attributes that are not keys in the input dictionary
 
         :param dic: Dictionary to add
@@ -691,12 +699,14 @@ class Dic:
             if key not in dic:
                 self.__delattr__(key)
 
-    def print(self,
-              ignore_private=True,
-              indent=4 * ' ',
-              width=80,
-              flatten=False,
-              separator=WORD_SEPARATOR):
+    def print(
+        self,
+        ignore_private=True,
+        indent=4 * " ",
+        width=80,
+        flatten=False,
+        separator=WORD_SEPARATOR,
+    ):
         """
         Pretty print object attributes in terminal
 
@@ -706,43 +716,37 @@ class Dic:
         :param flatten: Print as joined keys
         :param separator: Key separator when flattening
         """
-        text = f'--{indent}[[ {type(self).__name__} ]]{indent}'
-        text += (width - len(text)) * '-'
+        text = f"--{indent}[[ {type(self).__name__} ]]{indent}"
+        text += (width - len(text)) * "-"
         print(text)
         if not flatten:
             dic = self.to_dict(ignore_private=ignore_private)
         else:
             dic = self.to_flat(sep=separator)
         self._print(dic, level=0)
-        print(width * '-')
+        print(width * "-")
 
-    def _print(self, dic, level=0, indent=4 * ' '):
+    def _print(self, dic, level=0, indent=4 * " "):
         for key, item in dic.items():
             if isinstance(item, dict):
-                print(level * indent + f'{key}: [dict]')
+                print(level * indent + f"{key}: [dict]")
                 self._print(item, level=level + 1)
             elif isinstance(item, Dic) and not isinstance(item, Seed):
                 item = item.to_dict()
-                print(level * indent + f'{key}: [{type(item).__name__}]')
+                print(level * indent + f"{key}: [{type(item).__name__}]")
                 self._print(item, level=level + 1)
             else:
-                print(level * indent + f'{key}: '
-                                       f'[{type(item).__name__}] {item} ')
+                print(level * indent + f"{key}: " f"[{type(item).__name__}] {item} ")
 
-    def print_flat(self,
-                   ignore_private=True,
-                   separator=WORD_SEPARATOR):
-        self.print(ignore_private=ignore_private,
-                   separator=separator, flatten=True)
+    def print_flat(self, ignore_private=True, separator=WORD_SEPARATOR):
+        self.print(ignore_private=ignore_private, separator=separator, flatten=True)
 
     # TODO: Move to flag in to_dict etc., and unflatten in from_dict etc
     # TODO: Replace sep with Key sep.
     # TODO: Require var names not to have double underscores
     # TODO: Figure out how to handle __vars__, what is the difference with _vars
 
-    def to_flat(self,
-                sep=WORD_SEPARATOR,
-                ignore_private=True):
+    def to_flat(self, sep=WORD_SEPARATOR, ignore_private=True):
         """
         Flatten dictionary to top elements only by combining keys of
          sub dictionaries with the given separator
@@ -758,14 +762,11 @@ class Dic:
         return self.flatten(di, sep=sep)
 
     @classmethod
-    def from_flat(cls,
-                  di_flat: dict,
-                  sep=WORD_SEPARATOR):
-        return cls.from_dict(cls.unflatten(di_flat,
-                                           sep=sep))
+    def from_flat(cls, di_flat: dict, sep=WORD_SEPARATOR):
+        return cls.from_dict(cls.unflatten(di_flat, sep=sep))
 
     @classmethod
-    def _flatten(cls, di: dict, parent_key='', sep=WORD_SEPARATOR):
+    def _flatten(cls, di: dict, parent_key="", sep=WORD_SEPARATOR):
         items = []
         for key, item in di.items():
             if parent_key:
@@ -799,7 +800,7 @@ class Dic:
         :return: Dictionary
         :rtype: dict
         """
-        di = dict()
+        di: Dict[str, Any] = dict()
         for flat_key, item in di_flat.items():
             keys = flat_key.split(sep)
             di_tmp = di
@@ -815,7 +816,7 @@ class JSON:
     """Dict to/from JSON string, with optional human readable"""
 
     @classmethod
-    def dumps(cls, di, human=True, sort_keys=False, indent=4 * ' '):
+    def dumps(cls, di, human=True, sort_keys=False, indent=4 * " "):
         """Convert from dict to JSON string
 
         :param di: Input dictionary
@@ -833,7 +834,7 @@ class JSON:
 
     @classmethod
     def loads(cls, json_string):
-        """ Parse JSON string to dictionary
+        """Parse JSON string to dictionary
 
         :param json_string: JSON string
         :type json_string: str
@@ -905,8 +906,7 @@ class Doc(Dic):
         return cls.from_dict(doc)
 
     @classmethod
-    def from_json(cls,
-                  json_string: str):
+    def from_json(cls, json_string: str):
         """
         Create :class:`Doc` from input JSON string
         :param json_string: JSON string
@@ -916,8 +916,7 @@ class Doc(Dic):
         return cls.from_doc(doc)
 
     @classmethod
-    def from_yaml(cls,
-                  yaml_string: str):
+    def from_yaml(cls, yaml_string: str):
         """
         Create :class:`Doc` from input YAML string
         :param yaml_string: YAML string
@@ -926,9 +925,7 @@ class Doc(Dic):
         doc = YAML.loads(yaml_string)
         return cls.from_doc(doc)
 
-    def add_yaml(self,
-                 yaml_string: str,
-                 ignore_private=True):
+    def add_yaml(self, yaml_string: str, ignore_private=True):
         """
         Convert input YAML string to dictionary and add to current object
 
@@ -938,9 +935,7 @@ class Doc(Dic):
         dic = YAML.loads(yaml_string)
         self.add(dic, ignore_private=ignore_private)
 
-    def add_json(self,
-                 json_string: str,
-                 ignore_private=True):
+    def add_json(self, json_string: str, ignore_private=True):
         """
         Convert input JSON string to dictionary and add to current object
 
@@ -1012,9 +1007,9 @@ class Tic:
     def elapsed_time(self):
         return time.time() - self.start_time
 
-    def toc(self, text=''):
+    def toc(self, text=""):
         if text:
-            return f'{text}: {self.elapsed_time():.3f} seconds'
+            return f"{text}: {self.elapsed_time():.3f} seconds"
         else:
             return self.elapsed_time()
 
@@ -1049,12 +1044,13 @@ class Word(Seed, Glass):
         'longer_digit2'
 
     """
+
     logger = logging.getLogger(__name__)
 
-    REGEX = r'(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]'
+    REGEX = r"(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]"
 
     #: Allowed characters
-    ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
+    ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + "_"
 
     #: Allowed first characters
     ALLOWED_STARTSWITH = string.ascii_lowercase + string.digits
@@ -1062,7 +1058,7 @@ class Word(Seed, Glass):
     #: Allowed last characters
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
-    NONE = 'n_o_n_e'
+    NONE = "n_o_n_e"
 
     @classmethod
     def is_seed(cls, str_: str):
@@ -1090,7 +1086,7 @@ class Word(Seed, Glass):
 
     @classmethod
     def from_ints(cls, numbers):
-        numstr = '_'.join([str(x) for x in numbers])
+        numstr = "_".join([str(x) for x in numbers])
         return cls(numstr)
 
     @classmethod
@@ -1105,37 +1101,43 @@ class Word(Seed, Glass):
         """
         if len(word) < MINIMUM_WORD_LENGTH:
             raise BadWord(
-                f'Element too short. Element \'{word}\' has '
-                f'length {len(word)}, while minimum length '
-                f'is {MINIMUM_WORD_LENGTH}')
-        if not word[0] in cls.ALLOWED_STARTSWITH:
-            raise BadWord(f'Invalid startswith. Word \'{word}\' '
-                          f'cannot start with \'{word[0]}\'. '
-                          f'Allowed startswith characters are: '
-                          f'{cls.ALLOWED_STARTSWITH}')
-        if not word[-1] in cls.ALLOWED_ENDSWITH:
-            raise BadWord(f'Invalid endswith. Word \'{word}\' '
-                          f'cannot end with \'{word[-1]}\'. '
-                          f'Allowed endswith characters are: '
-                          f'{cls.ALLOWED_ENDSWITH}')
-        invalid_characters = [x for x in word if x not in
-                              cls.ALLOWED_CHARACTERS]
+                f"Element too short. Element '{word}' has "
+                f"length {len(word)}, while minimum length "
+                f"is {MINIMUM_WORD_LENGTH}"
+            )
+        if word[0] not in cls.ALLOWED_STARTSWITH:
+            raise BadWord(
+                f"Invalid startswith. Word '{word}' "
+                f"cannot start with '{word[0]}'. "
+                f"Allowed startswith characters are: "
+                f"{cls.ALLOWED_STARTSWITH}"
+            )
+        if word[-1] not in cls.ALLOWED_ENDSWITH:
+            raise BadWord(
+                f"Invalid endswith. Word '{word}' "
+                f"cannot end with '{word[-1]}'. "
+                f"Allowed endswith characters are: "
+                f"{cls.ALLOWED_ENDSWITH}"
+            )
+        invalid_characters = [x for x in word if x not in cls.ALLOWED_CHARACTERS]
         if len(invalid_characters) > 0:
             raise BadWord(
-                f'Invalid character(s). Word \'{word}\' cannot '
-                f'contain any of {invalid_characters}. '
-                f'Allowed characters are: '
-                f'{cls.ALLOWED_CHARACTERS}')
+                f"Invalid character(s). Word '{word}' cannot "
+                f"contain any of {invalid_characters}. "
+                f"Allowed characters are: "
+                f"{cls.ALLOWED_CHARACTERS}"
+            )
         if WORD_SEPARATOR in word:
             raise BadWord(
-                f'Word contains word separator, which is '
-                f'reserved for separating words in a Key.'
-                f'Word \'{word}\' cannot contain '
-                f'\'{CLASS_SEPARATOR}\'')
+                f"Word contains word separator, which is "
+                f"reserved for separating words in a Key."
+                f"Word '{word}' cannot contain "
+                f"'{CLASS_SEPARATOR}'"
+            )
 
     @classmethod
     def elf(cls, word):
-        """ Attempts to interpret input as a valid word
+        """Attempts to interpret input as a valid word
 
         .. warning: Elves are fickle
 
@@ -1147,7 +1149,7 @@ class Word(Seed, Glass):
         if isinstance(word, Word):
             return word
         elif isinstance(word, Key):
-            raise AngryElf(f'This is a Key, not a word. Idiot.')
+            raise AngryElf("This is a Key, not a word. Idiot.")
         elif isinstance(word, str) and cls.is_seed(word):
             return cls(word)
         elif isinstance(word, int):
@@ -1155,7 +1157,7 @@ class Word(Seed, Glass):
         elif isinstance(word, float):
             if word.is_integer():
                 return cls(str(int(word)))
-            return cls(str(word).replace('.', '_'))
+            return cls(str(word).replace(".", "_"))
         else:
             _orignial_class = None
             if not isinstance(word, str):
@@ -1165,37 +1167,39 @@ class Word(Seed, Glass):
             _original = word
 
             if WORD_SEPARATOR in word:
-                raise AngryElf(f'This looks more like a Key: \'{_original}\'; '
-                               f'Try the Key.elf() not me. In case you '
-                               f'didn\'t notice I\'m the Word.elf()')
+                raise AngryElf(
+                    f"This looks more like a Key: '{_original}'; "
+                    f"Try the Key.elf() not me. In case you "
+                    f"didn't notice I'm the Word.elf()"
+                )
 
             # Test camel to snake
-            if ' ' not in word and '_' not in word:
+            if " " not in word and "_" not in word:
                 word = Text.camel_to_snake(word)
                 if cls.is_seed(word):
                     return cls(word)
                 word = _original
 
-            word = word.replace('_', ' ')
+            word = word.replace("_", " ")
             word = word.strip()
-            word = word.replace(' ', '_')
-            while '__' in word:
-                word = word.replace('__', '_')
+            word = word.replace(" ", "_")
+            while "__" in word:
+                word = word.replace("__", "_")
             word = Text.camel_to_snake(word)
-            while '__' in word:
-                word = word.replace('__', '_')
+            while "__" in word:
+                word = word.replace("__", "_")
             if cls.is_seed(word):
                 return cls(word)
             word = _original
             word = word.lower()
-            new_word = ''
+            new_word = ""
             for letter in word:
                 if letter in cls.ALLOWED_CHARACTERS:
                     new_word += letter
                 else:
-                    new_word += '_'
-            while '__' in new_word:
-                new_word = new_word.replace('__', '_')
+                    new_word += "_"
+            while "__" in new_word:
+                new_word = new_word.replace("__", "_")
 
             while len(new_word) > MINIMUM_WORD_LENGTH:
                 if new_word[0] not in cls.ALLOWED_STARTSWITH:
@@ -1208,19 +1212,21 @@ class Word(Seed, Glass):
             if Word.is_seed(new_word):
                 return Word(new_word)
 
-            raise AngryElf(f'Cannot for the bleeding world figure out '
-                           f'how to make a Word from this sorry '
-                           f'excuse of a string: {_original}')
+            raise AngryElf(
+                f"Cannot for the bleeding world figure out "
+                f"how to make a Word from this sorry "
+                f"excuse of a string: {_original}"
+            )
 
     def __init__(self, word: str):
         if PIXIE:
             try:
                 self.check(word)
             except BadWord as ie:
-                raise PixieInPipeline(f'Invalid word: {ie}') from ie
+                raise PixieInPipeline(f"Invalid word: {ie}") from ie
         else:
             if not self.is_seed(word):
-                raise BadWord(f'Invalid word: {word}')
+                raise BadWord(f"Invalid word: {word}")
         self.__word = word
 
     def __str__(self):
@@ -1245,18 +1251,18 @@ class Word(Seed, Glass):
         return hash(self.__word)
 
     def __repr__(self):
-        return f'Word(\'{self.__word}\')'
+        return f"Word('{self.__word}')"
 
     def __add__(self, other):
         if isinstance(other, str):
-            return Word(f'{self}_{other}')
+            return Word(f"{self}_{other}")
         elif isinstance(other, Word):
             return Key.from_words([self, other])
         return NotImplemented
 
     def __radd__(self, other):
         if isinstance(other, str):
-            return Word(f'{other}_{self}')
+            return Word(f"{other}_{self}")
 
     @staticmethod
     def _int(element):
@@ -1287,7 +1293,7 @@ class Word(Seed, Glass):
         return len(ints) == 1 and ints[0] is not None
 
     def _elements(self):
-        return self.__word.split('_')
+        return self.__word.split("_")
 
     def _ints(self):
         return [self._int(x) for x in self._elements()]
@@ -1303,7 +1309,7 @@ class Word(Seed, Glass):
         elements = self._elements()
         if len(elements) == 1:
             if self._is_int(elements[0]):
-                raise BadWord(f'Word is an integer, cannot get index: {self}')
+                raise BadWord(f"Word is an integer, cannot get index: {self}")
             return 0
         else:
             idx = elements[-1]
@@ -1335,7 +1341,7 @@ class Word(Seed, Glass):
         if len(ints) == 1 and ints[0] is not None:
             return ints[0]
         else:
-            raise NotAnInteger(f'Word is not an integer: {self}')
+            raise NotAnInteger(f"Word is not an integer: {self}")
 
     def to_ints(self):
         """
@@ -1360,20 +1366,21 @@ class Word(Seed, Glass):
         elements = self._elements()
         if len(elements) == 1:
             if self._is_int(elements[0]):
-                raise BadWord(f'Word is an integer and '
-                              f'cannot be incremented: {self}')
-            elements = elements + ['1']
+                raise BadWord(
+                    f"Word is an integer and " f"cannot be incremented: {self}"
+                )
+            elements = elements + ["1"]
         else:
             idx = self._int(elements[-1])
             if idx is None:
-                elements += ['1']
+                elements += ["1"]
             else:
                 elements[-1] = str(idx + 1)
-        return Word('_'.join(elements))
+        return Word("_".join(elements))
 
 
 class Identity(Seed, Glass):
-    """ UUID string generator with convenience functions
+    """UUID string generator with convenience functions
 
     Inherits str, and is therefore an immutable string, with a fixed format
     as illustrated below.
@@ -1391,12 +1398,12 @@ class Identity(Seed, Glass):
 
     """
 
-    REGEX = r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}' \
-            r'\_[0-9A-F]{12}'
+    REGEX = r"[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}" r"\_[0-9A-F]{12}"
 
-    REGEX_CLASSIC = r'[0-9a-f]{8}\-[0-9a-f]{4}\-[0-9a-f]{4}\-[0-9a-f]{4}' \
-                    r'\-[0-9a-f]{12}'
-    REGEX_COMPACT = r'[0-9a-f]{32}'
+    REGEX_CLASSIC = (
+        r"[0-9a-f]{8}\-[0-9a-f]{4}\-[0-9a-f]{4}\-[0-9a-f]{4}" r"\-[0-9a-f]{12}"
+    )
+    REGEX_COMPACT = r"[0-9a-f]{32}"
     LENGTH = 36
 
     @classmethod
@@ -1417,7 +1424,7 @@ class Identity(Seed, Glass):
         """
         if len(classic) != 36:
             return False
-        _regex_exact = rf'^{cls.REGEX_CLASSIC}$'
+        _regex_exact = rf"^{cls.REGEX_CLASSIC}$"
         return re.compile(_regex_exact).match(classic) is not None
 
     @classmethod
@@ -1427,7 +1434,7 @@ class Identity(Seed, Glass):
 
         :rtype: Identity
         """
-        classic = classic.replace('-', '_').upper()
+        classic = classic.replace("-", "_").upper()
         return cls(classic)
 
     @classmethod
@@ -1439,7 +1446,7 @@ class Identity(Seed, Glass):
         """
         if len(compact) != 32:
             return False
-        _regex_exact = rf'^{cls.REGEX_COMPACT}$'
+        _regex_exact = rf"^{cls.REGEX_COMPACT}$"
         return re.compile(_regex_exact).match(compact) is not None
 
     @classmethod
@@ -1449,13 +1456,9 @@ class Identity(Seed, Glass):
 
         :rtype: Identity
         """
-        compact = '_'.join([
-            compact[:8],
-            compact[8:12],
-            compact[12:16],
-            compact[16:20],
-            compact[20:]
-        ]).upper()
+        compact = "_".join(
+            [compact[:8], compact[8:12], compact[12:16], compact[16:20], compact[20:]]
+        ).upper()
         return cls(compact)
 
     @classmethod
@@ -1486,16 +1489,15 @@ class Identity(Seed, Glass):
                 # If found, return the first
                 return ids[0]
         raise IdentityError(
-            f'This useless excuse for a string has no soul, '
-            f'and hence no identity: \'{input}\''
+            f"This useless excuse for a string has no soul, "
+            f"and hence no identity: '{input}'"
         )
 
-    def __init__(self,
-                 identity: str = None):
+    def __init__(self, identity: Optional[str] = None):
         if not identity:
-            identity = str(uuid.uuid4()).replace('-', '_').upper()
+            identity = str(uuid.uuid4()).replace("-", "_").upper()
         elif not self.is_seed(identity):
-            raise IdentityError(f'String is not valid identity: {identity}')
+            raise IdentityError(f"String is not valid identity: {identity}")
         self.__identity = identity
 
     def __str__(self):
@@ -1520,7 +1522,7 @@ class Identity(Seed, Glass):
         return hash(self.__identity)
 
     def __repr__(self):
-        return f'Identity(\'{self.__identity}\')'
+        return f"Identity('{self.__identity}')"
 
     def classic(self):
         """
@@ -1531,7 +1533,7 @@ class Identity(Seed, Glass):
 
         :rtype: str
         """
-        return self.__identity.replace('_', '-').lower()
+        return self.__identity.replace("_", "-").lower()
 
     def compact(self):
         """
@@ -1542,7 +1544,7 @@ class Identity(Seed, Glass):
 
         :rtype: str
         """
-        return self.__identity.replace('_', '').lower()
+        return self.__identity.replace("_", "").lower()
 
 
 class Key(Seed, Glass):
@@ -1577,7 +1579,7 @@ class Key(Seed, Glass):
     """
 
     #: Allowed characters
-    ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + '_'
+    ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + "_"
 
     #: Allowed first characters
     ALLOWED_STARTSWITH = string.ascii_lowercase
@@ -1586,19 +1588,18 @@ class Key(Seed, Glass):
     ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
     #: Regular expression for verifying and finding keys
-    REGEX = rf'(?!.*{CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]'
+    REGEX = rf"(?!.*{CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]"
 
-    def __init__(self,
-                 key: str):
+    def __init__(self, key: str):
         if PIXIE:
             try:
                 self.verify_key(key)
             except BadWord as ie:
-                raise PixieInPipeline('Invalid word in key') from ie
+                raise PixieInPipeline("Invalid word in key") from ie
             except InvalidKey as ik:
-                raise PixieInPipeline('Invalid key') from ik
+                raise PixieInPipeline("Invalid key") from ik
         if not self.is_seed(key):
-            raise InvalidKey(f'Invalid key: {key}')
+            raise InvalidKey(f"Invalid key: {key}")
         self.__key = key
 
     def __str__(self):
@@ -1623,7 +1624,7 @@ class Key(Seed, Glass):
         return hash(str(self))
 
     def __repr__(self):
-        return f'Key(\'{self.__key}\')'
+        return f"Key('{self.__key}')"
 
     def __iter__(self):
         for word in self.words():
@@ -1655,19 +1656,25 @@ class Key(Seed, Glass):
         :return: True if string is valid key, False if not
         """
         if not len(key) >= MINIMUM_WORD_LENGTH:
-            raise InvalidKey(f'Key too short. Key \'{key}\' has length '
-                             f'{len(key)}, while minimum length is '
-                             f'{MINIMUM_WORD_LENGTH}')
+            raise InvalidKey(
+                f"Key too short. Key '{key}' has length "
+                f"{len(key)}, while minimum length is "
+                f"{MINIMUM_WORD_LENGTH}"
+            )
         if CLASS_SEPARATOR in key:
-            raise InvalidKey(f'Key contains word reserved as class '
-                             f'separator. '
-                             f'Key \'{key}\' cannot contain '
-                             f'\'{CLASS_SEPARATOR}\'')
-        if not key[0] in cls.ALLOWED_STARTSWITH:
-            raise InvalidKey(f'Invalid startswith. Key \'{key}\' '
-                             f'cannot start with \'{key[0]}\'. '
-                             f'Allowed startswith characters are: '
-                             f'{cls.ALLOWED_STARTSWITH}')
+            raise InvalidKey(
+                f"Key contains word reserved as class "
+                f"separator. "
+                f"Key '{key}' cannot contain "
+                f"'{CLASS_SEPARATOR}'"
+            )
+        if key[0] not in cls.ALLOWED_STARTSWITH:
+            raise InvalidKey(
+                f"Invalid startswith. Key '{key}' "
+                f"cannot start with '{key[0]}'. "
+                f"Allowed startswith characters are: "
+                f"{cls.ALLOWED_STARTSWITH}"
+            )
 
         words = key.split(WORD_SEPARATOR)
         for word in words:
@@ -1691,7 +1698,7 @@ class Key(Seed, Glass):
 
     @classmethod
     def from_branch(cls, branch: str):
-        words = [Word(x) for x in branch.split('/')]
+        words = [Word(x) for x in branch.split("/")]
         return cls.from_words(words)
 
     def words(self):
@@ -1727,7 +1734,7 @@ class Key(Seed, Glass):
         return [x for x in self.__key.split(WORD_SEPARATOR)]
 
     def branch(self):
-        return self.with_separator('/')
+        return self.with_separator("/")
 
     def first(self):
         return self.words()[0]
@@ -1735,9 +1742,8 @@ class Key(Seed, Glass):
     def last(self):
         return self.words()[-1]
 
-    def with_separator(self,
-                       separator: str):
-        """ Replace separator
+    def with_separator(self, separator: str):
+        """Replace separator
 
         Example::
 
@@ -1753,7 +1759,7 @@ class Key(Seed, Glass):
 
     @classmethod
     def elf(cls, key):
-        """ Attempts to create a valid key based on the input
+        """Attempts to create a valid key based on the input
 
         .. warning:: Elves are fickle
 
@@ -1767,7 +1773,7 @@ class Key(Seed, Glass):
         elif isinstance(key, Word):
             return Key.from_words([key])
         elif isinstance(key, Atom):
-            raise AngryElf('This is an Atom. Idiot.')
+            raise AngryElf("This is an Atom. Idiot.")
         elif isinstance(key, str) and Key.is_seed(key):
             return cls.from_seed(key)
         else:
@@ -1777,8 +1783,9 @@ class Key(Seed, Glass):
                 key = str(key)
 
             if CLASS_SEPARATOR in key:
-                raise AngryElf(f'This looks more like an Atom. Do I look '
-                               f'like an Atom elf?')
+                raise AngryElf(
+                    "This looks more like an Atom. Do I look " "like an Atom elf?"
+                )
             if WORD_SEPARATOR in key:
                 words = [Word.elf(x) for x in key.split(WORD_SEPARATOR)]
                 return Key.from_words(words)
@@ -1789,24 +1796,26 @@ class Key(Seed, Glass):
             key = key.strip()
             if Key.is_seed(key):
                 return cls(key)
-            key = key.replace(' ', '_')
+            key = key.replace(" ", "_")
             if Key.is_seed(key):
                 return cls(key)
             key = key.lower()
             if Key.is_seed(key):
                 return cls(key)
             if _original_class:
-                raise InvalidKey(f'Creating '
-                                 f'a key from \'{_original_class}\' is, as '
-                                 f'you should have known, not meant to be. '
-                                 f'Resulting string was: {_original}')
+                raise InvalidKey(
+                    f"Creating "
+                    f"a key from '{_original_class}' is, as "
+                    f"you should have known, not meant to be. "
+                    f"Resulting string was: {_original}"
+                )
             key = _original.lower()
-            new_key = ''
+            new_key = ""
             for char in key:
                 if char in cls.ALLOWED_CHARACTERS:
                     new_key += char
                 else:
-                    new_key += '_'
+                    new_key += "_"
             while len(new_key) > MINIMUM_WORD_LENGTH:
                 if new_key[0] not in cls.ALLOWED_STARTSWITH:
                     new_key = new_key[1:]
@@ -1818,8 +1827,10 @@ class Key(Seed, Glass):
             if Key.is_seed(new_key):
                 return cls(new_key)
 
-            raise InvalidKey(f'I tried but no way I can make a key out of '
-                             f'this sorry excuse of a string: {_original}')
+            raise InvalidKey(
+                f"I tried but no way I can make a key out of "
+                f"this sorry excuse of a string: {_original}"
+            )
 
 
 class Zulu(datetime.datetime, Seed, Glass):
@@ -1915,27 +1926,32 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     """
 
-    _ZuluStr = namedtuple('ZuluStr', [
-        'year',
-        'month',
-        'day',
-        'hour',
-        'minute',
-        'second',
-        'microsecond',
-        'date',
-        'time',
-        'seed',
-    ])
+    _ZuluStr = namedtuple(
+        "_ZuluStr",
+        [
+            "year",
+            "month",
+            "day",
+            "hour",
+            "minute",
+            "second",
+            "microsecond",
+            "date",
+            "time",
+            "seed",
+        ],
+    )
 
-    _FORMAT = '%Y%m%dT%H%M%Su%fZ'
-    REGEX = r'\d{8}T\d{6}u\d{6}Z'
+    _FORMAT = "%Y%m%dT%H%M%Su%fZ"
+    REGEX = r"\d{8}T\d{6}u\d{6}Z"
     LENGTH = 23
 
-    ISO_REGEX_STRING = r'^(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-' \
-                       r'(3[01]|0[1-9]|[12][0-9])T(2[0-3]|[01][0-9]):' \
-                       r'([0-5][0-9]):([0-5][0-9])(\.[0-9]+)?(Z|[+-]' \
-                       r'(?:2[0-3]|[01][0-9]):[0-5][0-9])?$'
+    ISO_REGEX_STRING = (
+        r"^(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-"
+        r"(3[01]|0[1-9]|[12][0-9])T(2[0-3]|[01][0-9]):"
+        r"([0-5][0-9]):([0-5][0-9])(\.[0-9]+)?(Z|[+-]"
+        r"(?:2[0-3]|[01][0-9]):[0-5][0-9])?$"
+    )
     ISO_REGEX = re.compile(ISO_REGEX_STRING)
 
     ############################################################################
@@ -1954,12 +1970,8 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: True if input string is iso, False if not
         :rtype: bool
         """
-        try:
-            if cls.ISO_REGEX.match(st) is not None:
-                return True
-        except:
-            pass
-        return False
+
+        return cls.ISO_REGEX.match(st) is not None
 
     ############################################################################
     # Timezone methods
@@ -1985,16 +1997,18 @@ class Zulu(datetime.datetime, Seed, Glass):
         return ts.astimezone(pytz.utc)
 
     @classmethod
-    def _tz_from_name(cls, tz='utc'):
-        if tz == 'local':
+    def _tz_from_name(cls, tz="utc"):
+        if tz == "local":
             tz = dateutil.tz.tzlocal()
         else:
             try:
                 tz = pytz.timezone(tz)
-            except pytz.exceptions.UnknownTimeZoneError as ue:
-                raise ZuluError(f'Unknown timezone: \'{tz}\'. '
-                                f'Use Zulu.all_timezones() for a list '
-                                f'of actual timezones')
+            except pytz.exceptions.UnknownTimeZoneError:
+                raise ZuluError(
+                    f"Unknown timezone: '{tz}'. "
+                    f"Use Zulu.all_timezones() for a list "
+                    f"of actual timezones"
+                )
         return tz
 
     ############################################################################
@@ -2002,8 +2016,7 @@ class Zulu(datetime.datetime, Seed, Glass):
     ############################################################################
 
     @classmethod
-    def now(cls,
-            tz=None):
+    def now(cls, tz=None):
         """
         Overrides ``datetime.datetime.now()``. Equivalent to ``Zulu()``
 
@@ -2012,18 +2025,22 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: Zulu
         """
         if tz:
-            raise ZuluError(f'Zulu.now() does not allow input time zone info. '
-                            f'Zulu is always UTC. Hence the name')
+            raise ZuluError(
+                "Zulu.now() does not allow input time zone info. "
+                "Zulu is always UTC. Hence the name"
+            )
         return cls()
 
     @classmethod
     def _from_unaware(cls, ts, tz=None):
         if not tz:
-            raise ZuluError('No timezone info. Set timezone to use '
-                            'with \'tz=<timezone string>\'. \'local\' will '
-                            'use local timezone info. Use '
-                            'Zulu.all_timezones() for a list of actual '
-                            'timezones')
+            raise ZuluError(
+                "No timezone info. Set timezone to use "
+                "with 'tz=<timezone string>'. 'local' will "
+                "use local timezone info. Use "
+                "Zulu.all_timezones() for a list of actual "
+                "timezones"
+            )
         return ts.replace(tzinfo=cls._tz_from_name(tz))
 
     @classmethod
@@ -2035,8 +2052,8 @@ class Zulu(datetime.datetime, Seed, Glass):
         return ts
 
     @classmethod
-    def from_unaware(cls, ts, tz='utc'):
-        """ Create Zulu from timezone unaware datetime
+    def from_unaware(cls, ts, tz="utc"):
+        """Create Zulu from timezone unaware datetime
 
         :param ts: Unaware time stamp
         :type ts: datetime.datetime
@@ -2045,9 +2062,11 @@ class Zulu(datetime.datetime, Seed, Glass):
         :rtype: Zulu
         """
         if ts.tzinfo:
-            raise ZuluError(f'Input datetime already has '
-                            f'time zone info: {ts}. '
-                            f'Use constructor or Zulu.elf()')
+            raise ZuluError(
+                f"Input datetime already has "
+                f"time zone info: {ts}. "
+                f"Use constructor or Zulu.elf()"
+            )
         else:
             ts = cls._from_unaware(ts, tz=tz)
         return cls(ts)
@@ -2061,7 +2080,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         :type ts: datetime.datetime
         :rtype: Zulu
         """
-        return cls.from_unaware(ts, tz='local')
+        return cls.from_unaware(ts, tz="local")
 
     @classmethod
     def from_unaware_utc(cls, ts):
@@ -2072,20 +2091,17 @@ class Zulu(datetime.datetime, Seed, Glass):
         :type ts: datetime.datetime
         :rtype: Zulu
         """
-        return cls.from_unaware(ts, tz='utc')
+        return cls.from_unaware(ts, tz="utc")
 
     @classmethod
-    def _parse_iso(cls,
-                   iso: str):
+    def _parse_iso(cls, iso: str):
         ts = dateparser(iso)
-        if ts.tzinfo and str(ts.tzinfo) == 'tzutc()':
+        if ts.tzinfo and str(ts.tzinfo) == "tzutc()":
             ts = ts.astimezone(pytz.utc)
         return ts
 
     @classmethod
-    def from_iso(cls,
-                 str_: str,
-                 tz=None):
+    def from_iso(cls, str_: str, tz=None):
         """
         Create Zulu object from ISO 8601 string
 
@@ -2098,25 +2114,21 @@ class Zulu(datetime.datetime, Seed, Glass):
         if tz and not ts.tzinfo:
             ts = cls._from_unaware(ts, tz)
         elif ts.tzinfo and tz:
-            raise ZuluError(f'Timezone info found in ISO string as well as '
-                            f'input timezone argument (tz). Keep tz=None, '
-                            f'or use Zulu.elf()')
+            raise ZuluError(
+                "Timezone info found in ISO string as well as "
+                "input timezone argument (tz). Keep tz=None, "
+                "or use Zulu.elf()"
+            )
         elif not tz and not ts.tzinfo:
-            raise ZuluError('No timezone info in neither ISO string '
-                            'nor tz argument')
+            raise ZuluError("No timezone info in neither ISO string " "nor tz argument")
         return cls(ts)
 
     @classmethod
-    def _parse(cls,
-               ts_str: str,
-               pattern: str):
+    def _parse(cls, ts_str: str, pattern: str):
         return datetime.datetime.strptime(ts_str, pattern)
 
     @classmethod
-    def parse(cls,
-              ts_str: str,
-              pattern: str,
-              tz=None):
+    def parse(cls, ts_str: str, pattern: str, tz=None):
         """Parse time stamp string with the given pattern
 
         :param ts_str: Timestamp string
@@ -2130,8 +2142,10 @@ class Zulu(datetime.datetime, Seed, Glass):
         if not ts.tzinfo:
             ts = cls._from_unaware(ts, tz=tz)
         elif tz:
-            raise ZuluError('Cannot have an input timezone argument when '
-                            'input string already has timezone information')
+            raise ZuluError(
+                "Cannot have an input timezone argument when "
+                "input string already has timezone information"
+            )
         return cls(ts)
 
     @classmethod
@@ -2143,15 +2157,14 @@ class Zulu(datetime.datetime, Seed, Glass):
         :rtype: Zulu
         """
         if not cls.is_seed(seed):
-            raise ZuluError(f'String is not Zulu seed: {seed}')
+            raise ZuluError(f"String is not Zulu seed: {seed}")
         ts = cls._parse(seed, cls._FORMAT)
-        ts = cls._from_unaware(ts, tz='utc')
+        ts = cls._from_unaware(ts, tz="utc")
         return cls(ts)
 
     @classmethod
     def _from_epoch(cls, epoch):
-        ts = datetime.datetime.utcfromtimestamp(epoch)
-        return ts.replace(tzinfo=pytz.UTC)
+        return datetime.datetime.fromtimestamp(epoch, datetime.UTC)
 
     @classmethod
     def from_epoch(cls, epoch):
@@ -2179,8 +2192,7 @@ class Zulu(datetime.datetime, Seed, Glass):
             args = tuple(args)
 
         if args[-1] not in [None, 0, pytz.utc]:
-            raise ZuluError(f'Zulu can only be UTC. '
-                            f'Invalid timezone: {args[-1]}')
+            raise ZuluError(f"Zulu can only be UTC. " f"Invalid timezone: {args[-1]}")
 
         args = list(args)
         args[-1] = pytz.utc
@@ -2197,7 +2209,7 @@ class Zulu(datetime.datetime, Seed, Glass):
             return cls(*args, **kwargs)
 
     @classmethod
-    def elf(cls, *args, tz='local'):
+    def elf(cls, *args, tz="local"):
         """
         General input Zulu constructor
 
@@ -2272,19 +2284,20 @@ class Zulu(datetime.datetime, Seed, Glass):
                     # Add timzone if missing
                     ts = cls._elf(ts, tz=tz)
                 else:
-                    raise ZuluError(f'String is neither zulu, nor ISO: {arg}. '
-                                    f'Use Zulu.parse() and enter the format '
-                                    f'yourself')
+                    raise ZuluError(
+                        f"String is neither zulu, nor ISO: {arg}. "
+                        f"Use Zulu.parse() and enter the format "
+                        f"yourself"
+                    )
             else:
-                raise ZuluError(f'Found no way to interpret input '
-                                f'argument as Zulu: {arg} [{type(arg)}]')
+                raise ZuluError(
+                    f"Found no way to interpret input "
+                    f"argument as Zulu: {arg} [{type(arg)}]"
+                )
         return cls(ts)
 
     @classmethod
-    def range(cls,
-              start=None,
-              n=10,
-              delta=datetime.timedelta(hours=1)):
+    def range(cls, start=None, n=10, delta=datetime.timedelta(hours=1)):
         """Generate a list of Zulu of fixed intervals
 
         .. note:: Mainly for dev purposes. There are far better
@@ -2304,31 +2317,40 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     def __new__(cls, *args, **kwargs):
         if len(args) == 0 and len(kwargs) == 0:
-            ts = datetime.datetime.utcnow()
-            ts = ts.replace(tzinfo=pytz.UTC)
+            ts = datetime.datetime.now(datetime.UTC)
         elif len(args) == 1 and len(kwargs) == 0:
             arg = args[0]
             if isinstance(arg, str):
-                raise ZuluError('Cannot instantiate Zulu with a string. Use '
-                                'Zulu.from_iso(), Zulu.from_seed(), '
-                                'Zulu.from_string() or Zulu.parse()')
+                raise ZuluError(
+                    "Cannot instantiate Zulu with a string. Use "
+                    "Zulu.from_iso(), Zulu.from_seed(), "
+                    "Zulu.from_string() or Zulu.parse()"
+                )
             elif isinstance(arg, float):
-                raise ZuluError(f'Cannot create Zulu object from a float: '
-                                f'{arg}; If float is unix epoch, '
-                                f'use Zulu.from_epoch()')
+                raise ZuluError(
+                    f"Cannot create Zulu object from a float: "
+                    f"{arg}; If float is unix epoch, "
+                    f"use Zulu.from_epoch()"
+                )
             elif isinstance(arg, Zulu):
-                raise ZuluError(f'Input argument is already Zulu: {arg}. '
-                                f'Use Zulu.glass() to allow passthrough')
+                raise ZuluError(
+                    f"Input argument is already Zulu: {arg}. "
+                    f"Use Zulu.glass() to allow passthrough"
+                )
             elif isinstance(arg, datetime.datetime):
                 ts = arg
                 if not ts.tzinfo:
-                    raise ZuluError('Cannot create Zulu from datetime if '
-                                    'datetime object does not have timezone '
-                                    'info. Use Zulu.from_unaware()')
+                    raise ZuluError(
+                        "Cannot create Zulu from datetime if "
+                        "datetime object does not have timezone "
+                        "info. Use Zulu.from_unaware()"
+                    )
                 ts = ts.astimezone(pytz.UTC)
             else:
-                raise ZuluError(f'Unable to interpret input argument: '
-                                f'{arg} [{type(arg).__name__}]')
+                raise ZuluError(
+                    f"Unable to interpret input argument: "
+                    f"{arg} [{type(arg).__name__}]"
+                )
         else:
             # Handle input as regular datetime input (year, month, day etc)
             try:
@@ -2340,9 +2362,18 @@ class Zulu(datetime.datetime, Seed, Glass):
                 ts = ts.replace(tzinfo=pytz.UTC)
 
         # Create actual object
-        args = tuple([ts.year, ts.month, ts.day,
-                      ts.hour, ts.minute, ts.second,
-                      ts.microsecond, ts.tzinfo])
+        args = tuple(
+            [
+                ts.year,
+                ts.month,
+                ts.day,
+                ts.hour,
+                ts.minute,
+                ts.second,
+                ts.microsecond,
+                ts.tzinfo,
+            ]
+        )
         self = super(Zulu, cls).__new__(cls, *args)
         seed = self.strftime(self._FORMAT)
         self.str = self._ZuluStr(
@@ -2371,8 +2402,8 @@ class Zulu(datetime.datetime, Seed, Glass):
             nums += times
         if has_micro:
             nums += [self.microsecond]
-        numstr = ', '.join([str(x) for x in nums])
-        return f'Zulu({numstr})'
+        numstr = ", ".join([str(x) for x in nums])
+        return f"Zulu({numstr})"
 
     def epoch(self):
         """
@@ -2398,10 +2429,12 @@ class Zulu(datetime.datetime, Seed, Glass):
         elif cls.is_iso(st):
             return cls.from_iso(st)
         else:
-            raise ZuluError(f'Unknown string format (neither seed nor iso): '
-                            f'{st}; '
-                            f'Use Zulu.parse() to specify format pattern and '
-                            f'timezone')
+            raise ZuluError(
+                f"Unknown string format (neither seed nor iso): "
+                f"{st}; "
+                f"Use Zulu.parse() to specify format pattern and "
+                f"timezone"
+            )
 
     def iso(self, full=False):
         """Create `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_ string
@@ -2425,7 +2458,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         iso = self.isoformat()
         if full:
             if len(iso) == 25:
-                iso = iso.replace('+', '.000000+')
+                iso = iso.replace("+", ".000000+")
         return iso
 
     def format(self, pattern):
@@ -2447,10 +2480,11 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: Timezone unaware datetime
         :rtype: datetime.datetime
         """
-        return datetime.datetime.utcfromtimestamp(self.epoch())
+        ts = datetime.datetime.fromtimestamp(self.epoch(), datetime.UTC)
+        return ts.replace(tzinfo=None)
 
-    def to_tz(self, tz='local'):
-        """ Create regular datetime with input timezone
+    def to_tz(self, tz="local"):
+        """Create regular datetime with input timezone
 
         For a list of timezones use :meth:`.Zulu.all_timezones()`.
         'local' is also allowed, although not included in the list
@@ -2459,19 +2493,18 @@ class Zulu(datetime.datetime, Seed, Glass):
             Default is 'local'
         :rtype: datetime.datetime
         """
-        ts_utc = datetime.datetime.utcfromtimestamp(self.epoch())
-        ts_utc = ts_utc.replace(tzinfo=pytz.UTC)
+        ts_utc = datetime.datetime.fromtimestamp(self.epoch(), datetime.UTC)
         return ts_utc.astimezone(self._tz_from_name(tz))
 
     def to_local(self):
-        """ Create regular datetime with local timezone
+        """Create regular datetime with local timezone
 
         :rtype: datetime.datetime
         """
-        return self.to_tz(tz='local')
+        return self.to_tz(tz="local")
 
     def round_to_ms(self, floor=False):
-        """ Round to nearest millisecond
+        """Round to nearest millisecond
 
         :rtype: Zulu
         """
@@ -2481,13 +2514,13 @@ class Zulu(datetime.datetime, Seed, Glass):
         elif floor or mod < 500:
             return self.add(microseconds=-mod)
         else:
-            return self.add(microseconds=1000-mod)
+            return self.add(microseconds=1000 - mod)
 
     def floor_to_ms(self):
         return self.round_to_ms(floor=True)
 
     def round_to_s(self, floor=False):
-        """ Round to nearest second
+        """Round to nearest second
 
         :rtype: Zulu
         """
@@ -2502,14 +2535,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         return self.round_to_s(floor=True)
 
     @classmethod
-    def delta(cls,
-              days=0,
-              hours=0,
-              minutes=0,
-              seconds=0,
-              microseconds=0,
-              weeks=0):
-
+    def delta(cls, days=0, hours=0, minutes=0, seconds=0, microseconds=0, weeks=0):
         """Wrapper for :meth:`datetime.timedelta`
 
         :param days: Number of days
@@ -2520,20 +2546,16 @@ class Zulu(datetime.datetime, Seed, Glass):
         :param weeks: Number of weeks
         :return: datetime.timedelta
         """
-        return datetime.timedelta(days=days,
-                                  hours=hours,
-                                  minutes=minutes,
-                                  seconds=seconds,
-                                  microseconds=microseconds,
-                                  weeks=weeks)
+        return datetime.timedelta(
+            days=days,
+            hours=hours,
+            minutes=minutes,
+            seconds=seconds,
+            microseconds=microseconds,
+            weeks=weeks,
+        )
 
-    def add(self,
-            days=0,
-            hours=0,
-            minutes=0,
-            seconds=0,
-            microseconds=0,
-            weeks=0):
+    def add(self, days=0, hours=0, minutes=0, seconds=0, microseconds=0, weeks=0):
         """
         Adds the input to current Zulu object and returns a new one
 
@@ -2547,12 +2569,14 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: Current object plus added delta
         :rtype: Zulu
         """
-        delta = self.delta(days=days,
-                           hours=hours,
-                           minutes=minutes,
-                           seconds=seconds,
-                           microseconds=microseconds,
-                           weeks=weeks)
+        delta = self.delta(
+            days=days,
+            hours=hours,
+            minutes=minutes,
+            seconds=seconds,
+            microseconds=microseconds,
+            weeks=weeks,
+        )
         return self + delta
 
 
@@ -2620,27 +2644,26 @@ class Atom(Doc, Seed, Glass):
 
     """
 
-    REGEX = r'\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_' \
-            r'[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{12}'
+    REGEX = (
+        r"\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_"
+        r"[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{12}"
+    )
 
     @classmethod
-    def from_seed(cls,
-                  seed: str):
-        """ Creates an Atom from a seed string
+    def from_seed(cls, seed: str):
+        """Creates an Atom from a seed string
 
         :param seed: A valid atom seed string
         :rtype: Atom
         """
         if not cls.is_seed(seed):
-            raise AtomError(f'Invalid atom seed: {seed}')
+            raise AtomError(f"Invalid atom seed: {seed}")
         zulu, key, identity = seed.split(CLASS_SEPARATOR)
-        return cls(key=Key(key),
-                   zulu=Zulu.from_seed(zulu),
-                   identity=Identity(identity))
+        return cls(key=Key(key), zulu=Zulu.from_seed(zulu), identity=Identity(identity))
 
     @classmethod
     def elf(cls, *args, **kwargs):
-        """ Attempts to create an atom based on the input arguments
+        """Attempts to create an atom based on the input arguments
 
         .. warning:: Elves are fickle
 
@@ -2659,51 +2682,51 @@ class Atom(Doc, Seed, Glass):
                 elif cls.is_seed(arg):
                     return cls.from_seed(arg)
                 else:
-                    raise AtomError(f'This input string is nowhere near '
-                                    f'what I need to create an Atom: {arg}')
+                    raise AtomError(
+                        f"This input string is nowhere near "
+                        f"what I need to create an Atom: {arg}"
+                    )
             elif Key.is_seed(arg):
                 return cls(arg)
             else:
-                raise AtomError(f'How the fuck am I supposed to create an atom '
-                                f'based on this ridiculous excuse for an '
-                                f'input: {arg} [{type(arg)}]')
+                raise AtomError(
+                    f"How the fuck am I supposed to create an atom "
+                    f"based on this ridiculous excuse for an "
+                    f"input: {arg} [{type(arg)}]"
+                )
         elif len(args) == 0:
-            if 'key' not in kwargs:
-                raise AtomError(f'At the very least, give me a key to work '
-                                f'on. You know, key as thoroughly described '
-                                f'in class Key')
-            key = Key.elf(kwargs['key'])
+            if "key" not in kwargs:
+                raise AtomError(
+                    "At the very least, give me a key to work "
+                    "on. You know, key as thoroughly described "
+                    "in class Key"
+                )
+            key = Key.elf(kwargs["key"])
             identity = None
             zulu = None
-            if 'identity' in kwargs:
-                identity = Identity.elf(kwargs['identity'])
-            if 'zulu' in kwargs:
-                zulu = Zulu.elf(kwargs['zulu'])
-            return cls(key,
-                       zulu=zulu,
-                       identity=identity)
-        raise AtomError(f'This is rubbish. Cannot make any sense of this '
-                        f'mindless junk of input: '
-                        f'args={args}; kwargs={kwargs}')
+            if "identity" in kwargs:
+                identity = Identity.elf(kwargs["identity"])
+            if "zulu" in kwargs:
+                zulu = Zulu.elf(kwargs["zulu"])
+            return cls(key, zulu=zulu, identity=identity)
+        raise AtomError(
+            f"This is rubbish. Cannot make any sense of this "
+            f"mindless junk of input: "
+            f"args={args}; kwargs={kwargs}"
+        )
 
     @classmethod
-    def from_dict(cls,
-                  di: dict):
+    def from_dict(cls, di: dict):
         """
         Create :class:`Atom` from input dictionary
 
         :param di: Input dictionary
         :rtype: Atom
         """
-        return cls(key=di['key'],
-                   zulu=di['zulu'],
-                   identity=di['identity'])
+        return cls(key=di["key"], zulu=di["zulu"], identity=di["identity"])
 
-    def __init__(self,
-                 key,
-                 zulu: Zulu = None,
-                 identity: Identity = None):
-        """ Atom constructor
+    def __init__(self, key, zulu: Optional[Zulu] = None, identity: Optional[Identity] = None):
+        """Atom constructor
 
         :param key: Valid Key
         :param zulu: Valid Zulu or None
@@ -2716,13 +2739,14 @@ class Atom(Doc, Seed, Glass):
             if Key.is_seed(key):
                 key = Key(key)
             elif Atom.is_seed(key):
-                raise AtomError(f'Cannot instantiate Atom with seed. '
-                                f'Use Atom.from_seed()')
+                raise AtomError(
+                    "Cannot instantiate Atom with seed. " "Use Atom.from_seed()"
+                )
             else:
-                raise AtomError(f'Invalid key: {key} [{type(key).__name__}]')
+                raise AtomError(f"Invalid key: {key} [{type(key).__name__}]")
 
         if not isinstance(key, Key):
-            raise AtomError(f'Invalid key: [{type(key)}] {key}')
+            raise AtomError(f"Invalid key: [{type(key)}] {key}")
 
         if not zulu:
             zulu = Zulu()
@@ -2743,25 +2767,33 @@ class Atom(Doc, Seed, Glass):
         return not self.__eq__(other)
 
     def __str__(self):
-        return CLASS_SEPARATOR.join([str(self.__zulu),
-                                     str(self.__key),
-                                     str(self.__identity)])
+        return CLASS_SEPARATOR.join(
+            [str(self.__zulu), str(self.__key), str(self.__identity)]
+        )
 
     def __repr__(self):
-        return f'Atom(\'{self.__key}\', ' \
-               f'zulu={self.__zulu.__repr__()}, ' \
-               f'identity={self.__identity.__repr__()})'
+        return (
+            f"Atom('{self.__key}', "
+            f"zulu={self.__zulu.__repr__()}, "
+            f"identity={self.__identity.__repr__()})"
+        )
 
     def __hash__(self):
         return hash((self.__zulu, self.__key, self.__identity))
 
     def __lt__(self, other):
-        return (self.__zulu, self.__key, self.__identity) < \
-               (other.__zulu, other.__key, other.__identity)
+        return (self.__zulu, self.__key, self.__identity) < (
+            other.__zulu,
+            other.__key,
+            other.__identity,
+        )
 
     def __gt__(self, other):
-        return (self.__zulu, self.__key, self.__identity) > \
-               (other.__zulu, other.__key, other.__identity)
+        return (self.__zulu, self.__key, self.__identity) > (
+            other.__zulu,
+            other.__key,
+            other.__identity,
+        )
 
     def key(self):
         """
@@ -2787,10 +2819,8 @@ class Atom(Doc, Seed, Glass):
         """
         return self.__identity
 
-    def to_dict(self,
-                ignore_private: bool = True,
-                recursive: bool = False):
-        """ Get Atom dict
+    def to_dict(self, ignore_private: bool = True, recursive: bool = False):
+        """Get Atom dict
 
         Example from class documentantion::
 
@@ -2806,16 +2836,16 @@ class Atom(Doc, Seed, Glass):
         :rtype: dict
 
         """
-        di = super(Atom, self).to_dict(ignore_private=ignore_private,
-                                       recursive=recursive)
-        di['zulu'] = self.__zulu
-        di['key'] = self.__key
-        di['identity'] = self.__identity
+        di = super(Atom, self).to_dict(
+            ignore_private=ignore_private, recursive=recursive
+        )
+        di["zulu"] = self.__zulu
+        di["key"] = self.__key
+        di["identity"] = self.__identity
         return di
 
-    def to_doc(self,
-               ignore_private: bool = True):
-        """ Get Atom as a serializable dictionary
+    def to_doc(self, ignore_private: bool = True):
+        """Get Atom as a serializable dictionary
 
         Example from class documentantion::
 
@@ -2832,9 +2862,9 @@ class Atom(Doc, Seed, Glass):
 
         """
         doc = self.to_dict(ignore_private=ignore_private)
-        doc['zulu'] = doc['zulu'].iso()
-        doc['key'] = doc['key'].seed()
-        doc['identity'] = doc['identity'].seed()
+        doc["zulu"] = doc["zulu"].iso()
+        doc["key"] = doc["key"].seed()
+        doc["identity"] = doc["identity"].seed()
         return doc
 
     @classmethod
@@ -2846,14 +2876,13 @@ class Atom(Doc, Seed, Glass):
         :rtype: Atom
         """
         return cls(
-            zulu=Zulu.from_iso(doc['zulu']),
-            key=Key(doc['key']),
-            identity=Identity(doc['identity']),
+            zulu=Zulu.from_iso(doc["zulu"]),
+            key=Key(doc["key"]),
+            identity=Identity(doc["identity"]),
         )
 
-    def with_sep(self,
-                 sep: str):
-        """ Atom seed string with custom separator
+    def with_sep(self, sep: str):
+        """Atom seed string with custom separator
 
         Example::
 
@@ -2866,8 +2895,7 @@ class Atom(Doc, Seed, Glass):
         return sep.join(str(self).split(CLASS_SEPARATOR))
 
     @classmethod
-    def element_count(cls,
-                      elements: int = None):
+    def element_count(cls, elements: Optional[int] = None):
         """
         Count number of elements represented by element input
 
@@ -2886,7 +2914,7 @@ class Atom(Doc, Seed, Glass):
             return elements
 
     @classmethod
-    def _elements(cls, parts, level, sep=''):
+    def _elements(cls, parts, level, sep=""):
         if level == 0:
             return []
         elif level > 0:
@@ -2928,85 +2956,85 @@ class Atom(Doc, Seed, Glass):
         """
         if elements is None:
             return [str(self.__key)]
-        return self._elements(self.__key.words(), elements,
-                              sep=WORD_SEPARATOR)
+        return self._elements(self.__key.words(), elements, sep=WORD_SEPARATOR)
 
     def date_elements(self, elements=3):
         """
-         Get selected date elements
+        Get selected date elements
 
-         Intented usage is creating sub folders for files with atom naming
+        Intented usage is creating sub folders for files with atom naming
 
-         Examples::
+        Examples::
 
-             atom.date_elements(None)
-                 ['20200522']
-             atom.element_count(None)
-                 1
+            atom.date_elements(None)
+                ['20200522']
+            atom.element_count(None)
+                1
 
-             atom.date_elements(0)
-                 []
-             atom.element_count(0)
-                 0
+            atom.date_elements(0)
+                []
+            atom.element_count(0)
+                0
 
-             atom.date_elements(2)
-                 ['2020', '05']
-             atom.element_count(2)
-                 2
+            atom.date_elements(2)
+                ['2020', '05']
+            atom.element_count(2)
+                2
 
-             atom.date_elements(-2)
-                 ['202005']
-             atom.element_count(-2)
-                 1
+            atom.date_elements(-2)
+                ['202005']
+            atom.element_count(-2)
+                1
 
-         :param elements: Elements
-         :return: Elements
-         :rtype: list
-         """
+        :param elements: Elements
+        :return: Elements
+        :rtype: list
+        """
 
         if elements is None:
             return [self.__zulu.str.date]
-        return self._elements([self.__zulu.str.year,
-                               self.__zulu.str.month,
-                               self.__zulu.str.day], elements)
+        return self._elements(
+            [self.__zulu.str.year, self.__zulu.str.month, self.__zulu.str.day], elements
+        )
 
     def time_elements(self, elements=0):
         """
-         Get selected time elements
+        Get selected time elements
 
-         Intented usage is creating sub folders for files with atom naming
+        Intented usage is creating sub folders for files with atom naming
 
-         Examples::
+        Examples::
 
-             atom.time_elements(None)
-                 ['131318']
-             atom.element_count(None)
-                 1
+            atom.time_elements(None)
+                ['131318']
+            atom.element_count(None)
+                1
 
-             atom.time_elements(0)
-                 []
-             atom.element_count(0)
-                 0
+            atom.time_elements(0)
+                []
+            atom.element_count(0)
+                0
 
-             atom.time_elements(2)
-                 ['13', '13']
-             atom.element_count(2)
-                 2
+            atom.time_elements(2)
+                ['13', '13']
+            atom.element_count(2)
+                2
 
-             atom.time_elements(-2)
-                 ['1313']
-             atom.element_count(-2)
-                 1
+            atom.time_elements(-2)
+                ['1313']
+            atom.element_count(-2)
+                1
 
-         :param elements: Elements
-         :return: Elements
-         :rtype: list
-         """
+        :param elements: Elements
+        :return: Elements
+        :rtype: list
+        """
         if elements is None:
             return [self.__zulu.str.time]
-        return self._elements([self.__zulu.str.hour,
-                               self.__zulu.str.minute,
-                               self.__zulu.str.second], elements)
+        return self._elements(
+            [self.__zulu.str.hour, self.__zulu.str.minute, self.__zulu.str.second],
+            elements,
+        )
 
 
 class Waiter:
@@ -3026,9 +3054,8 @@ class Waiter:
     def __init__(self, keyboard_interrupt=True):
         self._come = Event()
         if keyboard_interrupt:
-            for sig in ('SIGTERM', 'SIGHUP', 'SIGINT'):
-                signal.signal(getattr(signal, sig),
-                              self._keyboard_interrupt)
+            for sig in ("SIGTERM", "SIGHUP", "SIGINT"):
+                signal.signal(getattr(signal, sig), self._keyboard_interrupt)
 
     def wait(self, seconds):
         """
@@ -3058,10 +3085,11 @@ class Waiter:
 # File System
 #######################################################################################
 
+
 # TODO: Add the lack of speed in documentation. Not meant to be used
 # for large folders (thats the whole point)
 class Path(Glass):
-    """ Absolute paths as an instance with convenience functions
+    """Absolute paths as an instance with convenience functions
 
     Intended use via subclasses :class:`.Folder` and :class:`.File`
 
@@ -3070,19 +3098,20 @@ class Path(Glass):
 
     All backslashes are replaced with :data:`FOLDER_SEPARATOR`
     """
+
     logger = logging.getLogger(__name__)
 
-    FOLDER_SEPARATOR = '/'
+    FOLDER_SEPARATOR = "/"
     PATH_CHARACTER_LIMIT = 256
 
-    LINUX = 'linux'
-    WINDOWS = 'windows'
-    OSX = 'osx'
+    LINUX = "linux"
+    WINDOWS = "windows"
+    OSX = "osx"
     PLATFORM = {
-        'linux': LINUX,
-        'linux2': LINUX,
-        'darwin': OSX,
-        'win32': WINDOWS,
+        "linux": LINUX,
+        "linux2": LINUX,
+        "darwin": OSX,
+        "win32": WINDOWS,
     }
 
     try:
@@ -3090,10 +3119,10 @@ class Path(Glass):
         # to use this module on Windows without installing psutil,
         # which again requires Visual Studio C++ Build Tools
         from psutil import disk_partitions
+
         __disk_partitions = disk_partitions
     except ModuleNotFoundError:
         __disk_partitions = None
-
 
     @classmethod
     def platform(cls):
@@ -3119,12 +3148,14 @@ class Path(Glass):
         if platform in cls.PLATFORM:
             return cls.PLATFORM[platform]
         else:
-            raise PathError(f'Unknown platform {platform}. '
-                            f'Known platforms are: {cls.PLATFORM.keys()}')
+            raise PathError(
+                f"Unknown platform {platform}. "
+                f"Known platforms are: {cls.PLATFORM.keys()}"
+            )
 
     @classmethod
     def host(cls):
-        """ Get host name
+        """Get host name
 
         Wrapper for ``socket.gethostname()``
 
@@ -3139,7 +3170,7 @@ class Path(Glass):
 
     @classmethod
     def join(cls, *args):
-        """ Join strings to path
+        """Join strings to path
 
         Wrapper for ``os.path.join()``
 
@@ -3158,7 +3189,7 @@ class Path(Glass):
     @classmethod
     def mountpoints(cls):
         # TODO: Add limit on levels or something to only get relevant partitions
-        """ List valid mountpoints/partitions or drives
+        """List valid mountpoints/partitions or drives
 
         Finds mountpoints/partitions on linux/osx, and drives (C:, D:) on
         windows.
@@ -3179,25 +3210,29 @@ class Path(Glass):
         :rtype: list
         """
         if cls.__disk_partitions is None:
-            raise PathError('Method requires module \'psutil\' '
-                            'installed. The module is not included in '
-                            'requirements since it requires '
-                            'Visual Studio C++ Build Tools on Windows. If '
-                            'you are not using Windows, simply install '
-                            'this package as mjooln[mountpoints]'
-                            'package handler. If you are on Windows, go '
-                            'to https://visualstudio.microsoft.com/downloads/ '
-                            'and find the Build Tools download')
+            raise PathError(
+                "Method requires module 'psutil' "
+                "installed. The module is not included in "
+                "requirements since it requires "
+                "Visual Studio C++ Build Tools on Windows. If "
+                "you are not using Windows, simply install "
+                "this package as mjooln[mountpoints]"
+                "package handler. If you are on Windows, go "
+                "to https://visualstudio.microsoft.com/downloads/ "
+                "and find the Build Tools download"
+            )
 
-        mps = [Folder(x.mountpoint.replace('\\', cls.FOLDER_SEPARATOR))
-               for x in cls.__disk_partitions(all=True)
-               if os.path.isdir(x.mountpoint)]
+        mps = [
+            Folder(x.mountpoint.replace("\\", cls.FOLDER_SEPARATOR))
+            for x in cls.__disk_partitions(all=True)
+            if os.path.isdir(x.mountpoint)
+        ]
         # Remove duplicates (got double instance of root in a terraform vm)
         return list(set(mps))
 
     @classmethod
     def has_valid_mountpoint(cls, path_str):
-        """ Flags if the path starts with a valid mountpoint
+        """Flags if the path starts with a valid mountpoint
 
         Wrapper for ``os.path.isabs()``
 
@@ -3234,26 +3269,27 @@ class Path(Glass):
         :raises PathError: If path is too long
         """
         if len(path_str) > cls.PATH_CHARACTER_LIMIT:
-            raise PathError(f'Path exceeds {cls.PATH_CHARACTER_LIMIT} '
-                            f'characters, which may cause problems on '
-                            f'some platforms')
+            raise PathError(
+                f"Path exceeds {cls.PATH_CHARACTER_LIMIT} "
+                f"characters, which may cause problems on "
+                f"some platforms"
+            )
         # TODO: Add check on characters in path
 
     def __init__(self, path: str):
         if PIXIE and not isinstance(path, str):
-            raise PixieInPipeline(f'Input to Path constructor '
-                                  f'must be of type str')
-        if path.startswith('~'):
+            raise PixieInPipeline("Input to Path constructor " "must be of type str")
+        if path.startswith("~"):
             path = os.path.expanduser(path)
         if not os.path.isabs(path):
-            path = path.replace('\\', self.FOLDER_SEPARATOR)
+            path = path.replace("\\", self.FOLDER_SEPARATOR)
             path = os.path.abspath(path)
-        path = path.replace('\\', self.FOLDER_SEPARATOR)
+        path = path.replace("\\", self.FOLDER_SEPARATOR)
         if PIXIE:
             try:
                 self.validate(path)
             except PathError as pe:
-                raise PixieInPipeline(f'Invalid path: {path}') from pe
+                raise PixieInPipeline(f"Invalid path: {path}") from pe
         self.__path = path
 
     def __hash__(self):
@@ -3279,7 +3315,7 @@ class Path(Glass):
         return str(self)
 
     def __repr__(self):
-        return f'Path(\'{self.__path}\')'
+        return f"Path('{self.__path}')"
 
     def _rename(self, new_path: str):
         self.__path = new_path
@@ -3319,7 +3355,7 @@ class Path(Glass):
         return PurePath(str(self))
 
     def name(self):
-        """ Get name of folder or file
+        """Get name of folder or file
 
         Example::
 
@@ -3347,7 +3383,7 @@ class Path(Glass):
         return os.path.basename(str(self))
 
     def volume(self):
-        """ Return path volume
+        """Return path volume
 
         Volume is a collective term for mountpoint, drive and network drive
 
@@ -3365,7 +3401,7 @@ class Path(Glass):
         return Folder(path)
 
     def exists(self):
-        """ Check if path exists
+        """Check if path exists
 
         Wrapper for ``os.path.exists()``
 
@@ -3375,12 +3411,12 @@ class Path(Glass):
         return os.path.exists(self)
 
     def raise_if_not_exists(self):
-        """ Raises an exception if path does not exist
+        """Raises an exception if path does not exist
 
         :raises PathError: If path does not exist
         """
         if not self.exists():
-            raise PathError(f'Path does not exist: {self}')
+            raise PathError(f"Path does not exist: {self}")
 
     def is_volume(self):
         """
@@ -3395,8 +3431,9 @@ class Path(Glass):
         if self.exists():
             return self.is_network_drive() or self == self.volume()
         else:
-            raise PathError(f'Cannot see if non existent path '
-                            f'is a volume or not: {self}')
+            raise PathError(
+                f"Cannot see if non existent path " f"is a volume or not: {self}"
+            )
 
     def on_network_drive(self):
         """
@@ -3408,7 +3445,7 @@ class Path(Glass):
         :return: True if path is on network drive, False if not
         :rtype: bool
         """
-        return str(self).startswith('//')
+        return str(self).startswith("//")
 
     def network_drive(self):
         """
@@ -3426,9 +3463,9 @@ class Path(Glass):
         :rtype: Folder
         """
         if self.on_network_drive():
-            return Folder('//' + self.parts()[0])
+            return Folder("//" + self.parts()[0])
         else:
-            raise PathError(f'Path is not on a network drive: {self}')
+            raise PathError(f"Path is not on a network drive: {self}")
 
     def is_network_drive(self):
         """
@@ -3458,11 +3495,12 @@ class Path(Glass):
         if self.exists():
             return os.path.isdir(self)
         else:
-            raise PathError(f'Cannot determine if non existent path '
-                            f'is a folder or not: {self}')
+            raise PathError(
+                f"Cannot determine if non existent path " f"is a folder or not: {self}"
+            )
 
     def is_file(self):
-        """ Check if path is a file
+        """Check if path is a file
 
         :raises PathError: If path does not exist
         :return: True if path is a file, False if not
@@ -3471,11 +3509,12 @@ class Path(Glass):
         if self.exists():
             return os.path.isfile(self)
         else:
-            raise PathError(f'Cannot determine if non existent path '
-                            f'is a file or not: {self}')
+            raise PathError(
+                f"Cannot determine if non existent path " f"is a file or not: {self}"
+            )
 
     def size(self):
-        """ Return file or folder size
+        """Return file or folder size
 
         .. note:: If Path is a folder, ``size()`` will return a small number,
             representing the size of the folder object, not its contents.
@@ -3489,8 +3528,7 @@ class Path(Glass):
         if self.exists():
             return os.stat(self).st_size
         else:
-            raise PathError(f'Cannot determine size of '
-                            f'non existent path: {self}')
+            raise PathError(f"Cannot determine size of " f"non existent path: {self}")
 
     def created(self):
         """
@@ -3535,10 +3573,10 @@ class Path(Glass):
         """
         parts = str(self).split(self.FOLDER_SEPARATOR)
         # Remove empty first part (if path starts with /)
-        if parts[0] == '':
+        if parts[0] == "":
             parts = parts[1:]
         # Once more in case this is a network drive
-        if parts[0] == '':
+        if parts[0] == "":
             parts = parts[1:]
         return parts
 
@@ -3547,18 +3585,18 @@ class Folder(Path):
 
     @classmethod
     def home(cls):
-        """ Get path to user home folder
+        """Get path to user home folder
 
         Wrapper for ``os.path.expanduser()``
 
         :return: Home folder path
         :rtype: Folder
         """
-        return Folder(os.path.expanduser('~'))
+        return Folder(os.path.expanduser("~"))
 
     @classmethod
     def current(cls):
-        """ Get current folder path
+        """Get current folder path
 
         Wrapper for ``os.getcwd()``
 
@@ -3572,11 +3610,10 @@ class Folder(Path):
         if PIXIE:
             if self.exists():
                 if self.is_file():
-                    raise PixieInPipeline(f'Path is a file, '
-                                          f'not a folder: {self}')
+                    raise PixieInPipeline(f"Path is a file, " f"not a folder: {self}")
 
     def __repr__(self):
-        return f'Folder(\'{self}\')'
+        return f"Folder('{self}')"
 
     def __truediv__(self, other):
         if isinstance(other, str) or isinstance(other, Word) or isinstance(other, Key):
@@ -3593,20 +3630,21 @@ class Folder(Path):
             str_self = str(self)
             str_other = str(other)
             if str_self.startswith(str_other):
-                new_str = str_self[len(str(other)):]
-                if new_str.startswith('/'):
+                new_str = str_self[len(str(other)) :]
+                if new_str.startswith("/"):
                     new_str = new_str[1:]
                 return new_str
             else:
-                raise FolderError(f'Cannot subtract folder which is not part of other; '
-                                  f'This: {str_self};'
-                                  f'Other: {str_other}; '
-                                  f'This must start with Other')
+                raise FolderError(
+                    f"Cannot subtract folder which is not part of other; "
+                    f"This: {str_self};"
+                    f"Other: {str_other}; "
+                    f"This must start with Other"
+                )
         return NotImplemented
 
-
     def create(self, error_if_exists=True):
-        """ Create new folder, including non existent parent folders
+        """Create new folder, including non existent parent folders
 
         :raises FolderError: If folder already exists,
             *and* ``error_if_exists=True``
@@ -3621,7 +3659,7 @@ class Folder(Path):
             return True
         else:
             if error_if_exists:
-                raise FolderError(f'Folder already exists: {self}')
+                raise FolderError(f"Folder already exists: {self}")
             return False
 
     def touch(self):
@@ -3639,7 +3677,7 @@ class Folder(Path):
         self.remove(error_if_not_exists=False)
 
     def parent(self):
-        """ Get parent folder
+        """Get parent folder
 
         :return: Parent folder
         :rtype: Folder
@@ -3647,7 +3685,7 @@ class Folder(Path):
         return Folder(os.path.dirname(str(self)))
 
     def append(self, *args):
-        """ Append strings or list of strings to current folder
+        """Append strings or list of strings to current folder
 
         Example::
 
@@ -3670,10 +3708,9 @@ class Folder(Path):
             arg = args[0]
             if isinstance(arg, list):
                 arg = [str(x) for x in arg]
-                return Folder.join(str(self), '/'.join(arg))
+                return Folder.join(str(self), "/".join(arg))
             elif isinstance(arg, Key):
-                return Folder.join(str(self),
-                                   '/'.join([str(x) for x in arg.words()]))
+                return Folder.join(str(self), "/".join([str(x) for x in arg.words()]))
             else:
                 return Folder.join(str(self), str(arg))
         else:
@@ -3690,11 +3727,11 @@ class Folder(Path):
         """
         if PIXIE:
             if os.path.abspath(name) == name:
-                raise PixieInPipeline(f'File name is already full path: {name}')
+                raise PixieInPipeline(f"File name is already full path: {name}")
         return File.join(str(self), name)
 
     def is_empty(self):
-        """ Check if folder is empty
+        """Check if folder is empty
 
         :raise FolderError: If folder does not exist
         :return: True if empty, False if not
@@ -3703,8 +3740,9 @@ class Folder(Path):
         if self.exists():
             return len(list(self.list())) == 0
         else:
-            raise FolderError(f'Cannot check if non existent folder '
-                              f'is empty: {self}')
+            raise FolderError(
+                f"Cannot check if non existent folder " f"is empty: {self}"
+            )
 
     # TODO: Add test for empty, with missing name
     def empty(self, name: str):
@@ -3722,8 +3760,9 @@ class Folder(Path):
             an exact match with folder name
         """
         if self.name() != name:
-            raise FolderError(f'Text of folder required to verify '
-                              f'deletion: name={self.name()}')
+            raise FolderError(
+                f"Text of folder required to verify " f"deletion: name={self.name()}"
+            )
         if self.exists():
             for name in os.listdir(self):
                 path = os.path.join(self, name)
@@ -3732,10 +3771,9 @@ class Folder(Path):
                 elif os.path.isdir(path):
                     shutil.rmtree(path)
         else:
-            raise FolderError(f'Cannot empty a non existent folder: {self}')
+            raise FolderError(f"Cannot empty a non existent folder: {self}")
 
-    def remove(self,
-               error_if_not_exists: bool = True):
+    def remove(self, error_if_not_exists: bool = True):
         """
         Remove folder
 
@@ -3750,8 +3788,7 @@ class Folder(Path):
             os.rmdir(str(self))
         else:
             if error_if_not_exists:
-                raise FolderError(f'Cannot remove a non existent '
-                                  f'folder: {self}')
+                raise FolderError(f"Cannot remove a non existent " f"folder: {self}")
 
     def remove_empty_folders(self):
         """
@@ -3762,9 +3799,7 @@ class Folder(Path):
             if root != fo_str and not folders and not files:
                 os.rmdir(root)
 
-    def list(self,
-             pattern: str = '*',
-             recursive: bool = False):
+    def list(self, pattern: str = "*", recursive: bool = False):
         """
         List folder contents
 
@@ -3784,29 +3819,28 @@ class Folder(Path):
         :rtype: list
         """
         if not self.exists():
-            raise FolderError(f'Cannot list non existent folder: {self}')
+            raise FolderError(f"Cannot list non existent folder: {self}")
 
         if recursive:
-            paths = glob.glob(str(self.append('**', pattern)),
-                              recursive=True)
+            paths = glob.glob(str(self.append("**", pattern)), recursive=True)
         elif pattern is None:
             paths = os.listdir(str(self))
         else:
             paths = glob.glob(str(self.append(pattern)))
-        for i, path in enumerate(paths):
+
+        fifo_paths: List[Union[File, Folder]] = []
+        for path in paths:
             try:
                 if os.path.isfile(path):
-                    paths[i] = File(path)
+                    fifo_paths.append(File(path))
                 elif os.path.isdir(path):
-                    paths[i] = Folder(path)
-            except FileError or PathError or FolderError:
+                    fifo_paths.append(Folder(path))
+            except (FileError or PathError or FolderError) as e:  # type: ignore
                 # TODO: Handle links and other exceptions
-                pass
-        return paths
+                self.logger.info(f"Skipping path {path} due to error: {e}")
+        return fifo_paths
 
-    def list_files(self,
-                   pattern='*',
-                   recursive=False):
+    def list_files(self, pattern="*", recursive=False):
         """
         List all files in this folder matching ``pattern``
 
@@ -3822,13 +3856,10 @@ class Folder(Path):
         :return: List of :class:`.File` objects
         :rtype: list
         """
-        paths = self.list(pattern=pattern,
-                          recursive=recursive)
+        paths = self.list(pattern=pattern, recursive=recursive)
         return [x for x in paths if isinstance(x, File)]
 
-    def list_folders(self,
-                     pattern='*',
-                     recursive=False):
+    def list_folders(self, pattern="*", recursive=False):
         """
         List all folders in this folder matching ``pattern``
 
@@ -3844,13 +3875,10 @@ class Folder(Path):
         :return: List of :class:`.Folder` objects
         :rtype: list
         """
-        paths = self.list(pattern=pattern,
-                          recursive=recursive)
+        paths = self.list(pattern=pattern, recursive=recursive)
         return [x for x in paths if isinstance(x, Folder)]
 
-    def walk(self,
-             include_files: bool = True,
-             include_folders: bool = True):
+    def walk(self, include_files: bool = True, include_folders: bool = True):
         """
         Generator listing all files and folders in this folder recursively
 
@@ -3882,8 +3910,7 @@ class Folder(Path):
         :return: Generator object returning :class:`File` for each iteration
         :rtype: generator
         """
-        return self.walk(include_files=True,
-                         include_folders=False)
+        return self.walk(include_files=True, include_folders=False)
 
     def folders(self):
         """
@@ -3892,12 +3919,9 @@ class Folder(Path):
         :return: Generator object returning :class:`Folder` for each iteration
         :rtype: generator
         """
-        return self.walk(include_files=False,
-                         include_folders=True)
+        return self.walk(include_files=False, include_folders=True)
 
-    def count(self,
-              include_files: bool = True,
-              include_folders: bool = True):
+    def count(self, include_files: bool = True, include_folders: bool = True):
         """
         Count number of files and/or folders recursively
 
@@ -3940,9 +3964,7 @@ class Folder(Path):
         """
         return self.count(include_files=False, include_folders=True)
 
-    def disk_usage(self,
-                   include_folders: bool = False,
-                   include_files: bool = True):
+    def disk_usage(self, include_folders: bool = False, include_files: bool = True):
         """
         Recursively determines disk usage of all contents in folder
 
@@ -3956,8 +3978,9 @@ class Folder(Path):
         :rtype: int
         """
         if not self.exists():
-            raise FolderError(f'Cannot determine disk usage of '
-                              f'non existent folder: {self}')
+            raise FolderError(
+                f"Cannot determine disk usage of " f"non existent folder: {self}"
+            )
         size = 0
         for root, fos, fis in os.walk(str(self)):
             if include_folders:
@@ -3974,9 +3997,7 @@ class Folder(Path):
                         pass
         return size
 
-    def print(self,
-              count: bool = False,
-              disk_usage: bool = False):
+    def print(self, count: bool = False, disk_usage: bool = False):
         """
         Print folder content
 
@@ -3989,29 +4010,29 @@ class Folder(Path):
         paths = self.list()
         for path in paths:
             if not path.exists():
-                print(f'{path.name()} [link or deleted]')
+                print(f"{path.name()} [link or deleted]")
             else:
                 if path.is_folder():
-                    print(f'{path.name()} [Folder]')
+                    print(f"{path.name()} [Folder]")
                     if count or disk_usage:
                         fo = Folder(str(path))
                         if count:
                             nfo = fo.count_folders()
-                            print(f'\tSubfolder count: {nfo}')
+                            print(f"\tSubfolder count: {nfo}")
                             nfi = fo.count_files()
-                            print(f'\tFile count: {nfi}')
+                            print(f"\tFile count: {nfi}")
                         if disk_usage:
                             du = fo.disk_usage()
                             dustr = Math.bytes_to_human(du)
-                            print(f'\tDisk usage: {dustr}')
+                            print(f"\tDisk usage: {dustr}")
                 elif path.is_file():
-                    print(f'{path.name()} [File]')
+                    print(f"{path.name()} [File]")
                     if disk_usage:
                         fi = File(str(path))
                         size = Math.bytes_to_human(fi.size())
-                        print(f'\tSize: {size}')
+                        print(f"\tSize: {size}")
                 else:
-                    print(f'{path.name()} [unknown]')
+                    print(f"{path.name()} [unknown]")
 
     # def print(self,
     #           indent: int = 2,
@@ -4206,7 +4227,8 @@ class File(Path):
     .. warning:: \'123\' is not a real password
 
     """
-    _salt = b'O89ogfFYLGUts3BM1dat4vcQ'
+
+    _salt = b"O89ogfFYLGUts3BM1dat4vcQ"
 
     logger = logging.getLogger(__name__)
 
@@ -4219,30 +4241,32 @@ class File(Path):
     #: crypt_key
     ENCRYPTED_EXTENSION = ENCRYPTED_EXTENSION
 
-    JSON_EXTENSION = 'json'
-    YAML_EXTENSION = 'yaml'
+    JSON_EXTENSION = "json"
+    YAML_EXTENSION = "yaml"
 
     # #: Extensions reserved for compression and encryption
     # RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
     #                        ENCRYPTED_EXTENSION]
 
     #: File names starting with this character will be tagged as hidden
-    HIDDEN_STARTSWITH = '.'
+    HIDDEN_STARTSWITH = "."
 
     #: Extension separator. Period
-    EXTENSION_SEPARATOR = '.'
+    EXTENSION_SEPARATOR = "."
 
     # TODO: Add binary flag based on extension (all other than text is binary..)
     # TODO: Facilitate child classes with custom read/write needs
 
     @classmethod
-    def make(cls,
-             folder,
-             stub: str,
-             extension: str,
-             is_hidden: bool = False,
-             is_compressed: bool = False,
-             is_encrypted: bool = False):
+    def make(
+        cls,
+        folder,
+        stub: str,
+        extension: str,
+        is_hidden: bool = False,
+        is_compressed: bool = False,
+        is_encrypted: bool = False,
+    ):
         """
         Create a file path following proper file name structure
 
@@ -4276,8 +4300,7 @@ class File(Path):
         return cls.join(folder, name)
 
     @classmethod
-    def home(cls,
-             file_name: str):
+    def home(cls, file_name: str):
         """
         Create a file path in home folder
 
@@ -4288,27 +4311,28 @@ class File(Path):
         return cls.join(Folder.home(), file_name)
 
     @classmethod
-    def _crypt_key(cls,
-                   crypt_key: bytes = None,
-                   password: str = None):
-        if crypt_key and password:
-            raise FileError('Use either crypt_key or password.')
-        elif not crypt_key and not password:
-            raise FileError('crypt_key or password missing')
-        if crypt_key:
+    def _crypt_key(cls, crypt_key: Optional[bytes] = None, password: Optional[str] = None):
+        if crypt_key is None and password is None:
+            raise FileError("crypt_key or password missing")
+        elif crypt_key is not None and password is not None:
+            raise FileError("Use either crypt_key or password.")
+        if crypt_key is not None:
             return crypt_key
-        else:
+        elif password is not None:
             return Crypt.key_from_password(cls._salt, password)
+        else:
+            raise FileError("FATAL: This should be unreachable")
 
     def __init__(self, path: str, *args, **kwargs):
         super(File, self).__init__(path)
         if PIXIE:
             if self.exists():
                 if self.is_volume():
-                    raise PixieInPipeline(f'Path is volume, not file: {path}')
+                    raise PixieInPipeline(f"Path is volume, not file: {path}")
                 elif self.is_folder():
-                    raise PixieInPipeline(f'Path is existing folder, '
-                                          f'not file: {path}')
+                    raise PixieInPipeline(
+                        f"Path is existing folder, " f"not file: {path}"
+                    )
         # Lazy parsing of file name to avoid unnecessary processing
         self.__name_is_parsed = False
         self.__parts = None
@@ -4320,7 +4344,7 @@ class File(Path):
         self.__encrypted = None
 
     def __repr__(self):
-        return f'File(\'{self}\')'
+        return f"File('{self}')"
 
     def _rename(self, new_path: str):
         super()._rename(new_path)
@@ -4383,9 +4407,11 @@ class File(Path):
                 self.delete()
             else:
                 if not ignore_if_not_empty:
-                    raise FileError(f'Cannot untouch file '
-                                    f'that is not empty: {self}; '
-                                    f'Use delete() to delete a non-empty file')
+                    raise FileError(
+                        f"Cannot untouch file "
+                        f"that is not empty: {self}; "
+                        f"Use delete() to delete a non-empty file"
+                    )
 
     def extensions(self):
         """
@@ -4458,7 +4484,7 @@ class File(Path):
         self._parse_name()
         return self.__extension
 
-    def md5_checksum(self):
+    def md5_checksum(self, usedforsecurity=False):
         """
         Get MD5 Checksum for the file
 
@@ -4467,9 +4493,8 @@ class File(Path):
         :rtype: str
         """
         if not self.exists():
-            raise FileError(f'Cannot make checksum '
-                            f'if file does not exist: {self}')
-        md5 = hashlib.md5()
+            raise FileError(f"Cannot make checksum " f"if file does not exist: {self}")
+        md5 = hashlib.md5(usedforsecurity=usedforsecurity)
         with open(self, "rb") as file:
             for chunk in iter(lambda: file.read(4096), b""):
                 md5.update(chunk)
@@ -4484,8 +4509,7 @@ class File(Path):
         """
         return self.folder().file(name)
 
-    def delete(self,
-               missing_ok: bool = False):
+    def delete(self, missing_ok: bool = False):
         """
         Delete file
 
@@ -4495,11 +4519,10 @@ class File(Path):
         :type missing_ok: bool
         """
         if self.exists():
-            self.logger.debug(f'Delete file: {self}')
+            self.logger.debug(f"Delete file: {self}")
             os.unlink(self)
         elif not missing_ok:
-            raise FileError(f'Tried to delete file '
-                            f'that doesn\'t exist: {self}')
+            raise FileError(f"Tried to delete file " f"that doesn't exist: {self}")
 
     def delete_if_exists(self):
         """
@@ -4507,10 +4530,9 @@ class File(Path):
         """
         self.delete(missing_ok=True)
 
-    def write(self, data, mode='w',
-              crypt_key: bytes = None,
-              password: str = None,
-              **kwargs):
+    def write(
+        self, data, mode="w", crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs
+    ):
         """
         Write data to file
 
@@ -4529,16 +4551,16 @@ class File(Path):
         :param password: Password (will use class salt)
         :type password: str
         """
-        if PIXIE and (
-                crypt_key or password) and not self.is_encrypted():
-            raise PixieInPipeline(f'File does not have crypt extension '
-                                  f'({self.ENCRYPTED_EXTENSION}), '
-                                  f'but a crypt_key '
-                                  f'or password was sent as input to write.')
+        if PIXIE and (crypt_key or password) and not self.is_encrypted():
+            raise PixieInPipeline(
+                f"File does not have crypt extension "
+                f"({self.ENCRYPTED_EXTENSION}), "
+                f"but a crypt_key "
+                f"or password was sent as input to write."
+            )
 
         if self.is_encrypted():
-            crypt_key = self._crypt_key(crypt_key=crypt_key,
-                                        password=password)
+            crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
 
         self.folder().touch()
         if self.is_compressed():
@@ -4551,12 +4573,14 @@ class File(Path):
         else:
             self._write(data, mode=mode)
 
-    def write_json(self,
-                   data: dict,
-                   human: bool = False,
-                   crypt_key: bytes = None,
-                   password: str = None,
-                   **kwargs):
+    def write_json(
+        self,
+        data: dict,
+        human: bool = False,
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
+    ):
         """
         Write dictionary to JSON file
 
@@ -4578,13 +4602,11 @@ class File(Path):
         :type password: str
         """
         data = JSON.dumps(data, human=human)
-        self.write(data, mode='w', crypt_key=crypt_key, password=password)
+        self.write(data, mode="w", crypt_key=crypt_key, password=password)
 
-    def write_yaml(self,
-                   data: dict,
-                   crypt_key: bytes = None,
-                   password: str = None,
-                   **kwargs):
+    def write_yaml(
+        self, data: dict, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs
+    ):
         """
         Write dictionary to YAML file
 
@@ -4604,35 +4626,31 @@ class File(Path):
         :type password: str
         """
         data = YAML.dumps(data)
-        self.write(data, mode='w', crypt_key=crypt_key, password=password)
+        self.write(data, mode="w", crypt_key=crypt_key, password=password)
 
-    def _write(self, data, mode='w'):
+    def _write(self, data, mode="w"):
         with open(self, mode=mode) as f:
             f.write(data)
 
     def _write_compressed(self, content):
         if not isinstance(content, bytes):
             content = content.encode()
-        with gzip.open(self, mode='wb') as f:
+        with gzip.open(self, mode="wb") as f:
             f.write(content)
 
-    def _write_encrypted(self,
-                         content,
-                         crypt_key=None):
+    def _write_encrypted(self, content, crypt_key=None):
         if not isinstance(content, bytes):
             content = content.encode()
-        with open(self, mode='wb') as f:
+        with open(self, mode="wb") as f:
             f.write(Crypt.encrypt(content, crypt_key))
 
-    def _write_compressed_and_encrypted(self,
-                                        content,
-                                        crypt_key=None):
+    def _write_compressed_and_encrypted(self, content, crypt_key=None):
         if not isinstance(content, bytes):
             content = content.encode()
-        with gzip.open(self, mode='wb') as f:
+        with gzip.open(self, mode="wb") as f:
             f.write(Crypt.encrypt(content, crypt_key))
 
-    def open(self, mode='r'):
+    def open(self, mode="r"):
         """
         Open file
 
@@ -4657,7 +4675,7 @@ class File(Path):
         return open(self, mode=mode)
 
     def _is_binary(self, mode):
-        return 'b' in mode
+        return "b" in mode
 
     def readlines(self, num_lines=1):
         """
@@ -4673,16 +4691,15 @@ class File(Path):
         :rtype: str or list
         """
         if PIXIE and self.is_encrypted():
-            raise PixieInPipeline(f'Cannot read lines in encrypted file')
+            raise PixieInPipeline("Cannot read lines in encrypted file")
         if self.is_compressed():
             return self._readlines_compressed(num_lines=num_lines)
         else:
             return self._readlines(num_lines=num_lines)
 
-    def read(self, mode='r',
-             crypt_key: bytes = None,
-             password: str = None,
-             *args, **kwargs):
+    def read(
+        self, mode="r", crypt_key: Optional[bytes] = None, password: Optional[str] = None, *args, **kwargs
+    ):
         """
         Read file
 
@@ -4701,40 +4718,37 @@ class File(Path):
         :rtype: str or bytes
         """
         if not self.exists():
-            raise FileError(f'Cannot read from file '
-                            f'that does not exist: {self}')
-        elif PIXIE and (crypt_key or password) and not \
-                self.is_encrypted():
-            raise PixieInPipeline(f'File does not have crypt extension '
-                                  f'({self.ENCRYPTED_EXTENSION}), '
-                                  f'but a crypt_key '
-                                  f'or password was sent as input to write.')
+            raise FileError(f"Cannot read from file " f"that does not exist: {self}")
+        elif PIXIE and (crypt_key or password) and not self.is_encrypted():
+            raise PixieInPipeline(
+                f"File does not have crypt extension "
+                f"({self.ENCRYPTED_EXTENSION}), "
+                f"but a crypt_key "
+                f"or password was sent as input to write."
+            )
         if self.is_encrypted():
             crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
 
         if self.is_compressed():
             if self.is_encrypted():
                 data = self._read_compressed_and_encrypted(crypt_key)
-                if 'b' not in mode:
+                if "b" not in mode:
                     data = data.decode()
             else:
                 data = self._read_compressed(mode=mode)
-                if 'b' not in mode:
+                if "b" not in mode:
                     data = data.decode()
         else:
             if self.is_encrypted():
                 data = self._read_encrypted(crypt_key=crypt_key)
-                if 'b' not in mode:
+                if "b" not in mode:
                     data = data.decode()
             else:
                 data = self._read(mode=mode)
 
         return data
 
-    def read_json(self,
-                  crypt_key: bytes = None,
-                  password: str = None,
-                  **kwargs):
+    def read_json(self, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs):
         """
         Read json file
 
@@ -4747,13 +4761,10 @@ class File(Path):
         :return: Dictionary of JSON content
         :rtype: dict
         """
-        data = self.read(mode='r', crypt_key=crypt_key, password=password)
+        data = self.read(mode="r", crypt_key=crypt_key, password=password)
         return JSON.loads(data)
 
-    def read_yaml(self,
-                  crypt_key: bytes = None,
-                  password: str = None,
-                  **kwargs):
+    def read_yaml(self, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs):
         """
         Read json file
 
@@ -4766,15 +4777,15 @@ class File(Path):
         :return: Dictionary of YAML content
         :rtype: dict
         """
-        data = self.read(mode='r', crypt_key=crypt_key, password=password)
+        data = self.read(mode="r", crypt_key=crypt_key, password=password)
         return YAML.loads(data)
 
-    def _read(self, mode='r'):
+    def _read(self, mode="r"):
         with open(self, mode=mode) as f:
             return f.read()
 
     def _readlines(self, num_lines=1):
-        with open(self, mode='r') as f:
+        with open(self, mode="r") as f:
             content = []
             for n in range(num_lines):
                 content.append(f.readline().strip())
@@ -4782,13 +4793,12 @@ class File(Path):
                 content = content[0]
         return content
 
-    def _read_compressed(self,
-                         mode='rb'):
+    def _read_compressed(self, mode="rb"):
         with gzip.open(self, mode=mode) as f:
             return f.read()
 
     def _readlines_compressed(self, num_lines=1):
-        with gzip.open(self, mode='rt') as f:
+        with gzip.open(self, mode="rt") as f:
             content = []
             for n in range(num_lines):
                 content.append(f.readline().strip())
@@ -4805,12 +4815,12 @@ class File(Path):
         return content
 
     def _read_encrypted(self, crypt_key):
-        data = self._read(mode='rb')
+        data = self._read(mode="rb")
         decrypted = Crypt.decrypt(data, crypt_key)
         return decrypted
 
     def _read_compressed_and_encrypted(self, crypt_key):
-        with gzip.open(self, mode='rb') as f:
+        with gzip.open(self, mode="rb") as f:
             data = f.read()
         decrypted = Crypt.decrypt(data, crypt_key)
         return decrypted
@@ -4823,8 +4833,7 @@ class File(Path):
     #                   is_encrypted=False):
     #     pass
 
-    def rename(self,
-               new_name: str):
+    def rename(self, new_name: str):
         """
         Rename file
 
@@ -4846,10 +4855,7 @@ class File(Path):
         """
         return Folder(os.path.dirname(self))
 
-    def move(self,
-             new_folder: Folder,
-             new_name=None,
-             overwrite: bool = False):
+    def move(self, new_folder: Folder, new_name=None, overwrite: bool = False):
         """
         Move file to a new folder, and with an optional new name
 
@@ -4861,27 +4867,24 @@ class File(Path):
         :rtype: File
         """
         if not self.exists():
-            raise FileError(f'Cannot move non existent file: {self}')
+            raise FileError(f"Cannot move non existent file: {self}")
         if PIXIE and not overwrite:
             if self.folder() == new_folder:
                 if new_name and new_name == self.name():
-                    raise FileError(f'Cannot move a file to '
-                                    f'the same name: {self}')
+                    raise FileError(f"Cannot move a file to " f"the same name: {self}")
         new_folder.touch()
         if new_name:
             new_file = File.join(new_folder, new_name)
         else:
             new_file = File.join(new_folder, self.name())
         if not overwrite and new_file.exists():
-            raise FileError(f'Target file already exists. '
-                            f'Use overwrite=True to allow overwrite')
+            raise FileError(
+                "Target file already exists. " "Use overwrite=True to allow overwrite"
+            )
         shutil.move(self, new_file)
         self._rename(str(new_file))
 
-    def copy(self,
-             new_folder,
-             new_name: str = None,
-             overwrite: bool = False):
+    def copy(self, new_folder, new_name: Optional[str] = None, overwrite: bool = False):
         """
         Copy file to a new folder, and optionally give it a new name
 
@@ -4897,21 +4900,21 @@ class File(Path):
         """
         new_folder = Folder.glass(new_folder)
         if self.folder() == new_folder:
-            raise FileError(f'Cannot copy a file '
-                            f'to the same folder: {new_folder}')
+            raise FileError(f"Cannot copy a file " f"to the same folder: {new_folder}")
         new_folder.touch()
         if new_name:
             new_file = File.join(new_folder, new_name)
         else:
             new_file = File.join(new_folder, self.name())
         if not overwrite and new_file.exists():
-            raise FileError(f'Target file exists: {new_file}; '
-                            f'Use overwrite=True to allow overwrite')
+            raise FileError(
+                f"Target file exists: {new_file}; "
+                f"Use overwrite=True to allow overwrite"
+            )
         shutil.copyfile(self, new_file)
         return new_file
 
-    def compress(self,
-                 delete_original: bool = True):
+    def compress(self, delete_original: bool = True):
         """
         Compress file
 
@@ -4920,30 +4923,29 @@ class File(Path):
         :type delete_original: bool
         """
         if self.is_compressed():
-            raise FileError(f'File already compressed: {self}')
+            raise FileError(f"File already compressed: {self}")
         if self.is_encrypted():
-            raise FileError(f'Cannot compress encrypted file: {self}. '
-                            f'Decrypt file first')
+            raise FileError(
+                f"Cannot compress encrypted file: {self}. " f"Decrypt file first"
+            )
 
-        self.logger.debug(f'Compress file: {self}')
+        self.logger.debug(f"Compress file: {self}")
         old_size = self.size()
-        new_file = File(f'{self}.gz')
+        new_file = File(f"{self}.gz")
         if new_file.exists():
-            self.logger.warning(f'Overwrite existing gz-file: {new_file}')
-        with open(self, 'rb') as f_in:
-            with gzip.open(str(new_file), 'wb') as f_out:
+            self.logger.warning(f"Overwrite existing gz-file: {new_file}")
+        with open(self, "rb") as f_in:
+            with gzip.open(str(new_file), "wb") as f_out:
                 shutil.copyfileobj(f_in, f_out)
         if delete_original:
             self.delete()
-        new_file.compression_percent = 100 * (old_size - new_file.size()) \
-                                       / old_size
-        self.logger.debug(f'Compressed with compression '
-                          f'{new_file.compression_percent:.2f}')
+        compression_percent = 100 * (old_size - new_file.size()) / old_size
+        self.logger.debug(
+            f"Compressed with compression " f"{compression_percent:.2f} %"
+        )
         self._rename(str(new_file))
 
-    def decompress(self,
-                   delete_original: bool = True,
-                   replace_if_exists: bool = True):
+    def decompress(self, delete_original: bool = True, replace_if_exists: bool = True):
         """
         Decompress file
 
@@ -4955,32 +4957,31 @@ class File(Path):
         :type replace_if_exists: bool
         """
         if not self.is_compressed():
-            raise FileError(f'File is not compressed: {self}')
+            raise FileError(f"File is not compressed: {self}")
         if self.is_encrypted():
-            raise FileError(f'Cannot decompress encrypted file: {self}. '
-                            f'Decrypt file first.')
-        self.logger.debug(f'Decompress file: {self}')
-        new_file = File(
-            str(self).replace('.' + self.COMPRESSED_EXTENSION, ''))
+            raise FileError(
+                f"Cannot decompress encrypted file: {self}. " f"Decrypt file first."
+            )
+        self.logger.debug(f"Decompress file: {self}")
+        new_file = File(str(self).replace("." + self.COMPRESSED_EXTENSION, ""))
         if new_file.exists():
             if replace_if_exists:
-                self.logger.debug(
-                    'Overwrite existing file: {}'.format(new_file))
+                self.logger.debug("Overwrite existing file: {}".format(new_file))
             else:
-                raise FileError(f'File already exists: \'{new_file}\'. '
-                                f'Use replace_if_exists=True to ignore.')
-        with gzip.open(self, 'rb') as f_in:
-            with open(new_file, 'wb') as f_out:
+                raise FileError(
+                    f"File already exists: '{new_file}'. "
+                    f"Use replace_if_exists=True to ignore."
+                )
+        with gzip.open(self, "rb") as f_in:
+            with open(new_file, "wb") as f_out:
                 shutil.copyfileobj(f_in, f_out)
         if delete_original:
             self.delete()
         new_file = File.glass(new_file)
-        new_file.compression_percent = None
+        # new_file.compression_percent = None
         self._rename(str(new_file))
 
-    def encrypt(self,
-                crypt_key: bytes,
-                delete_original: bool = True):
+    def encrypt(self, crypt_key: bytes, delete_original: bool = True):
         """
         Encrypt file
 
@@ -4993,19 +4994,17 @@ class File(Path):
         :type delete_original: bool
         """
         if self.is_encrypted():
-            raise FileError(f'File is already encrypted: {self}')
-        self.logger.debug(f'Encrypt file: {self}')
-        encrypted_file = File(f'{self}.{self.ENCRYPTED_EXTENSION}')
-        data = self._read(mode='rb')
+            raise FileError(f"File is already encrypted: {self}")
+        self.logger.debug(f"Encrypt file: {self}")
+        encrypted_file = File(f"{self}.{self.ENCRYPTED_EXTENSION}")
+        data = self._read(mode="rb")
         encrypted = Crypt.encrypt(data, crypt_key)
-        encrypted_file._write(encrypted, mode='wb')
+        encrypted_file._write(encrypted, mode="wb")
         if delete_original:
             self.delete()
         self._rename(str(encrypted_file))
 
-    def decrypt(self,
-                crypt_key: bytes,
-                delete_original: bool = True):
+    def decrypt(self, crypt_key: bytes, delete_original: bool = True):
         """
         Decrypt file
 
@@ -5017,14 +5016,13 @@ class File(Path):
         :type delete_original: bool
         """
         if not self.is_encrypted():
-            raise FileError(f'File is not encrypted: {self}')
+            raise FileError(f"File is not encrypted: {self}")
 
-        self.logger.debug(f'Decrypt file: {self}')
-        decrypted_file = File(str(self).replace('.' +
-                                                self.ENCRYPTED_EXTENSION, ''))
-        data = self._read(mode='rb')
+        self.logger.debug(f"Decrypt file: {self}")
+        decrypted_file = File(str(self).replace("." + self.ENCRYPTED_EXTENSION, ""))
+        data = self._read(mode="rb")
         decrypted = Crypt.decrypt(data, crypt_key)
-        decrypted_file._write(decrypted, mode='wb')
+        decrypted_file._write(decrypted, mode="wb")
         if delete_original:
             self.delete()
         self._rename(str(decrypted_file))
@@ -5040,8 +5038,7 @@ class Archive:
     # TODO: Add handling of multiple files and folders in archive
 
     @classmethod
-    def is_zip(cls,
-               file: File):
+    def is_zip(cls, file: File):
         """
         Check if input file is zip archive
 
@@ -5050,12 +5047,10 @@ class Archive:
         :rtype: bool
         """
         extensions = file.extensions()
-        return len(extensions) > 0 and extensions[-1] == 'zip'
+        return len(extensions) > 0 and extensions[-1] == "zip"
 
     @classmethod
-    def zip_to_gz(cls,
-                  file: File,
-                  delete_source_file: bool = True):
+    def zip_to_gz(cls, file: File, delete_source_file: bool = True):
         """
         Convert zip file to gzip compressed file
 
@@ -5064,23 +5059,23 @@ class Archive:
         """
 
         if not cls.is_zip(file):
-            raise ArchiveError(f'File is not zip-file: {file}')
+            raise ArchiveError(f"File is not zip-file: {file}")
 
-        with zipfile.ZipFile(file, 'r') as zr:
-            file_info = zr.filelist
-            if len(file_info) > 1:
-                raise ArchiveError(f'Multiple files in archive: {file}')
-            elif len(file_info) == 0:
-                raise ArchiveError(f'No files in archive: {file}')
-            file_info = file_info[0]
+        with zipfile.ZipFile(file, "r") as zr:
+            file_info_li = zr.filelist
+            if len(file_info_li) > 1:
+                raise ArchiveError(f"Multiple files in archive: {file}")
+            elif len(file_info_li) == 0:
+                raise ArchiveError(f"No files in archive: {file}")
+            file_info = file_info_li[0]
             file_name = file_info.filename
-            if '/' in file_name:
-                file_name = file_name.split('/')[-1]
-            if '\\' in file_name:
-                file_name = file_name.split('\\')[-1]
-            gz_file = File.join(file.folder(), file_name + '.gz')
-            with zr.open(file_info, 'r') as zf:
-                with gzip.open(gz_file, 'w') as gf:
+            if "/" in file_name:
+                file_name = file_name.split("/")[-1]
+            if "\\" in file_name:
+                file_name = file_name.split("\\")[-1]
+            gz_file = File.join(file.folder(), file_name + ".gz")
+            with zr.open(file_info, "r") as zf:
+                with gzip.open(gz_file, "w") as gf:
                     shutil.copyfileobj(zf, gf)
 
         if delete_source_file:
