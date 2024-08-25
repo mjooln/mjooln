@@ -18,3 +18,5 @@ docs/_build/
 # Tmp
 mjooln/__pycache__/
 *.pyc
+
+megalinter-reports/

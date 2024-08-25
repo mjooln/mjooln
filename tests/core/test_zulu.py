@@ -102,8 +102,7 @@ def test_instantiate_string():
 
 
 def test_from_epoch():
-    ts = datetime.datetime.utcnow()
-    ts = ts.replace(tzinfo=pytz.UTC)
+    ts = datetime.datetime.now(datetime.UTC)
     epoch = ts.timestamp()
     z = Zulu.from_epoch(epoch)
     assert ts.year == z.year
