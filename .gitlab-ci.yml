@@ -88,8 +88,8 @@ mega-linter:
 
 test python 3.9:
   <<: *test
-  only:
-    - master
+  # only:
+  #   - master
   image: python:3.9
 
 test python 3.10:
