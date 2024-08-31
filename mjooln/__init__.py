@@ -41,7 +41,16 @@ from pathlib import Path as Path_
 from pathlib import PurePath
 from sys import platform
 from threading import Event
-from typing import Optional, Union, List, Dict, Any, Protocol, ClassVar, runtime_checkable
+from typing import (
+    Any,
+    ClassVar,
+    Dict,
+    List,
+    Optional,
+    Protocol,
+    Union,
+    runtime_checkable,
+)
 
 import dateutil
 import pytz
@@ -429,6 +438,7 @@ class Text:
         """
         # TODO: Implement regex instead
         return "".join(x[0].upper() + x[1:] for x in snake.split("_"))
+
 
 @runtime_checkable
 class Seed(Protocol):
@@ -2725,7 +2735,9 @@ class Atom(Doc, Seed, Glass):
         """
         return cls(key=di["key"], zulu=di["zulu"], identity=di["identity"])
 
-    def __init__(self, key, zulu: Optional[Zulu] = None, identity: Optional[Identity] = None):
+    def __init__(
+        self, key, zulu: Optional[Zulu] = None, identity: Optional[Identity] = None
+    ):
         """Atom constructor
 
         :param key: Valid Key
@@ -3835,7 +3847,7 @@ class Folder(Path):
                     fifo_paths.append(File(path))
                 elif os.path.isdir(path):
                     fifo_paths.append(Folder(path))
-            except (FileError or PathError or FolderError) as e:  # type: ignore
+            except FileError or PathError or FolderError as e:  # type: ignore
                 # TODO: Handle links and other exceptions
                 self.logger.info(f"Skipping path {path} due to error: {e}")
         return fifo_paths
@@ -4311,7 +4323,9 @@ class File(Path):
         return cls.join(Folder.home(), file_name)
 
     @classmethod
-    def _crypt_key(cls, crypt_key: Optional[bytes] = None, password: Optional[str] = None):
+    def _crypt_key(
+        cls, crypt_key: Optional[bytes] = None, password: Optional[str] = None
+    ):
         if crypt_key is None and password is None:
             raise FileError("crypt_key or password missing")
         elif crypt_key is not None and password is not None:
@@ -4531,7 +4545,12 @@ class File(Path):
         self.delete(missing_ok=True)
 
     def write(
-        self, data, mode="w", crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs
+        self,
+        data,
+        mode="w",
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
     ):
         """
         Write data to file
@@ -4605,7 +4624,11 @@ class File(Path):
         self.write(data, mode="w", crypt_key=crypt_key, password=password)
 
     def write_yaml(
-        self, data: dict, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs
+        self,
+        data: dict,
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
     ):
         """
         Write dictionary to YAML file
@@ -4698,7 +4721,12 @@ class File(Path):
             return self._readlines(num_lines=num_lines)
 
     def read(
-        self, mode="r", crypt_key: Optional[bytes] = None, password: Optional[str] = None, *args, **kwargs
+        self,
+        mode="r",
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        *args,
+        **kwargs,
     ):
         """
         Read file
@@ -4748,7 +4776,12 @@ class File(Path):
 
         return data
 
-    def read_json(self, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs):
+    def read_json(
+        self,
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
+    ):
         """
         Read json file
 
@@ -4764,7 +4797,12 @@ class File(Path):
         data = self.read(mode="r", crypt_key=crypt_key, password=password)
         return JSON.loads(data)
 
-    def read_yaml(self, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs):
+    def read_yaml(
+        self,
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
+    ):
         """
         Read json file
 
