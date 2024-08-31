@@ -2174,7 +2174,7 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     @classmethod
     def _from_epoch(cls, epoch):
-        return datetime.datetime.fromtimestamp(epoch, datetime.UTC)
+        return datetime.datetime.utcfromtimestamp(epoch).replace(tzinfo=pytz.UTC)
 
     @classmethod
     def from_epoch(cls, epoch):
@@ -2327,7 +2327,7 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     def __new__(cls, *args, **kwargs):
         if len(args) == 0 and len(kwargs) == 0:
-            ts = datetime.datetime.now(datetime.UTC)
+            ts = datetime.datetime.utcnow().replace(tzinfo=pytz.UTC)
         elif len(args) == 1 and len(kwargs) == 0:
             arg = args[0]
             if isinstance(arg, str):
@@ -2490,7 +2490,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: Timezone unaware datetime
         :rtype: datetime.datetime
         """
-        ts = datetime.datetime.fromtimestamp(self.epoch(), datetime.UTC)
+        ts = datetime.datetime.utcfromtimestamp(self.epoch()).replace(tzinfo=pytz.UTC)
         return ts.replace(tzinfo=None)
 
     def to_tz(self, tz="local"):
@@ -2503,7 +2503,7 @@ class Zulu(datetime.datetime, Seed, Glass):
             Default is 'local'
         :rtype: datetime.datetime
         """
-        ts_utc = datetime.datetime.fromtimestamp(self.epoch(), datetime.UTC)
+        ts_utc = datetime.datetime.utcfromtimestamp(self.epoch()).replace(tzinfo=pytz.UTC)
         return ts_utc.astimezone(self._tz_from_name(tz))
 
     def to_local(self):
