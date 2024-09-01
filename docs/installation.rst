@@ -1,19 +1,17 @@
 .. _installation:
 
+
 Installation
 ============
 
-`Install Python <https://docs.python-guide.org/starting/installation/>`_
-3.6 or later.
+.. sidebar:: Updated
 
-Install mjooln using pip in your Python 3 virtual environment
+    2024-08-31
+    
+Requires Python 3.9 or later:
 
 .. code-block:: console
 
     $ pip install mjooln
 
-Or use pip3 to make sure you are on the right Python version
-
-.. code-block:: console
-
-    $ pip3 install mjooln
+For latest available version see `PyPi <https://pypi.org/project/mjooln/>`_

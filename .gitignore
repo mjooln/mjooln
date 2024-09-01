@@ -20,3 +20,6 @@ mjooln/__pycache__/
 *.pyc
 
 megalinter-reports/
+
+# Requirements file created only for running megalinter locally in container
+requirements.txt

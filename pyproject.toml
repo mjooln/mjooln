@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "mjooln"
-version = "0.8.0"
+version = "0.8.1"
 description = ""
 authors = ["Vemund Halmø Aarstrand <vemundaa@gmail.com>"]
 readme = "README"
@@ -28,6 +28,8 @@ optional = true
 numpy = "^1.26.4"
 pandas = "^2.2.2"
 pytest = "^8.3.2"
+mypy = "^1.11.2"
+ruff = "^0.6.3"
 
 [tool.poetry.group.docs]
 optional = true
@@ -48,3 +50,20 @@ pytest = "^8.3.2"
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
+[tool.ruff]
+lint.select = ["E", "F", "W", "UP", "I"]
+lint.ignore = ["F403"]
+line-length = 120
+exclude = ["experimental"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+skip-magic-trailing-comma = true
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false
+
+[tool.mypy]
+exclude = ["experimental"]

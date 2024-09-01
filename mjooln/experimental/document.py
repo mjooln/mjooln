@@ -32,12 +32,10 @@ class Document(Doc):
     to unreliable file system handling of these
     """
 
-    ALLOWED_EXTENSIONS = ['json', 'yaml']
+    ALLOWED_EXTENSIONS = ["json", "yaml"]
 
     @classmethod
-    def load(cls, file,
-             crypt_key: bytes = None,
-             password: str = None):
+    def load(cls, file, crypt_key: bytes = None, password: str = None):
         """
         Load Document file
 
@@ -52,24 +50,19 @@ class Document(Doc):
         :rtype: Document
         """
         file = File.glass(file)
-        doc_str = file.read(crypt_key=crypt_key,
-                            password=password)
+        doc_str = file.read(crypt_key=crypt_key, password=password)
         if file.extension() == File.JSON_EXTENSION:
             doc = JSON.loads(doc_str)
         elif file.extension() == File.YAML_EXTENSION:
             doc = YAML.loads(doc_str)
         else:
-            raise DocumentError(f'Invalid extension: {file.extension()}')
-        doc['file'] = file
-        doc['crypt_key'] = crypt_key
-        doc['password'] = password
+            raise DocumentError(f"Invalid extension: {file.extension()}")
+        doc["file"] = file
+        doc["crypt_key"] = crypt_key
+        doc["password"] = password
         return cls.from_doc(doc)
 
-    def __init__(self, file, atom=None,
-                 crypt_key=None,
-                 password=None,
-                 **kwargs):
-
+    def __init__(self, file, atom=None, crypt_key=None, password=None, **kwargs):
         self.__file = File.glass(file)
         self.__crypt_key = crypt_key
         self.__password = password
@@ -78,16 +71,17 @@ class Document(Doc):
         self.atom = Atom.glass(atom) if atom else None
         if PIXIE:
             if self.__file.extension() not in self.ALLOWED_EXTENSIONS:
-                raise PixieInPipeline(f'Document file has invalid extension: '
-                                      f'{self.__file.extension()}; '
-                                      f'Valid extensions: '
-                                      f'{self.ALLOWED_EXTENSIONS}')
+                raise PixieInPipeline(
+                    f"Document file has invalid extension: "
+                    f"{self.__file.extension()}; "
+                    f"Valid extensions: "
+                    f"{self.ALLOWED_EXTENSIONS}"
+                )
         super(Document, self).__init__(**kwargs)
 
     def __eq__(self, other):
         if isinstance(other, Document):
-            return other.__file == self.__file \
-                   and other.to_dict() == self.to_dict()
+            return other.__file == self.__file and other.to_dict() == self.to_dict()
         return False
 
     def delete(self):
@@ -147,9 +141,9 @@ class Document(Doc):
         :rtype: dict
         """
         doc = super(Document, self).to_doc()
-        doc['__created'] = self.__created.seed()
-        doc['__modified'] = self.__modified.seed()
-        doc['atom'] = self.atom.seed()
+        doc["__created"] = self.__created.seed()
+        doc["__modified"] = self.__modified.seed()
+        doc["atom"] = self.atom.seed()
         return doc
 
     @classmethod
@@ -161,19 +155,21 @@ class Document(Doc):
         :rtype: Document
         """
 
-        created = doc.pop('__created')
-        modified = doc.pop('__modified')
-        doc['atom'] = Atom.from_seed(doc['atom'])
+        created = doc.pop("__created")
+        modified = doc.pop("__modified")
+        doc["atom"] = Atom.from_seed(doc["atom"])
         doc_file = cls(**doc)
         doc_file.__created = Zulu.from_seed(created)
         doc_file.__modified = Zulu.from_seed(modified)
         return doc_file
 
-    def save(self,
-             human: bool = False,
-             crypt_key: bytes = None,
-             password: str = None,
-             **kwargs):
+    def save(
+        self,
+        human: bool = False,
+        crypt_key: bytes = None,
+        password: str = None,
+        **kwargs,
+    ):
         """
         Save Document
         """
@@ -186,12 +182,9 @@ class Document(Doc):
         elif self.__file.extension() == File.YAML_EXTENSION:
             doc_str = self.to_yaml()
         else:
-            raise DocumentError(f'Invalid extension: '
-                                f'{self.__file.extension()}')
+            raise DocumentError(f"Invalid extension: " f"{self.__file.extension()}")
         if crypt_key:
             self.__crypt_key = crypt_key
         if password:
             self.__password = password
-        self.__file.write(doc_str,
-                          crypt_key=self.__crypt_key,
-                          password=self.__password)
+        self.__file.write(doc_str, crypt_key=self.__crypt_key, password=self.__password)

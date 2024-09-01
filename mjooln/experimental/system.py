@@ -30,6 +30,7 @@ class System:
     Convenience methods for system status (cores, memory, disk space)
 
     """
+
     @classmethod
     def cores(cls, fraction=None):
         """
@@ -42,7 +43,7 @@ class System:
         """
         num_cores = cpu_count()
         if fraction is not None:
-            num_cores = round(num_cores*fraction)
+            num_cores = round(num_cores * fraction)
             if num_cores < 1:
                 num_cores = 1
         return num_cores
@@ -50,27 +51,27 @@ class System:
     @classmethod
     def current(cls):
         return {
-            'memory': cls.memory(),
-            'disk': cls.disk_usage(Folder.current()),
+            "memory": cls.memory(),
+            "disk": cls.disk_usage(Folder.current()),
         }
 
     @classmethod
     def memory(cls):
         mem = psutil.virtual_memory()
         return {
-            'total': mem.total,
-            'available': mem.available,
-            'percent': mem.percent,
-            'used': mem.used,
-            'free': mem.free,
+            "total": mem.total,
+            "available": mem.available,
+            "percent": mem.percent,
+            "used": mem.used,
+            "free": mem.free,
         }
 
     @classmethod
     def disk_usage(cls, folder):
         usage = shutil.disk_usage(str(folder))
         return {
-            'total': usage.total,
-            'used': usage.used,
-            'free': usage.free,
-            'percent': 100 * usage.used / usage.total,
+            "total": usage.total,
+            "used": usage.used,
+            "free": usage.free,
+            "percent": 100 * usage.used / usage.total,
         }
