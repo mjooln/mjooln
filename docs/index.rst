@@ -16,16 +16,11 @@ Getting started
    :maxdepth: 1
 
    what_is_mjooln
-
-.. toctree::
-   :maxdepth: 1
-
    installation
-
-.. toctree::
-   :maxdepth: 1
-
    examples
+   development
+   links
+   
 
 API
 ---
