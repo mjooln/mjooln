@@ -1,7 +1,7 @@
 [tool.poetry]
 name = "mjooln"
-version = "0.8.1"
-description = ""
+version = "0.8.2"
+description = "File handling for Data Engineers"
 authors = ["Vemund Halmø Aarstrand <vemundaa@gmail.com>"]
 readme = "README"
 homepage = "https://mjooln.readthedocs.org"
@@ -10,7 +10,7 @@ documentation = "https://mjooln.readthedocs.org"
 license = "MIT"
 keywords = ['json', 'path', 'file', 'folder', 'file handling',
     'encryption', 'compression', 'aes', 'gzip', 'uuid', 'utc',
-    'md5 checksum', 'data engineering', 'data science', 'data lake',
+    'md5 checksum', 'data engineer', 'data science', 'data lake',
     'microservice']
 
 [tool.poetry.dependencies]
