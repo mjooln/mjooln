@@ -46,7 +46,7 @@ from pathlib import Path as Path_
 from pathlib import PurePath
 from sys import platform
 from threading import Event
-from typing import Any, ClassVar, Dict, List, Optional, Protocol, Union, runtime_checkable
+from typing import Any, ClassVar, Dict, List, Optional, Protocol, Tuple, Union, runtime_checkable
 
 import dateutil
 import pytz
@@ -83,32 +83,32 @@ DEFAULT = {
 }
 
 
-def get_env(name):
+def get_env(name) -> str:
     public_name = "MJOOLN__" + name
-    return os.getenv(public_name, DEFAULT[name])
+    return os.getenv(public_name, str(DEFAULT[name]))
 
 
 #: When flag is set to 'true', the Pixie will slow down your code, but
 #: in return be very picky about your mistakes
-PIXIE = get_env("PIXIE") == "true"
+PIXIE: bool = get_env("PIXIE") == "true"
 
 #: Minimum word length. Default is 1
-MINIMUM_WORD_LENGTH = int(get_env("MINIMUM_WORD_LENGTH"))
+MINIMUM_WORD_LENGTH: int = int(get_env("MINIMUM_WORD_LENGTH"))
 
 #: Word separator. Default is double underscore
-WORD_SEPARATOR = get_env("WORD_SEPARATOR")
+WORD_SEPARATOR: str = get_env("WORD_SEPARATOR")
 
 #: Class separator. Default is triple underscore
-CLASS_SEPARATOR = get_env("CLASS_SEPARATOR")
+CLASS_SEPARATOR: str = get_env("CLASS_SEPARATOR")
 
 #: Compressed (reserved) extension. Default is '.gz'
-COMPRESSED_EXTENSION = get_env("COMPRESSED_EXTENSION")
+COMPRESSED_EXTENSION: str = get_env("COMPRESSED_EXTENSION")
 
 #: Encrypted (reserved) extension. Default is '.aes'
-ENCRYPTED_EXTENSION = get_env("ENCRYPTED_EXTENSION")
+ENCRYPTED_EXTENSION: str = get_env("ENCRYPTED_EXTENSION")
 
 #: Flags converting Zulu to iso string when creating doc
-ZULU_TO_ISO = get_env("ZULU_TO_ISO") == "true"
+ZULU_TO_ISO: bool = get_env("ZULU_TO_ISO") == "true"
 
 
 #######################################################################################
@@ -287,12 +287,12 @@ class Crypt:
     # TODO: Do QA on cryptographic strength
 
     @classmethod
-    def generate_key(cls):
+    def generate_key(cls) -> bytes:
         """Generates URL-safe base64-encoded random key with length 44"""
         return Fernet.generate_key()
 
     @classmethod
-    def salt(cls):
+    def salt(cls) -> bytes:
         """Generates URL-safe base64-encoded random string with length 24
 
         :return: bytes
@@ -303,7 +303,7 @@ class Crypt:
         return base64.urlsafe_b64encode(os.urandom(18))
 
     @classmethod
-    def key_from_password(cls, salt: bytes, password: str):
+    def key_from_password(cls, salt: bytes, password: str) -> bytes:
         """Generates URL-safe base64-encoded random string with length 44
 
         :type salt: bytes
@@ -315,7 +315,7 @@ class Crypt:
         return base64.urlsafe_b64encode(kdf.derive(password.encode()))
 
     @classmethod
-    def encrypt(cls, data: bytes, key: bytes):
+    def encrypt(cls, data: bytes, key: bytes) -> bytes:
         """Encrypts input data with the given key
 
         :type data: bytes
@@ -328,7 +328,7 @@ class Crypt:
         return fernet.encrypt(data)
 
     @classmethod
-    def decrypt(cls, data: bytes, key: bytes):
+    def decrypt(cls, data: bytes, key: bytes) -> bytes:
         """Decrypts input data with the given key
 
         :type data: bytes
@@ -346,7 +346,7 @@ class Crypt:
 
 class Glass:
     @classmethod
-    def glass(cls, *args, **kwargs):
+    def glass(cls, *args, **kwargs) -> Any:
         """
         If input is a class instance, return instance. If not, call
         constructor with same input arguments
@@ -361,7 +361,7 @@ class Math:
     """Utility math methods"""
 
     @classmethod
-    def human_size(cls, size_bytes: int):
+    def human_size(cls, size_bytes: int) -> Tuple[float, str]:
         """Convert bytes to a human readable format
 
         :type size_bytes: int
@@ -379,7 +379,7 @@ class Math:
         return size, power_labels[n] + "B"
 
     @classmethod
-    def bytes_to_human(cls, size_bytes: int, min_precision=5):
+    def bytes_to_human(cls, size_bytes: int, min_precision=5) -> str:
         """
         Convert size in bytes to human readable string
 
@@ -405,7 +405,7 @@ class Text:
     _RE_SNAKE_TO_CAMEL = re.compile(_SNAKE_TO_CAMEL)
 
     @classmethod
-    def camel_to_snake(cls, camel: str):
+    def camel_to_snake(cls, camel: str) -> str:
         """
         Convert camel to snake::
 
@@ -415,7 +415,7 @@ class Text:
         return cls._RE_CAMEL_TO_SNAKE.sub("_", camel).lower()
 
     @classmethod
-    def snake_to_camel(cls, snake: str):
+    def snake_to_camel(cls, snake: str) -> str:
         """
         Convert snake to camel::
 
@@ -470,7 +470,7 @@ class Seed(Protocol):
             raise BadSeed(f"Sting is not seed: {str_}")
 
     @classmethod
-    def is_seed(cls, str_: str):
+    def is_seed(cls, str_: str) -> bool:
         """
         Checks if input string is an exact match for seed
 
@@ -482,7 +482,7 @@ class Seed(Protocol):
         return cls._exact_match(str_) is not None
 
     @classmethod
-    def seed_in(cls, str_: str):
+    def seed_in(cls, str_: str) -> bool:
         """Check if input string contains one or more seeds
 
         :param str_: String to check
@@ -495,7 +495,7 @@ class Seed(Protocol):
             return False
 
     @classmethod
-    def find_seed(cls, str_: str):
+    def find_seed(cls, str_: str) -> Any:
         """
         Looks for and returns exactly one object from text
 
@@ -526,7 +526,7 @@ class Seed(Protocol):
             )
 
     @classmethod
-    def find_seeds(cls, str_: str):
+    def find_seeds(cls, str_: str) -> Any:
         """Finds and returns all seeds in text
 
         :type str_: str
@@ -547,7 +547,7 @@ class Seed(Protocol):
         """
         raise BadSeed(f"Method from_seed() must be overridden " f"in child class '{cls.__name__}")
 
-    def seed(self):
+    def seed(self) -> str:
         """
         Get seed of current object.
 
@@ -609,7 +609,7 @@ class Dic:
         """
         return cls(**di)
 
-    def to_vars(self, ignore_private: bool = True):
+    def to_vars(self, ignore_private: bool = True) -> dict:
         di = vars(self).copy()
         if ignore_private:
             pop_keys = [x for x in di if x.startswith(self._PRIVATE_STARTSWITH)]
@@ -618,7 +618,7 @@ class Dic:
 
         return di
 
-    def to_dict(self, ignore_private: bool = True, recursive: bool = False):
+    def to_dict(self, ignore_private: bool = True, recursive: bool = False) -> dict:
         # TODO: Populate to_doc etc with recursive, same way as ignoreprivate
         """Return dictionary with a copy of attributes
 
@@ -632,7 +632,7 @@ class Dic:
                     di[key] = item.to_vars(ignore_private=ignore_private)
         return di
 
-    def keys(self, ignore_private=True):
+    def keys(self, ignore_private=True) -> List[str]:
         dic = self.to_dict(ignore_private=ignore_private)
         return [str(x) for x in dic.keys()]
 
@@ -935,7 +935,6 @@ class Doc(Dic):
 
         ..note:: Override in child class to handle custom types
 
-        :param ignore_private: Ignore private flag
         :return: Dictionary of serialized objects
         """
         doc = self.to_dict(ignore_private=True)
@@ -2057,7 +2056,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         """
         Create Zulu object from ISO 8601 string
 
-        :param iso: ISO 8601 string
+        :param str_: ISO 8601 string
         :param tz: Timezone string to use if missing in ts_str
         :return: Zulu
         :rtype: Zulu
@@ -2307,7 +2306,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         args = tuple([ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second, ts.microsecond, ts.tzinfo])
         self = super().__new__(cls, *args)
         seed = self.strftime(self._FORMAT)
-        self.str = self._ZuluStr( # type: ignore
+        self.str = self._ZuluStr(  # type: ignore
             year=seed[:4],
             month=seed[4:6],
             day=seed[6:8],
@@ -2758,7 +2757,6 @@ class Atom(Doc, Seed, Glass):
                 }
 
         :param ignore_private: Ignore private attributes (not relevant)
-        :param recursive: Recursive dicts (not relevant)
         :rtype: dict
 
         """
@@ -4734,14 +4732,14 @@ class File(Path):
         if PIXIE and not overwrite:
             if self.folder() == new_folder:
                 if new_name and new_name == self.name():
-                    raise FileError(f"Cannot move a file to " f"the same name: {self}")
+                    raise FileError(f"Cannot move a file to the same name: {self}")
         new_folder.touch()
         if new_name:
             new_file = File.join(new_folder, new_name)
         else:
             new_file = File.join(new_folder, self.name())
         if not overwrite and new_file.exists():
-            raise FileError("Target file already exists. " "Use overwrite=True to allow overwrite")
+            raise FileError("Target file already exists. Use overwrite=True to allow overwrite")
         shutil.move(self, new_file)
         self._rename(str(new_file))
 

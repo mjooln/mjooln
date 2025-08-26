@@ -1,38 +1,40 @@
-import pytest
+import datetime
 
-from mjooln import *
+import pytest
+import pytz
+
+from mjooln import BadSeed, Zulu, ZuluError
 
 samples = [
-    ('Zulu(2020, 1, 1)',
-     '20200101T000000u000000Z',
-     '2020-01-01T00:00:00+00:00',
-     '2020-01-01T00:00:00.000000+00:00'),
-
-    ('Zulu(2020, 1, 1, 12, 12, 12)',
-     '20200101T121212u000000Z',
-     '2020-01-01T12:12:12+00:00',
-     '2020-01-01T12:12:12.000000+00:00'
-     ),
-
-    ('Zulu(2020, 1, 1, 12, 12, 12, 30000)',
-     '20200101T121212u030000Z',
-     '2020-01-01T12:12:12.030000+00:00',
-     '2020-01-01T12:12:12.030000+00:00'),
-
-    ('Zulu(2020, 10, 6, 11, 7, 37, 512216)',
-     '20201006T110737u512216Z',
-     '2020-10-06T11:07:37.512216+00:00',
-     '2020-10-06T11:07:37.512216+00:00'),
+    ("Zulu(2020, 1, 1)", "20200101T000000u000000Z", "2020-01-01T00:00:00+00:00", "2020-01-01T00:00:00.000000+00:00"),
+    (
+        "Zulu(2020, 1, 1, 12, 12, 12)",
+        "20200101T121212u000000Z",
+        "2020-01-01T12:12:12+00:00",
+        "2020-01-01T12:12:12.000000+00:00",
+    ),
+    (
+        "Zulu(2020, 1, 1, 12, 12, 12, 30000)",
+        "20200101T121212u030000Z",
+        "2020-01-01T12:12:12.030000+00:00",
+        "2020-01-01T12:12:12.030000+00:00",
+    ),
+    (
+        "Zulu(2020, 10, 6, 11, 7, 37, 512216)",
+        "20201006T110737u512216Z",
+        "2020-10-06T11:07:37.512216+00:00",
+        "2020-10-06T11:07:37.512216+00:00",
+    ),
 ]
 
 
 def test_constructor_numbers():
     z = Zulu(2020, 1, 1)
-    assert str(z) == '20200101T000000u000000Z'
+    assert str(z) == "20200101T000000u000000Z"
     z = Zulu(2020, 1, 1, 20, 20, 20)
-    assert str(z) == '20200101T202020u000000Z'
+    assert str(z) == "20200101T202020u000000Z"
     z = Zulu(2020, 1, 1, 20, 20, 20, 123456)
-    assert str(z) == '20200101T202020u123456Z'
+    assert str(z) == "20200101T202020u123456Z"
     with pytest.raises(ZuluError):
         # Insufficient constructor (elf would work)
         Zulu(2020)
@@ -50,7 +52,7 @@ def test_constructor_invalid_inputs():
     with pytest.raises(ZuluError):
         Zulu(z.iso())
     with pytest.raises(ZuluError):
-        Zulu('some_string')
+        Zulu("some_string")
 
 
 def test_constructor_datetime():
@@ -64,14 +66,14 @@ def test_constructor_datetime():
     assert c.second == a.second
 
     dt = c.to_local()
-    dtt = c.to_tz('Pacific/Easter')
+    dtt = c.to_tz("Pacific/Easter")
 
     assert str(c) == str(Zulu(dt))
     assert str(c) == str(Zulu(dtt))
 
 
 def test_fixed_iso_str():
-    zulu = Zulu()
+    _ = Zulu()
 
 
 def test_str_and_repr():
@@ -123,9 +125,7 @@ def test_local():
 
 
 def test_range():
-    r = [Zulu(2020, 1, 1),
-         Zulu(2020, 1, 2),
-         Zulu(2020, 1, 3)]
+    r = [Zulu(2020, 1, 1), Zulu(2020, 1, 2), Zulu(2020, 1, 3)]
     delta = Zulu.delta(days=1)
     ra = Zulu.range(Zulu(2020, 1, 1), n=3, delta=delta)
     assert r == ra
@@ -145,7 +145,7 @@ def test_delta():
 
 
 def test_from_seed():
-    seed = '20200106T073022u399776Z'
+    seed = "20200106T073022u399776Z"
     z2 = Zulu(2020, 1, 6, 7, 30, 22, 399776)
     z = Zulu.from_seed(seed)
     assert z == z2
@@ -157,16 +157,16 @@ def test_find_seed():
     z1 = Zulu(2020, 1, 1)
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
-    text = f'A text {z1} with {z2} more than one {z3} seed within'
+    text = f"A text {z1} with {z2} more than one {z3} seed within"
     with pytest.raises(BadSeed):
         Zulu.find_seed(text)
 
-    text = f'A text with no stub at all'
+    text = "A text with no stub at all"
     with pytest.raises(BadSeed):
         Zulu.find_seed(text)
 
     for z in [z1, z2, z3]:
-        text = f'A text with {z} one seed within'
+        text = f"A text with {z} one seed within"
         res = Zulu.find_seed(text)
         assert res == z
 
@@ -175,16 +175,16 @@ def test_find_seeds():
     z1 = Zulu(2020, 1, 1)
     z2 = Zulu.now()
     z3 = Zulu(1989, 3, 14, 5, 5, 5)
-    text = f'A text {z1} with {z2} more than one {z3} seed within'
+    text = f"A text {z1} with {z2} more than one {z3} seed within"
     zs = Zulu.find_seeds(text)
     assert len(zs) == 3
     assert (z1, z2, z3) == tuple(zs)
 
 
 def test_parse_isostr():
-    stub = '20200106T073022u399776Z'
+    stub = "20200106T073022u399776Z"
     z = Zulu.from_seed(stub)
-    isostr = '2020-01-06T07:30:22.399776+00:00'
+    isostr = "2020-01-06T07:30:22.399776+00:00"
     assert Zulu.is_iso(isostr)
     assert z.iso() == isostr
     z = Zulu.from_iso(isostr)
@@ -199,22 +199,22 @@ def test_parse_isostr():
 
 def test_zulu_strings():
     z = Zulu(2019, 5, 5)
-    assert str(z) == '20190505T000000u000000Z'
+    assert str(z) == "20190505T000000u000000Z"
     z = Zulu(2019, 5, 5, 6, 6, 7)
-    assert str(z) == '20190505T060607u000000Z'
+    assert str(z) == "20190505T060607u000000Z"
     z = Zulu(2019, 5, 5, 1, 1, 1, 23342, pytz.utc)
-    assert str(z) == '20190505T010101u023342Z'
+    assert str(z) == "20190505T010101u023342Z"
     assert z.microsecond == 23342
-    assert z.str.microsecond == '023342'
+    assert z.str.microsecond == "023342"
 
     z = Zulu(2019, 5, 5)
     assert z.year == 2019
     assert z.day == 5
-    assert z.str.day == '05'
-    assert z.str.second == '00'
-    assert z.str.date == '20190505'
-    assert z.str.time == '000000'
-    assert z.str.seed == '20190505T000000u000000Z'
+    assert z.str.day == "05"
+    assert z.str.second == "00"
+    assert z.str.date == "20190505"
+    assert z.str.time == "000000"
+    assert z.str.seed == "20190505T000000u000000Z"
 
 
 def test_elf():
@@ -228,7 +228,7 @@ def test_elf():
     assert z == Zulu(2020, 2, 3)
 
     ts = datetime.datetime.now()
-    z = Zulu.elf(ts, tz='utc')
+    z = Zulu.elf(ts, tz="utc")
     ts2 = ts.replace(tzinfo=pytz.UTC)
     z2 = Zulu(ts2)
     assert z == z2
@@ -248,7 +248,7 @@ def test_zulu_elf_old():
     zstr = z.seed()
     isostr = z.iso()
     dt = z.to_local()
-    dtt = z.to_tz('Pacific/Easter')
+    dtt = z.to_tz("Pacific/Easter")
 
     assert str(z) == str(Zulu.from_seed(zstr))
     assert str(z) == str(Zulu.from_iso(isostr))
@@ -261,9 +261,9 @@ def test_zulu_elf_old():
     assert str(z) == str(Zulu.elf(dtt))
 
     dt = dt.replace(tzinfo=None)
-    assert str(z) == str(Zulu.elf(dt, tz='local'))
-    dtz = z.to_tz('utc').replace(tzinfo=None)
-    assert str(z) == str(Zulu.elf(dtz, tz='utc'))
+    assert str(z) == str(Zulu.elf(dt, tz="local"))
+    dtz = z.to_tz("utc").replace(tzinfo=None)
+    assert str(z) == str(Zulu.elf(dtz, tz="utc"))
     assert str(z) == str(Zulu.elf(z))
 
 

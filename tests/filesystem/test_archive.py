@@ -1,6 +1,6 @@
-import pytest
+import zipfile
 
-from mjooln import *
+from mjooln import Archive, File
 
 
 def test_zip_to_gz(tmp_folder, tmp_files):
@@ -14,12 +14,12 @@ def test_zip_to_gz(tmp_folder, tmp_files):
 
     zip_files = []
     for file in tmp_files:
-        zip_file = File.join(tmp_folder, file.stub() + '.zip')
-        with zipfile.ZipFile(zip_file, 'w') as myzip:
+        zip_file = File.join(tmp_folder, file.stub() + ".zip")
+        with zipfile.ZipFile(zip_file, "w") as myzip:
             myzip.write(file)
         zip_files.append(zip_file)
 
-    zfs = tmp_folder.list('*.zip')
+    zfs = tmp_folder.list("*.zip")
     assert len(zfs) == num_files
     for z, c in zip(zip_files, content):
         zfile = File.glass(z)
@@ -27,7 +27,7 @@ def test_zip_to_gz(tmp_folder, tmp_files):
         cg = gzfile.read()
         assert cg == c
 
-    gfs = tmp_folder.list('*.gz')
+    gfs = tmp_folder.list("*.gz")
     assert len(gfs) == num_files
 
-    assert tmp_folder.list('*.zip') == []
+    assert tmp_folder.list("*.zip") == []
