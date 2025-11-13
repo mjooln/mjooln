@@ -38,8 +38,8 @@ testpypi deploy:
     - python --version
     - uv --version
     - uv build
-    # Publish to TestPyPi to verify that publish works
-    - uv publish --token "$TESTPYPI_TOKEN" --repository-url "https://test.pypi.org/legacy/"
+    # Publish to TestPyPi to verify that publish works. Index testpypi is defined in pyproject.toml
+    - uv publish-token "$TESTPYPI_TOKEN" --index testpypi
 
 testpypi install:
   stage: testpypi install
