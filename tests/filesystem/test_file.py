@@ -1,7 +1,17 @@
 import pandas as pd
 import pytest
 
-from mjooln import PIXIE, Crypt, CryptError, File, FileError, Folder, Path, PixieInPipeline, Zulu
+from mjooln import (
+    PIXIE,
+    Crypt,
+    CryptError,
+    File,
+    FileError,
+    Folder,
+    Path,
+    PixieInPipeline,
+    Zulu,
+)
 
 
 def test_volume():

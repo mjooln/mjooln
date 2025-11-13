@@ -46,17 +46,27 @@ from pathlib import Path as Path_
 from pathlib import PurePath
 from sys import platform
 from threading import Event
-from typing import Any, ClassVar, Dict, List, Optional, Protocol, Tuple, Union, runtime_checkable
+from typing import (
+    Any,
+    ClassVar,
+    Dict,
+    List,
+    Optional,
+    Protocol,
+    Tuple,
+    Union,
+    runtime_checkable,
+)
 
-import dateutil
-import pytz
-import simplejson
-import yaml
+import dateutil  # type: ignore[import-untyped]
+import pytz  # type: ignore[import-untyped]
+import simplejson  # type: ignore[import-untyped]
+import yaml  # type: ignore[import-untyped]
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-from dateutil.parser import parse as dateparser
+from dateutil.parser import parse as dateparser  # type: ignore[import-untyped]
 
 #######################################################################################
 # Environment variables
@@ -311,7 +321,13 @@ class Crypt:
         :return: bytes
         """
 
-        kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=100000, backend=default_backend())
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            iterations=100000,
+            backend=default_backend(),
+        )
         return base64.urlsafe_b64encode(kdf.derive(password.encode()))
 
     @classmethod
@@ -341,7 +357,10 @@ class Crypt:
         try:
             return fernet.decrypt(data)
         except InvalidToken as it:
-            raise CryptError(f"Invalid token. Probably due to " f"invalid password/key. Actual message: {it}")
+            raise CryptError(
+                f"Invalid token. Probably due to "
+                f"invalid password/key. Actual message: {it}"
+            )
 
 
 class Glass:
@@ -545,7 +564,9 @@ class Seed(Protocol):
         :param str_: Seed
         :return: Instance of child class
         """
-        raise BadSeed(f"Method from_seed() must be overridden " f"in child class '{cls.__name__}")
+        raise BadSeed(
+            f"Method from_seed() must be overridden in child class '{cls.__name__}"
+        )
 
     def seed(self) -> str:
         """
@@ -594,11 +615,13 @@ class Dic:
                 self.add(args[0])
             elif PIXIE:
                 raise PixieInPipeline(
-                    "Only allowed argument for constructor is " "a dict. Use kwargs, or inheritance for customization"
+                    "Only allowed argument for constructor is "
+                    "a dict. Use kwargs, or inheritance for customization"
                 )
         elif len(args) > 1 and PIXIE:
             raise PixieInPipeline(
-                "Dic cannot be instantiated with multiple args, only " "kwargs. Use inheritance for customization"
+                "Dic cannot be instantiated with multiple args, only "
+                "kwargs. Use inheritance for customization"
             )
         self.add(kwargs)
 
@@ -691,7 +714,14 @@ class Dic:
             if key not in dic:
                 self.__delattr__(key)
 
-    def print(self, ignore_private=True, indent=4 * " ", width=80, flatten=False, separator=WORD_SEPARATOR):
+    def print(
+        self,
+        ignore_private=True,
+        indent=4 * " ",
+        width=80,
+        flatten=False,
+        separator=WORD_SEPARATOR,
+    ):
         """
         Pretty print object attributes in terminal
 
@@ -721,7 +751,7 @@ class Dic:
                 print(level * indent + f"{key}: [{type(item).__name__}]")
                 self._print(item, level=level + 1)
             else:
-                print(level * indent + f"{key}: " f"[{type(item).__name__}] {item} ")
+                print(level * indent + f"{key}: [{type(item).__name__}] {item} ")
 
     def print_flat(self, ignore_private=True, separator=WORD_SEPARATOR):
         self.print(ignore_private=ignore_private, separator=separator, flatten=True)
@@ -1350,7 +1380,7 @@ class Word(Seed, Glass):
         elements = self._elements()
         if len(elements) == 1:
             if self._is_int(elements[0]):
-                raise BadWord(f"Word is an integer and " f"cannot be incremented: {self}")
+                raise BadWord(f"Word is an integer and cannot be incremented: {self}")
             elements = elements + ["1"]
         else:
             idx = self._int(elements[-1])
@@ -1382,7 +1412,9 @@ class Identity(Seed, Glass):
 
     REGEX = r"[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}" r"\_[0-9A-F]{12}"
 
-    REGEX_CLASSIC = r"[0-9a-f]{8}\-[0-9a-f]{4}\-[0-9a-f]{4}\-[0-9a-f]{4}" r"\-[0-9a-f]{12}"
+    REGEX_CLASSIC = (
+        r"[0-9a-f]{8}\-[0-9a-f]{4}\-[0-9a-f]{4}\-[0-9a-f]{4}" r"\-[0-9a-f]{12}"
+    )
     REGEX_COMPACT = r"[0-9a-f]{32}"
     LENGTH = 36
 
@@ -1436,7 +1468,9 @@ class Identity(Seed, Glass):
 
         :rtype: Identity
         """
-        compact = "_".join([compact[:8], compact[8:12], compact[12:16], compact[16:20], compact[20:]]).upper()
+        compact = "_".join(
+            [compact[:8], compact[8:12], compact[12:16], compact[16:20], compact[20:]]
+        ).upper()
         return cls(compact)
 
     @classmethod
@@ -1466,7 +1500,10 @@ class Identity(Seed, Glass):
             if len(ids) > 0:
                 # If found, return the first
                 return ids[0]
-        raise IdentityError(f"This useless excuse for a string has no soul, " f"and hence no identity: '{input}'")
+        raise IdentityError(
+            f"This useless excuse for a string has no soul, "
+            f"and hence no identity: '{input}'"
+        )
 
     def __init__(self, identity: Optional[str] = None):
         if not identity:
@@ -1758,7 +1795,9 @@ class Key(Seed, Glass):
                 key = str(key)
 
             if CLASS_SEPARATOR in key:
-                raise AngryElf("This looks more like an Atom. Do I look " "like an Atom elf?")
+                raise AngryElf(
+                    "This looks more like an Atom. Do I look like an Atom elf?"
+                )
             if WORD_SEPARATOR in key:
                 words = [Word.elf(x) for x in key.split(WORD_SEPARATOR)]
                 return Key.from_words(words)
@@ -1801,7 +1840,8 @@ class Key(Seed, Glass):
                 return cls(new_key)
 
             raise InvalidKey(
-                f"I tried but no way I can make a key out of " f"this sorry excuse of a string: {_original}"
+                f"I tried but no way I can make a key out of "
+                f"this sorry excuse of a string: {_original}"
             )
 
 
@@ -1899,7 +1939,19 @@ class Zulu(datetime.datetime, Seed, Glass):
     """
 
     _ZuluStr = namedtuple(
-        "_ZuluStr", ["year", "month", "day", "hour", "minute", "second", "microsecond", "date", "time", "seed"]
+        "_ZuluStr",
+        [
+            "year",
+            "month",
+            "day",
+            "hour",
+            "minute",
+            "second",
+            "microsecond",
+            "date",
+            "time",
+            "seed",
+        ],
     )
 
     _FORMAT = "%Y%m%dT%H%M%Su%fZ"
@@ -1965,7 +2017,9 @@ class Zulu(datetime.datetime, Seed, Glass):
                 tz = pytz.timezone(tz)
             except pytz.exceptions.UnknownTimeZoneError:
                 raise ZuluError(
-                    f"Unknown timezone: '{tz}'. " f"Use Zulu.all_timezones() for a list " f"of actual timezones"
+                    f"Unknown timezone: '{tz}'. "
+                    f"Use Zulu.all_timezones() for a list "
+                    f"of actual timezones"
                 )
         return tz
 
@@ -1983,7 +2037,10 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: Zulu
         """
         if tz:
-            raise ZuluError("Zulu.now() does not allow input time zone info. " "Zulu is always UTC. Hence the name")
+            raise ZuluError(
+                "Zulu.now() does not allow input time zone info. "
+                "Zulu is always UTC. Hence the name"
+            )
         return cls()
 
     @classmethod
@@ -2017,7 +2074,11 @@ class Zulu(datetime.datetime, Seed, Glass):
         :rtype: Zulu
         """
         if ts.tzinfo:
-            raise ZuluError(f"Input datetime already has " f"time zone info: {ts}. " f"Use constructor or Zulu.elf()")
+            raise ZuluError(
+                f"Input datetime already has "
+                f"time zone info: {ts}. "
+                f"Use constructor or Zulu.elf()"
+            )
         else:
             ts = cls._from_unaware(ts, tz=tz)
         return cls(ts)
@@ -2071,7 +2132,7 @@ class Zulu(datetime.datetime, Seed, Glass):
                 "or use Zulu.elf()"
             )
         elif not tz and not ts.tzinfo:
-            raise ZuluError("No timezone info in neither ISO string " "nor tz argument")
+            raise ZuluError("No timezone info in neither ISO string nor tz argument")
         return cls(ts)
 
     @classmethod
@@ -2094,7 +2155,8 @@ class Zulu(datetime.datetime, Seed, Glass):
             ts = cls._from_unaware(ts, tz=tz)
         elif tz:
             raise ZuluError(
-                "Cannot have an input timezone argument when " "input string already has timezone information"
+                "Cannot have an input timezone argument when "
+                "input string already has timezone information"
             )
         return cls(ts)
 
@@ -2114,7 +2176,8 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     @classmethod
     def _from_epoch(cls, epoch):
-        return datetime.datetime.utcfromtimestamp(epoch).replace(tzinfo=pytz.UTC)
+        return datetime.datetime.fromtimestamp(epoch, datetime.UTC)
+        # return datetime.datetime.utcfromtimestamp(epoch).replace(tzinfo=pytz.UTC)
 
     @classmethod
     def from_epoch(cls, epoch):
@@ -2142,7 +2205,7 @@ class Zulu(datetime.datetime, Seed, Glass):
             args = tuple(args)
 
         if args[-1] not in [None, 0, pytz.utc]:
-            raise ZuluError(f"Zulu can only be UTC. " f"Invalid timezone: {args[-1]}")
+            raise ZuluError(f"Zulu can only be UTC. Invalid timezone: {args[-1]}")
 
         args = list(args)
         args[-1] = pytz.utc
@@ -2240,7 +2303,10 @@ class Zulu(datetime.datetime, Seed, Glass):
                         f"yourself"
                     )
             else:
-                raise ZuluError(f"Found no way to interpret input " f"argument as Zulu: {arg} [{type(arg)}]")
+                raise ZuluError(
+                    f"Found no way to interpret input "
+                    f"argument as Zulu: {arg} [{type(arg)}]"
+                )
         return cls(ts)
 
     @classmethod
@@ -2264,7 +2330,7 @@ class Zulu(datetime.datetime, Seed, Glass):
 
     def __new__(cls, *args, **kwargs):
         if len(args) == 0 and len(kwargs) == 0:
-            ts = datetime.datetime.utcnow().replace(tzinfo=pytz.UTC)
+            ts = datetime.datetime.now(datetime.UTC)
         elif len(args) == 1 and len(kwargs) == 0:
             arg = args[0]
             if isinstance(arg, str):
@@ -2280,7 +2346,10 @@ class Zulu(datetime.datetime, Seed, Glass):
                     f"use Zulu.from_epoch()"
                 )
             elif isinstance(arg, Zulu):
-                raise ZuluError(f"Input argument is already Zulu: {arg}. " f"Use Zulu.glass() to allow passthrough")
+                raise ZuluError(
+                    f"Input argument is already Zulu: {arg}. "
+                    f"Use Zulu.glass() to allow passthrough"
+                )
             elif isinstance(arg, datetime.datetime):
                 ts = arg
                 if not ts.tzinfo:
@@ -2291,7 +2360,9 @@ class Zulu(datetime.datetime, Seed, Glass):
                     )
                 ts = ts.astimezone(pytz.UTC)
             else:
-                raise ZuluError(f"Unable to interpret input argument: " f"{arg} [{type(arg).__name__}]")
+                raise ZuluError(
+                    f"Unable to interpret input argument: {arg} [{type(arg).__name__}]"
+                )
         else:
             # Handle input as regular datetime input (year, month, day etc)
             try:
@@ -2303,7 +2374,18 @@ class Zulu(datetime.datetime, Seed, Glass):
                 ts = ts.replace(tzinfo=pytz.UTC)
 
         # Create actual object
-        args = tuple([ts.year, ts.month, ts.day, ts.hour, ts.minute, ts.second, ts.microsecond, ts.tzinfo])
+        args = tuple(
+            [
+                ts.year,
+                ts.month,
+                ts.day,
+                ts.hour,
+                ts.minute,
+                ts.second,
+                ts.microsecond,
+                ts.tzinfo,
+            ]
+        )
         self = super().__new__(cls, *args)
         seed = self.strftime(self._FORMAT)
         self.str = self._ZuluStr(  # type: ignore
@@ -2423,7 +2505,8 @@ class Zulu(datetime.datetime, Seed, Glass):
             Default is 'local'
         :rtype: datetime.datetime
         """
-        ts_utc = datetime.datetime.utcfromtimestamp(self.epoch()).replace(tzinfo=pytz.UTC)
+        # ts_utc = datetime.datetime.utcfromtimestamp(self.epoch()).replace(tzinfo=pytz.UTC)
+        ts_utc = datetime.datetime.fromtimestamp(self.epoch(), datetime.UTC)
         return ts_utc.astimezone(self._tz_from_name(tz))
 
     def to_local(self):
@@ -2477,7 +2560,12 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: datetime.timedelta
         """
         return datetime.timedelta(
-            days=days, hours=hours, minutes=minutes, seconds=seconds, microseconds=microseconds, weeks=weeks
+            days=days,
+            hours=hours,
+            minutes=minutes,
+            seconds=seconds,
+            microseconds=microseconds,
+            weeks=weeks,
         )
 
     def add(self, days=0, hours=0, minutes=0, seconds=0, microseconds=0, weeks=0):
@@ -2495,7 +2583,12 @@ class Zulu(datetime.datetime, Seed, Glass):
         :rtype: Zulu
         """
         delta = self.delta(
-            days=days, hours=hours, minutes=minutes, seconds=seconds, microseconds=microseconds, weeks=weeks
+            days=days,
+            hours=hours,
+            minutes=minutes,
+            seconds=seconds,
+            microseconds=microseconds,
+            weeks=weeks,
         )
         return self + delta
 
@@ -2603,7 +2696,10 @@ class Atom(Doc, Seed, Glass):
                 elif cls.is_seed(arg):
                     return cls.from_seed(arg)
                 else:
-                    raise AtomError(f"This input string is nowhere near " f"what I need to create an Atom: {arg}")
+                    raise AtomError(
+                        f"This input string is nowhere near "
+                        f"what I need to create an Atom: {arg}"
+                    )
             elif Key.is_seed(arg):
                 return cls(arg)
             else:
@@ -2643,7 +2739,9 @@ class Atom(Doc, Seed, Glass):
         """
         return cls(key=di["key"], zulu=di["zulu"], identity=di["identity"])
 
-    def __init__(self, key, zulu: Optional[Zulu] = None, identity: Optional[Identity] = None):
+    def __init__(
+        self, key, zulu: Optional[Zulu] = None, identity: Optional[Identity] = None
+    ):
         """Atom constructor
 
         :param key: Valid Key
@@ -2657,7 +2755,9 @@ class Atom(Doc, Seed, Glass):
             if Key.is_seed(key):
                 key = Key(key)
             elif Atom.is_seed(key):
-                raise AtomError("Cannot instantiate Atom with seed. " "Use Atom.from_seed()")
+                raise AtomError(
+                    "Cannot instantiate Atom with seed. Use Atom.from_seed()"
+                )
             else:
                 raise AtomError(f"Invalid key: {key} [{type(key).__name__}]")
 
@@ -2683,19 +2783,33 @@ class Atom(Doc, Seed, Glass):
         return not self.__eq__(other)
 
     def __str__(self):
-        return CLASS_SEPARATOR.join([str(self.__zulu), str(self.__key), str(self.__identity)])
+        return CLASS_SEPARATOR.join(
+            [str(self.__zulu), str(self.__key), str(self.__identity)]
+        )
 
     def __repr__(self):
-        return f"Atom('{self.__key}', " f"zulu={self.__zulu.__repr__()}, " f"identity={self.__identity.__repr__()})"
+        return (
+            f"Atom('{self.__key}', "
+            f"zulu={self.__zulu.__repr__()}, "
+            f"identity={self.__identity.__repr__()})"
+        )
 
     def __hash__(self):
         return hash((self.__zulu, self.__key, self.__identity))
 
     def __lt__(self, other):
-        return (self.__zulu, self.__key, self.__identity) < (other.__zulu, other.__key, other.__identity)
+        return (self.__zulu, self.__key, self.__identity) < (
+            other.__zulu,
+            other.__key,
+            other.__identity,
+        )
 
     def __gt__(self, other):
-        return (self.__zulu, self.__key, self.__identity) > (other.__zulu, other.__key, other.__identity)
+        return (self.__zulu, self.__key, self.__identity) > (
+            other.__zulu,
+            other.__key,
+            other.__identity,
+        )
 
     def key(self):
         """
@@ -2774,7 +2888,11 @@ class Atom(Doc, Seed, Glass):
         :param doc: Dictionary with serialized objects
         :rtype: Atom
         """
-        return cls(zulu=Zulu.from_iso(doc["zulu"]), key=Key(doc["key"]), identity=Identity(doc["identity"]))
+        return cls(
+            zulu=Zulu.from_iso(doc["zulu"]),
+            key=Key(doc["key"]),
+            identity=Identity(doc["identity"]),
+        )
 
     def with_sep(self, sep: str):
         """Atom seed string with custom separator
@@ -2888,7 +3006,9 @@ class Atom(Doc, Seed, Glass):
 
         if elements is None:
             return [self.__zulu.str.date]  # type: ignore
-        return self._elements([self.__zulu.str.year, self.__zulu.str.month, self.__zulu.str.day], elements)  # type: ignore
+        return self._elements(
+            [self.__zulu.str.year, self.__zulu.str.month, self.__zulu.str.day], elements
+        )  # type: ignore
 
     def time_elements(self, elements=0):
         """
@@ -2924,7 +3044,10 @@ class Atom(Doc, Seed, Glass):
         """
         if elements is None:
             return [self.__zulu.str.time]  # type: ignore
-        return self._elements([self.__zulu.str.hour, self.__zulu.str.minute, self.__zulu.str.second], elements)  # type: ignore
+        return self._elements(
+            [self.__zulu.str.hour, self.__zulu.str.minute, self.__zulu.str.second],
+            elements,
+        )  # type: ignore
 
 
 class Waiter:
@@ -3033,7 +3156,10 @@ class Path(Glass):
         if platform in cls.PLATFORM:
             return cls.PLATFORM[platform]
         else:
-            raise PathError(f"Unknown platform {platform}. " f"Known platforms are: {cls.PLATFORM.keys()}")
+            raise PathError(
+                f"Unknown platform {platform}. "
+                f"Known platforms are: {cls.PLATFORM.keys()}"
+            )
 
     @classmethod
     def host(cls):
@@ -3160,7 +3286,7 @@ class Path(Glass):
 
     def __init__(self, path: str):
         if PIXIE and not isinstance(path, str):
-            raise PixieInPipeline("Input to Path constructor " "must be of type str")
+            raise PixieInPipeline("Input to Path constructor must be of type str")
         if path.startswith("~"):
             path = os.path.expanduser(path)
         if not os.path.isabs(path):
@@ -3313,7 +3439,9 @@ class Path(Glass):
         if self.exists():
             return self.is_network_drive() or self == self.volume()
         else:
-            raise PathError(f"Cannot see if non existent path " f"is a volume or not: {self}")
+            raise PathError(
+                f"Cannot see if non existent path is a volume or not: {self}"
+            )
 
     def on_network_drive(self):
         """
@@ -3375,7 +3503,9 @@ class Path(Glass):
         if self.exists():
             return os.path.isdir(self)
         else:
-            raise PathError(f"Cannot determine if non existent path " f"is a folder or not: {self}")
+            raise PathError(
+                f"Cannot determine if non existent path is a folder or not: {self}"
+            )
 
     def is_file(self):
         """Check if path is a file
@@ -3387,7 +3517,9 @@ class Path(Glass):
         if self.exists():
             return os.path.isfile(self)
         else:
-            raise PathError(f"Cannot determine if non existent path " f"is a file or not: {self}")
+            raise PathError(
+                f"Cannot determine if non existent path is a file or not: {self}"
+            )
 
     def size(self):
         """Return file or folder size
@@ -3404,7 +3536,7 @@ class Path(Glass):
         if self.exists():
             return os.stat(self).st_size
         else:
-            raise PathError(f"Cannot determine size of " f"non existent path: {self}")
+            raise PathError(f"Cannot determine size of non existent path: {self}")
 
     def created(self):
         """
@@ -3485,7 +3617,7 @@ class Folder(Path):
         if PIXIE:
             if self.exists():
                 if self.is_file():
-                    raise PixieInPipeline(f"Path is a file, " f"not a folder: {self}")
+                    raise PixieInPipeline(f"Path is a file, not a folder: {self}")
 
     def __repr__(self):
         return f"Folder('{self}')"
@@ -3615,7 +3747,7 @@ class Folder(Path):
         if self.exists():
             return len(list(self.list())) == 0
         else:
-            raise FolderError(f"Cannot check if non existent folder " f"is empty: {self}")
+            raise FolderError(f"Cannot check if non existent folder is empty: {self}")
 
     # TODO: Add test for empty, with missing name
     def empty(self, name: str):
@@ -3633,7 +3765,9 @@ class Folder(Path):
             an exact match with folder name
         """
         if self.name() != name:
-            raise FolderError(f"Text of folder required to verify " f"deletion: name={self.name()}")
+            raise FolderError(
+                f"Text of folder required to verify deletion: name={self.name()}"
+            )
         if self.exists():
             for name in os.listdir(self):
                 path = os.path.join(self, name)
@@ -3659,7 +3793,7 @@ class Folder(Path):
             os.rmdir(str(self))
         else:
             if error_if_not_exists:
-                raise FolderError(f"Cannot remove a non existent " f"folder: {self}")
+                raise FolderError(f"Cannot remove a non existent folder: {self}")
 
     def remove_empty_folders(self):
         """
@@ -3849,7 +3983,9 @@ class Folder(Path):
         :rtype: int
         """
         if not self.exists():
-            raise FolderError(f"Cannot determine disk usage of " f"non existent folder: {self}")
+            raise FolderError(
+                f"Cannot determine disk usage of non existent folder: {self}"
+            )
         size = 0
         for root, fos, fis in os.walk(str(self)):
             if include_folders:
@@ -4180,7 +4316,9 @@ class File(Path):
         return cls.join(Folder.home(), file_name)
 
     @classmethod
-    def _crypt_key(cls, crypt_key: Optional[bytes] = None, password: Optional[str] = None):
+    def _crypt_key(
+        cls, crypt_key: Optional[bytes] = None, password: Optional[str] = None
+    ):
         if crypt_key is None and password is None:
             raise FileError("crypt_key or password missing")
         elif crypt_key is not None and password is not None:
@@ -4199,7 +4337,7 @@ class File(Path):
                 if self.is_volume():
                     raise PixieInPipeline(f"Path is volume, not file: {path}")
                 elif self.is_folder():
-                    raise PixieInPipeline(f"Path is existing folder, " f"not file: {path}")
+                    raise PixieInPipeline(f"Path is existing folder, not file: {path}")
         # Lazy parsing of file name to avoid unnecessary processing
         self.__name_is_parsed = False
         self.__parts = None
@@ -4360,7 +4498,7 @@ class File(Path):
         :rtype: str
         """
         if not self.exists():
-            raise FileError(f"Cannot make checksum " f"if file does not exist: {self}")
+            raise FileError(f"Cannot make checksum if file does not exist: {self}")
         md5 = hashlib.md5(usedforsecurity=usedforsecurity)
         with open(self, "rb") as file:
             for chunk in iter(lambda: file.read(4096), b""):
@@ -4389,7 +4527,7 @@ class File(Path):
             self.logger.debug(f"Delete file: {self}")
             os.unlink(self)
         elif not missing_ok:
-            raise FileError(f"Tried to delete file " f"that doesn't exist: {self}")
+            raise FileError(f"Tried to delete file that doesn't exist: {self}")
 
     def delete_if_exists(self):
         """
@@ -4397,7 +4535,14 @@ class File(Path):
         """
         self.delete(missing_ok=True)
 
-    def write(self, data, mode="w", crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs):
+    def write(
+        self,
+        data,
+        mode="w",
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
+    ):
         """
         Write data to file
 
@@ -4469,7 +4614,13 @@ class File(Path):
         data = JSON.dumps(data, human=human)
         self.write(data, mode="w", crypt_key=crypt_key, password=password)
 
-    def write_yaml(self, data: dict, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs):
+    def write_yaml(
+        self,
+        data: dict,
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
+    ):
         """
         Write dictionary to YAML file
 
@@ -4560,7 +4711,14 @@ class File(Path):
         else:
             return self._readlines(num_lines=num_lines)
 
-    def read(self, mode="r", crypt_key: Optional[bytes] = None, password: Optional[str] = None, *args, **kwargs):
+    def read(
+        self,
+        mode="r",
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        *args,
+        **kwargs,
+    ):
         """
         Read file
 
@@ -4579,7 +4737,7 @@ class File(Path):
         :rtype: str or bytes
         """
         if not self.exists():
-            raise FileError(f"Cannot read from file " f"that does not exist: {self}")
+            raise FileError(f"Cannot read from file that does not exist: {self}")
         elif PIXIE and (crypt_key or password) and not self.is_encrypted():
             raise PixieInPipeline(
                 f"File does not have crypt extension "
@@ -4609,7 +4767,12 @@ class File(Path):
 
         return data
 
-    def read_json(self, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs):
+    def read_json(
+        self,
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
+    ):
         """
         Read json file
 
@@ -4625,7 +4788,12 @@ class File(Path):
         data = self.read(mode="r", crypt_key=crypt_key, password=password)
         return JSON.loads(data)
 
-    def read_yaml(self, crypt_key: Optional[bytes] = None, password: Optional[str] = None, **kwargs):
+    def read_yaml(
+        self,
+        crypt_key: Optional[bytes] = None,
+        password: Optional[str] = None,
+        **kwargs,
+    ):
         """
         Read json file
 
@@ -4739,7 +4907,9 @@ class File(Path):
         else:
             new_file = File.join(new_folder, self.name())
         if not overwrite and new_file.exists():
-            raise FileError("Target file already exists. Use overwrite=True to allow overwrite")
+            raise FileError(
+                "Target file already exists. Use overwrite=True to allow overwrite"
+            )
         shutil.move(self, new_file)
         self._rename(str(new_file))
 
@@ -4759,14 +4929,16 @@ class File(Path):
         """
         new_folder = Folder.glass(new_folder)
         if self.folder() == new_folder:
-            raise FileError(f"Cannot copy a file " f"to the same folder: {new_folder}")
+            raise FileError(f"Cannot copy a file to the same folder: {new_folder}")
         new_folder.touch()
         if new_name:
             new_file = File.join(new_folder, new_name)
         else:
             new_file = File.join(new_folder, self.name())
         if not overwrite and new_file.exists():
-            raise FileError(f"Target file exists: {new_file}; " f"Use overwrite=True to allow overwrite")
+            raise FileError(
+                f"Target file exists: {new_file}; Use overwrite=True to allow overwrite"
+            )
         shutil.copyfile(self, new_file)
         return new_file
 
@@ -4781,7 +4953,9 @@ class File(Path):
         if self.is_compressed():
             raise FileError(f"File already compressed: {self}")
         if self.is_encrypted():
-            raise FileError(f"Cannot compress encrypted file: {self}. " f"Decrypt file first")
+            raise FileError(
+                f"Cannot compress encrypted file: {self}. Decrypt file first"
+            )
 
         self.logger.debug(f"Compress file: {self}")
         old_size = self.size()
@@ -4794,7 +4968,7 @@ class File(Path):
         if delete_original:
             self.delete()
         compression_percent = 100 * (old_size - new_file.size()) / old_size
-        self.logger.debug(f"Compressed with compression " f"{compression_percent:.2f} %")
+        self.logger.debug(f"Compressed with compression {compression_percent:.2f} %")
         self._rename(str(new_file))
 
     def decompress(self, delete_original: bool = True, replace_if_exists: bool = True):
@@ -4811,14 +4985,19 @@ class File(Path):
         if not self.is_compressed():
             raise FileError(f"File is not compressed: {self}")
         if self.is_encrypted():
-            raise FileError(f"Cannot decompress encrypted file: {self}. " f"Decrypt file first.")
+            raise FileError(
+                f"Cannot decompress encrypted file: {self}. Decrypt file first."
+            )
         self.logger.debug(f"Decompress file: {self}")
         new_file = File(str(self).replace("." + self.COMPRESSED_EXTENSION, ""))
         if new_file.exists():
             if replace_if_exists:
                 self.logger.debug(f"Overwrite existing file: {new_file}")
             else:
-                raise FileError(f"File already exists: '{new_file}'. " f"Use replace_if_exists=True to ignore.")
+                raise FileError(
+                    f"File already exists: '{new_file}'. "
+                    f"Use replace_if_exists=True to ignore."
+                )
         with gzip.open(self, "rb") as f_in:
             with open(new_file, "wb") as f_out:
                 shutil.copyfileobj(f_in, f_out)

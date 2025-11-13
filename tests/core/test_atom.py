@@ -8,7 +8,7 @@ def test_atom():
     z = Zulu()
     i = Identity()
     s = Atom(k, zulu=z, identity=i)
-    assert str(s) == f"{str(z)}{CLASS_SEPARATOR}{str(k)}" f"{CLASS_SEPARATOR}{str(i)}"
+    assert str(s) == f"{str(z)}{CLASS_SEPARATOR}{str(k)}{CLASS_SEPARATOR}{str(i)}"
     assert Atom.is_seed(str(s))
     assert s.key() == k
     assert s.zulu() == z
@@ -95,19 +95,21 @@ def test_atom_doc():
 
 
 def test_is_atom():
-    astr = "20200824T114429u214542Z___test___" "12B6F700_7D40_4EEB_B688_3389AB95AC53"
+    astr = "20200824T114429u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53"
     assert Atom.is_seed(astr)
     # TODO: Find a way to make this rejected with regex
     # not_astr = '20200824T114429u214542Z___test___not___' \
     #        '12B6F700_7D40_4EEB_B688_3389AB95AC53'
     # assert not Atom.is_seed(not_astr)
-    not_astr = "20200824T114429u214542Z___test___" "12B6F00_7D40_4EEB_B688_3389AB95AC53"
+    not_astr = "20200824T114429u214542Z___test___12B6F00_7D40_4EEB_B688_3389AB95AC53"
     assert not Atom.is_seed(not_astr)
-    not_astr = "20200824T11442u214542Z___test___" "12B6F700_7D40_4EEB_B688_3389AB95AC53___test"
+    not_astr = (
+        "20200824T11442u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53___test"
+    )
     assert not Atom.is_seed(not_astr)
-    not_astr = "20200824T114429u214542Z__test___" "12B6F700_7D40_4EEB_B688_3389AB95AC53"
+    not_astr = "20200824T114429u214542Z__test___12B6F700_7D40_4EEB_B688_3389AB95AC53"
     assert not Atom.is_seed(not_astr)
-    not_astr = "20200824T114429u214542Z___test__" "12B6F700_7D40_4EEB_B688_3389AB95AC53"
+    not_astr = "20200824T114429u214542Z___test__12B6F700_7D40_4EEB_B688_3389AB95AC53"
     assert not Atom.is_seed(not_astr)
 
     not_astr = "20200824T114429u214542Z"

@@ -16,12 +16,19 @@ def error():
 
 @pytest.fixture()
 def random_string(num_chars=1000):
-    yield "".join(random.choices(string.ascii_uppercase + string.digits + "\n", k=num_chars))
+    yield "".join(
+        random.choices(string.ascii_uppercase + string.digits + "\n", k=num_chars)
+    )
 
 
 @pytest.fixture()
 def dic():
-    return {"zulu": mj.Zulu(), "text": "Some very good text", "number": 34, "float": 3333.3333}
+    return {
+        "zulu": mj.Zulu(),
+        "text": "Some very good text",
+        "number": 34,
+        "float": 3333.3333,
+    }
 
 
 def dev_create_test_files(files, num_chars=1000):
@@ -29,7 +36,9 @@ def dev_create_test_files(files, num_chars=1000):
     import string
 
     for file in files:
-        text = "".join(random.choices(string.ascii_uppercase + string.digits + "\n", k=num_chars))
+        text = "".join(
+            random.choices(string.ascii_uppercase + string.digits + "\n", k=num_chars)
+        )
         file.write(text)
     return files
 

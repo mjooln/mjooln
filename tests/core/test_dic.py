@@ -74,7 +74,11 @@ def test_flatten():
 
 
 def test_unflatten():
-    d = {"one": {"two": 2, "three": 3, "four": {"five": 5, "six": 6}}, "seven": 7, "eight": 8}
+    d = {
+        "one": {"two": 2, "three": 3, "four": {"five": 5, "six": 6}},
+        "seven": 7,
+        "eight": 8,
+    }
     dic = Dic(d)
     fdic = dic.to_flat()
     ndic = Dic.from_flat(fdic)

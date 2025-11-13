@@ -39,10 +39,18 @@ def paths(tmp_folder):
     paths["not_folders"] = _make(tmp_folder, "", "not_folder_{}", True, False)
     subfolder = paths["folders"][0]
     for i in range(_num_items):
-        paths["files_in_folder"] = _make(tmp_folder, subfolder, "file_in_folder_{}.txt", False, True)
-        paths["not_files_in_folder"] = _make(tmp_folder, subfolder, "not_file_in_folder_{}.txt", False, False)
-        paths["folders_in_folder"] = _make(tmp_folder, subfolder, "folder_in_folder_{}", True, True)
-        paths["not_folders_in_folder"] = _make(tmp_folder, subfolder, "not_folder_in_folder_{}", True, False)
+        paths["files_in_folder"] = _make(
+            tmp_folder, subfolder, "file_in_folder_{}.txt", False, True
+        )
+        paths["not_files_in_folder"] = _make(
+            tmp_folder, subfolder, "not_file_in_folder_{}.txt", False, False
+        )
+        paths["folders_in_folder"] = _make(
+            tmp_folder, subfolder, "folder_in_folder_{}", True, True
+        )
+        paths["not_folders_in_folder"] = _make(
+            tmp_folder, subfolder, "not_folder_in_folder_{}", True, False
+        )
 
     yield paths
 

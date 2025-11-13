@@ -77,9 +77,11 @@ def test_elf():
 def test_multiple_identities_in_string():
     ids = [Identity() for _ in range(3)]
     assert len(ids) == 3
-    multiple_ids = f"some id {ids[0]} another one " f"{ids[1]} and a last one {ids[2]}"
+    multiple_ids = f"some id {ids[0]} another one {ids[1]} and a last one {ids[2]}"
     assert ids == Identity.find_seeds(multiple_ids)
     # Check that elf finds and picks the first one
     assert ids[0] == Identity.elf(multiple_ids)
 
-    assert [] == Identity.find_seeds("Some string with no Identities in it " "anywhere to be found")
+    assert [] == Identity.find_seeds(
+        "Some string with no Identities in it anywhere to be found"
+    )

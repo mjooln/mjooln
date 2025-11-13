@@ -1,6 +1,15 @@
 import pytest
 
-from mjooln import MINIMUM_WORD_LENGTH, PIXIE, AngryElf, BadWord, Key, NotAnInteger, PixieInPipeline, Word
+from mjooln import (
+    MINIMUM_WORD_LENGTH,
+    PIXIE,
+    AngryElf,
+    BadWord,
+    Key,
+    NotAnInteger,
+    PixieInPipeline,
+    Word,
+)
 
 
 def test_word():

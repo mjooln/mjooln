@@ -82,14 +82,22 @@ def test_words():
 
 
 def test_parts():
-    assert Key("one_word__two_word__three_word").parts() == ["one_word", "two_word", "three_word"]
+    assert Key("one_word__two_word__three_word").parts() == [
+        "one_word",
+        "two_word",
+        "three_word",
+    ]
     assert Key("one_word__three_word").parts() == ["one_word", "three_word"]
 
 
 def test_branch():
-    assert Key("one_word__two_word__three_word").branch() == "one_word/two_word/three_word"
+    assert (
+        Key("one_word__two_word__three_word").branch() == "one_word/two_word/three_word"
+    )
     assert Key("one_word__three_word").branch() == "one_word/three_word"
-    assert Key("one_word__two_word__three_word") == Key.from_branch("one_word/two_word/three_word")
+    assert Key("one_word__two_word__three_word") == Key.from_branch(
+        "one_word/two_word/three_word"
+    )
     assert Key("one_word__three_word") == Key.from_branch("one_word/three_word")
 
 
