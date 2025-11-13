@@ -39,7 +39,7 @@ testpypi deploy:
     - uv --version
     - uv build
     # Publish to TestPyPi to verify that publish works. Index testpypi is defined in pyproject.toml
-    - uv publish-token "$TESTPYPI_TOKEN" --index testpypi
+    - uv publish --token "$TESTPYPI_TOKEN" --index testpypi
 
 testpypi install:
   stage: testpypi install
