@@ -32,7 +32,13 @@ class Doc2(Doc):
 
 
 class Doc3(Doc):
-    def __init__(self, zulu=Zulu(), key=Key("some__key"), identity=Identity(), folder=Folder("~/somewhere/home")):
+    def __init__(
+        self,
+        zulu=Zulu(),
+        key=Key("some__key"),
+        identity=Identity(),
+        folder=Folder("~/somewhere/home"),
+    ):
         super()
         self.zulu = zulu
         self.key = key
@@ -70,7 +76,7 @@ def test_doc2():
     assert doc2b.to_dict() == doc2.to_dict()
 
     yaml_str = "a: 3\nb: 5.5\nc: text\nd:\n  a: 3\n  b: 5.5\n  c: text\n"
-    json_str = '{"a": 3, "b": 5.5, "c": "text", ' '"d": {"a": 3, "b": 5.5, "c": "text"}}'
+    json_str = '{"a": 3, "b": 5.5, "c": "text", "d": {"a": 3, "b": 5.5, "c": "text"}}'
     assert doc2.to_yaml() == yaml_str
     assert doc2.to_json() == json_str
 

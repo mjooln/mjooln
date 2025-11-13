@@ -23,3 +23,6 @@ megalinter-reports/
 
 # Requirements file created only for running megalinter locally in container
 requirements.txt
+
+# Pinned python version for development purposes
+.python-version

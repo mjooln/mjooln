@@ -1,65 +1,48 @@
-image:
-cache:
-  key: "project-${CI_JOB_NAME}"
-  paths:
-    - .cache/pip
-    - .venv
-    - .mypy_cache/
-    - .ruff_cache/
+image: python:3
 
 before_script:
   - pip install --upgrade pip
-  - pip install poetry
-  - poetry config virtualenvs.in-project true
-  - poetry install --with dev
+  - pip install uv
+  - uv sync
 
 stages:
-  - format_typecheck
+  - lint_format_typecheck
   - test
   - testpypi deploy
   - testpypi install
   - deploy
 
-format_typecheck:
-  stage: format_typecheck
+lint_format_typecheck:
+  stage: lint_format_typecheck
   image: python:3
   script:
-    - poetry run ruff check .
-    - poetry run ruff format --check
-    - poetry run mypy mjooln tests
-
+    - make lint
+    - make format
+    - make typecheck
 
 test:
   stage: test
   parallel:
     matrix:
-      - PY_VERSION: [ "3.9", "3" ]
+      - PY_VERSION: [ "3.11", "3" ]
   image: "python:${PY_VERSION}"
-  before_script:
-    - python -m pip install --upgrade pip
-    - pip install poetry
-    - poetry install --with dev
   script:
-    - poetry run pytest tests -q
+    - uv run pytest
 
 
 testpypi deploy:
   stage: testpypi deploy
-  image: python:3
   only:
     - master
   script:
     - python --version
-    - pip install poetry
-    - poetry --version
-    - poetry config repositories.test-pypi https://test.pypi.org/legacy/
-    - poetry config pypi-token.test-pypi $TESTPYPI_TOKEN
-    - poetry publish --build -r test-pypi
+    - uv --version
+    - uv build
+    # Publish to TestPyPi to verify that publish works
+    - uv publish --token "$TESTPYPI_TOKEN" --repository-url "https://test.pypi.org/legacy/"
 
-# TODO: Execute on different versions of python
 testpypi install:
   stage: testpypi install
-  image: python:3
   only:
     - master
   before_script:
@@ -68,7 +51,7 @@ testpypi install:
     - echo "Upgrade pip"
     - pip install --upgrade pip
     - echo "Install module from testpypi"
-    - pip install --index-url https://test.pypi.org/simple --extra-index-url https://pypi.org/simple mjooln
+    - pip install --index-url https://test.pypi.org/simple mjooln
     - echo "Installation from test.pypi OK"
     - echo "Install dependencies for test"
     - pip install pandas
@@ -80,15 +63,12 @@ testpypi install:
 
 pypi deploy:
   stage: deploy
-  image: python:3
   only:
     - master
   script:
     - python --version
-    - pip install poetry
-    - poetry --version
-    - poetry config pypi-token.pypi $PYPI_TOKEN
-    - poetry build
-    - poetry publish
+    - uv --version
+    - uv build
+    - uv publish --token "$PYPI_TOKEN"
 
   when: manual
