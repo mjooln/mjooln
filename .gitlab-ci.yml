@@ -47,12 +47,14 @@ testpypi install:
     - master
   before_script:
     - echo "Remove local repository"
-    - rm -rf src tests
+    - rm -rf src
     - echo "Upgrade pip"
     - pip install --upgrade pip
     - echo "Install module from testpypi (extra index url is for dependencies)"
     - pip install --index-url https://test.pypi.org/simple --extra-index-url https://pypi.org/simple mjooln
     - echo "Installation from test.pypi OK"
+    - echo "Print mjooln version"
+    - python -c "import mjooln; print(mjooln.__version__)"
     - echo "Install dependencies for test"
     - pip install pandas
     - pip install pytest
