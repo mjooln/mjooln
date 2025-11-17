@@ -1,6 +1,8 @@
 import pytest
 
-from mjooln import CLASS_SEPARATOR, Atom, AtomError, Identity, Key, Zulu
+from mjooln.environment import CLASS_SEPARATOR
+from mjooln.exception import AtomError
+from mjooln import Atom, Identity, Key, Zulu
 
 
 def test_atom():
@@ -66,32 +68,17 @@ def test_sort():
     sorted.sort()
     assert ordered == sorted
 
+def test_atom_to_dict():
+    atom = Atom("test")
+    di = atom.to_dict()
+    assert di["key"] == "test"
+    assert di["zulu"] == atom.zulu().iso()
+    assert di["identity"] == atom.identity().classic()
 
-def test_atom_doc():
-    a = Atom("test_me")
-    dic = a.to_dict()
-    doc = a.to_doc()
-    assert dic["identity"] == doc["identity"]
-    assert dic["zulu"] == a.zulu()
-    assert dic["key"] == a.key()
-    assert doc["zulu"] == a.zulu().iso()
-    assert doc["key"] == str(a.key())
-    assert doc["identity"] == str(a.identity())
+    atom2 = Atom.from_dict(di)
+    assert atom == atom2
+    assert atom.seed() == atom2.seed()
 
-    b = Atom.from_doc(doc)
-    assert a == b
-    c = Atom(**dic)
-    assert a == c
-
-    a = Atom("test_yaml")
-    ay = a.to_yaml()
-    b = Atom.from_yaml(ay)
-    assert a == b
-
-    a = Atom("test_json")
-    aj = a.to_json()
-    b = Atom.from_json(aj)
-    assert a == b
 
 
 def test_is_atom():

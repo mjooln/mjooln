@@ -2,7 +2,8 @@ import os
 
 import pytest
 
-from mjooln import Path, PathError, Zulu
+from mjooln.exception import PathError
+from mjooln import Path, Zulu
 
 _num_items = 3
 

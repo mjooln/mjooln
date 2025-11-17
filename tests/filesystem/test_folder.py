@@ -1,6 +1,7 @@
 import pytest
 
-from mjooln import File, Folder, FolderError, Key, PathError, Word
+from mjooln.exception import FolderError, PathError
+from mjooln import File, Folder, Key, Word
 
 
 def test_touch(tmp_folder):

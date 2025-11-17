@@ -1,6 +1,8 @@
 import pytest
 
-from mjooln import PIXIE, InvalidKey, Key, PixieInPipeline, Word
+from mjooln.environment import PIXIE
+from mjooln.exception import PixieInPipeline, InvalidKey
+from mjooln import Key, Word
 
 
 def test_key():

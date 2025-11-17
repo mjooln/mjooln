@@ -3,7 +3,8 @@ import datetime
 import pytest
 import pytz
 
-from mjooln import BadSeed, Zulu, ZuluError
+from mjooln.exception import ZuluError, BadSeed
+from mjooln import Zulu
 
 samples = [
     (
