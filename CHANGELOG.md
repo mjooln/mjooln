@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v0.10.1]
+
+### Added
+
+- Classes `Keys` and `Atoms` for simplified list handling of the primitives
+
 ## [v0.10.0] [BREAKING]
 
 ### Changed
