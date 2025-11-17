@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [v0.10.0] [BREAKING]
+
+### Changed
+
+- Refactored folder structure and moved classes into separate files
+- Moved constants to separate environment module
+
+### Removed
+
+- [BREAKING] Deleted classes `Dic` and `Doc`. Use `dataclass` or `pydantic`
+- [BREAKING] Removed unnecessary imports from main module. Mainly exceptions and constants
+- Deleted `experimental` module with tests
+
+### Added
+
+- Abstract class `Serializable` with basic `to_dict` and `from_dict` methods
+- Class `Serializer` with methods for `loads`/`dumps` JSON/YAML
+
 ## [v0.9.0] [BREAKING]
 
 ### Added

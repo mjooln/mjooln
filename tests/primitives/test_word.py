@@ -1,13 +1,9 @@
 import pytest
 
+from mjooln.environment import MINIMUM_WORD_LENGTH, PIXIE
+from mjooln.exception import AngryElf, NotAnInteger, PixieInPipeline, BadWord
 from mjooln import (
-    MINIMUM_WORD_LENGTH,
-    PIXIE,
-    AngryElf,
-    BadWord,
     Key,
-    NotAnInteger,
-    PixieInPipeline,
     Word,
 )
 

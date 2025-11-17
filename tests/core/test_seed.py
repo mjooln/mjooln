@@ -1,6 +1,7 @@
 import pytest
 
-from mjooln import BadSeed, Seed
+from mjooln.exception import BadSeed
+from mjooln import Seed
 
 
 @pytest.fixture()
