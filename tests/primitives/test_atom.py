@@ -68,6 +68,7 @@ def test_sort():
     sorted.sort()
     assert ordered == sorted
 
+
 def test_atom_to_dict():
     atom = Atom("test")
     di = atom.to_dict()
@@ -78,7 +79,6 @@ def test_atom_to_dict():
     atom2 = Atom.from_dict(di)
     assert atom == atom2
     assert atom.seed() == atom2.seed()
-
 
 
 def test_is_atom():
