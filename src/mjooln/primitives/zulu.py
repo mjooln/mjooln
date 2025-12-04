@@ -246,11 +246,15 @@ class Zulu(datetime.datetime, Seed, Glass):
         elif len(args) == 1 and len(kwargs) == 0:
             arg = args[0]
             if isinstance(arg, str):
-                raise ZuluError(
-                    "Cannot instantiate Zulu with a string. Use "
-                    "Zulu.from_iso(), Zulu.from_seed(), "
-                    "Zulu.from_string() or Zulu.parse()"
-                )
+                if cls.is_seed(arg):
+                    return cls.from_seed(arg)
+                elif cls.is_iso(arg):
+                    return cls.from_iso(arg)
+                else:
+                    raise ZuluError(
+                        "Cannot instantiate Zulu. String is not recognized as isostring or seed: "
+                        f"{arg}"
+                    )
             elif isinstance(arg, float):
                 raise ZuluError(
                     f"Cannot create Zulu object from a float: "
@@ -258,33 +262,19 @@ class Zulu(datetime.datetime, Seed, Glass):
                     f"use Zulu.from_epoch()"
                 )
             elif isinstance(arg, Zulu):
-                raise ZuluError(
-                    f"Input argument is already Zulu: {arg}. "
-                    f"Use Zulu.glass() to allow passthrough"
-                )
+                return arg
             elif isinstance(arg, datetime.datetime):
                 ts = arg
                 if not ts.tzinfo:
                     raise ZuluError(
                         "Cannot create Zulu from datetime if "
-                        "datetime object does not have timezone "
-                        "info. Use Zulu.from_unaware()"
+                        "datetime object does not have timezone."
                     )
                 ts = ts.astimezone(pytz.UTC)
             else:
                 raise ZuluError(
                     f"Unable to interpret input argument: {arg} [{type(arg).__name__}]"
                 )
-        else:
-            # Handle input as regular datetime input (year, month, day etc)
-            try:
-                ts = datetime.datetime(*args)
-            except TypeError as te:
-                raise ZuluError from te
-            # Add timezone info if missing (assume utc, of course)
-            if not ts.tzinfo:
-                ts = ts.replace(tzinfo=pytz.UTC)
-
         # Create actual object
         args = tuple(
             [
