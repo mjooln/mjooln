@@ -25,7 +25,7 @@ from mjooln.exception import IdentityError
 from mjooln.core import Seed, Glass
 
 
-class Identity(Seed, Glass):
+class Identity(str):
     """UUID string generator with convenience functions
 
     Inherits str, and is therefore an immutable string, with a fixed format
@@ -50,7 +50,14 @@ class Identity(Seed, Glass):
         r"[0-9a-f]{8}\-[0-9a-f]{4}\-[0-9a-f]{4}\-[0-9a-f]{4}" r"\-[0-9a-f]{12}"
     )
     REGEX_COMPACT = r"[0-9a-f]{32}"
-    LENGTH = 36
+
+    _REGEX = re.compile(REGEX)
+    _REGEX_CLASSIC = re.compile(REGEX_CLASSIC)
+    _REGEX_COMPACT = re.compile(REGEX_COMPACT)
+
+    @classmethod
+    def is_seed(cls, str_: str):
+        return cls._REGEX.fullmatch(str_) is not None
 
     @classmethod
     def from_seed(cls, seed: str):
@@ -68,10 +75,7 @@ class Identity(Seed, Glass):
 
         :rtype: bool
         """
-        if len(classic) != 36:
-            return False
-        _regex_exact = rf"^{cls.REGEX_CLASSIC}$"
-        return re.compile(_regex_exact).match(classic) is not None
+        return cls._REGEX_CLASSIC.fullmatch(classic) is not None
 
     @classmethod
     def from_classic(cls, classic: str):
@@ -90,10 +94,7 @@ class Identity(Seed, Glass):
 
         :rtype: bool
         """
-        if len(compact) != 32:
-            return False
-        _regex_exact = rf"^{cls.REGEX_COMPACT}$"
-        return re.compile(_regex_exact).match(compact) is not None
+        return cls._REGEX_COMPACT.fullmatch(compact) is not None
 
     @classmethod
     def from_compact(cls, compact: str):
@@ -107,87 +108,52 @@ class Identity(Seed, Glass):
         ).upper()
         return cls(compact)
 
-    @classmethod
-    def elf(cls, input_):
-        """
-        Try to create an identity based on input
-
-        :raises AngryElf: If an identity cannot be created
-        :rtype: Identity
-        """
-        if isinstance(input_, Identity):
-            return input_
-        elif isinstance(input_, str):
-            if cls.is_seed(input_):
-                return cls(input_)
-            elif cls.is_classic(input_):
-                return cls.from_classic(input_)
-            elif cls.is_compact(input_):
-                return cls.from_compact(input_)
-            elif cls.is_classic(input_.lower()):
-                return cls.from_classic(input_.lower())
-            elif cls.is_compact(input_.lower()):
-                return cls.from_compact(input_.lower())
-
-            # Try to find one or more identities in string
-            ids = cls.find_seeds(input_)
-            if len(ids) > 0:
-                # If found, return the first
-                return ids[0]
-        raise IdentityError(
-            f"This useless excuse for a string has no soul, "
-            f"and hence no identity: '{input_}'"
-        )
-
-    def __init__(self, identity: str | None = None):
+    def __new__(cls, identity: str | None = None):
         if not identity:
             identity = str(uuid.uuid4()).replace("-", "_").upper()
-        elif not self.is_seed(identity):
+            return super().__new__(cls, identity)
+        elif isinstance(identity, cls):
+            return identity
+        elif cls.is_seed(identity):
+            return super().__new__(cls, identity)
+        elif cls.is_compact(identity):
+            return cls.from_compact(identity)
+        elif cls.is_classic(identity):
+            return cls.from_classic(identity)
+        else:
             raise IdentityError(f"String is not valid identity: {identity}")
-        self.__identity = identity
-
-    def __str__(self):
-        return self.__identity
-
-    def __eq__(self, other):
-        return str(self) == str(other)
-
-    def __lt__(self, other):
-        return str(self) < str(other)
-
-    def __gt__(self, other):
-        return str(self) > str(other)
-
-    def __le__(self, other):
-        return str(self) <= str(other)
-
-    def __ge__(self, other):
-        return str(self) >= str(other)
-
-    def __hash__(self):
-        return hash(self.__identity)
 
     def __repr__(self):
-        return f"Identity('{self.__identity}')"
+        return f"Identity('{self}')"
 
+    @property
     def classic(self):
         """
         Return uuid string on classic format::
 
-            Identity().classic()
+            Identity().classic
                 '18a9e538-3b5e-4442-b2b9-f728fbe8f240'
 
         :rtype: str
         """
-        return self.__identity.replace("_", "-").lower()
+        return self.replace("_", "-").lower()
 
+    @property
     def compact(self):
         """
         Return uuid string on compact format::
 
-            Identity().compact()
+            Identity().compact
                 '18a9e5383b5e4442b2b9f728fbe8f240'
 
         :rtype: str
         """
-        return self.__identity.replace("_", "").lower()
+        return self.replace("_", "").lower()
+
+
+if __name__ == '__main__':
+    i = Identity()
+
+    print(i)
+    print(i.classic)
+    print(i.compact)
