@@ -341,7 +341,6 @@ class Zulu(datetime.datetime, Seed, Glass):
                 iso = iso.replace("+", ".000000+")
         return iso
 
-
     def add(self, days=0, hours=0, minutes=0, seconds=0, microseconds=0, weeks=0):
         """
         Adds the input to current Zulu object and returns a new one
@@ -356,7 +355,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: Current object plus added delta
         :rtype: Zulu
         """
-        delta = self.delta(
+        delta = datetime.timedelta(
             days=days,
             hours=hours,
             minutes=minutes,
