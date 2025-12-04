@@ -264,45 +264,35 @@ class Zulu(datetime.datetime, Seed, Glass):
             elif isinstance(arg, Zulu):
                 return arg
             elif isinstance(arg, datetime.datetime):
-                ts = arg
-                if not ts.tzinfo:
+                if arg.tzinfo is None:
                     raise ZuluError(
-                        "Cannot create Zulu from datetime if "
-                        "datetime object does not have timezone."
+                        "Cannot create Zulu from datetime without timezone info"
                     )
-                ts = ts.astimezone(pytz.UTC)
+                ts = arg.astimezone(datetime.UTC)
             else:
                 raise ZuluError(
                     f"Unable to interpret input argument: {arg} [{type(arg).__name__}]"
                 )
-        # Create actual object
-        args = tuple(
-            [
-                ts.year,
-                ts.month,
-                ts.day,
-                ts.hour,
-                ts.minute,
-                ts.second,
-                ts.microsecond,
-                ts.tzinfo,
-            ]
+        else:
+            # Handle multiple args as (year, month, day, ...) constructor
+            ts = datetime.datetime(*args, **kwargs)
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=datetime.UTC)
+            else:
+                ts = ts.astimezone(datetime.UTC)
+
+        # Create the actual datetime object
+        return super().__new__(
+            cls,
+            ts.year,
+            ts.month,
+            ts.day,
+            ts.hour,
+            ts.minute,
+            ts.second,
+            ts.microsecond,
+            datetime.UTC,
         )
-        self = super().__new__(cls, *args)
-        seed = self.strftime(self._FORMAT)
-        self.str = self._ZuluStr(  # type: ignore
-            year=seed[:4],
-            month=seed[4:6],
-            day=seed[6:8],
-            hour=seed[9:11],
-            minute=seed[11:13],
-            second=seed[13:15],
-            microsecond=seed[16:22],
-            date=seed[:8],
-            time=seed[9:15],
-            seed=seed,
-        )
-        return self
 
     def __str__(self):
         return self.str.seed  # type: ignore
