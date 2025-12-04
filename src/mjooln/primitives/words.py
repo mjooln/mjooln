@@ -1,0 +1,51 @@
+from .word import Word
+
+
+class Words:
+    """Mutable collection of Word objects"""
+
+    def __init__(self, words: list[Word | str]):
+        self._words = [Word(w) if isinstance(w, str) else w for w in words]
+
+    def __str__(self):
+        return "[" + ", ".join([str(w) for w in self._words]) + "]"
+
+    def __repr__(self):
+        return "[" + ", ".join([w.__repr__() for w in self._words]) + "]"
+
+    def __len__(self):
+        return len(self._words)
+
+    def __iter__(self):
+        return iter(self._words)
+
+    def __getitem__(self, i: int | slice):
+        return self._words[i]
+
+    def __iadd__(self, other):
+        if isinstance(other, str) or isinstance(other, Word):
+            self._words.append(Word(other) if isinstance(other, str) else other)
+        elif isinstance(other, Words):
+            self._words += other._words
+        else:
+            raise TypeError(f"Invalid type {type(other)}")
+        return self
+
+    def append(self, word: str | Word):
+        if isinstance(word, str):
+            word = Word(word)
+        self._words.append(word)
+
+    def unique(self):
+        """Return new Words with unique words only"""
+        return Words(list(set(self._words)))
+
+    @property
+    def first(self):
+        """Return first word or None if empty"""
+        return self._words[0] if self._words else None
+
+    @property
+    def last(self):
+        """Return last word or None if empty"""
+        return self._words[-1] if self._words else None
