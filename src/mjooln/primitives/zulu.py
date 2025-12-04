@@ -190,67 +190,7 @@ class Zulu(datetime.datetime, Seed, Glass):
             )
         return cls()
 
-    @classmethod
-    def _from_unaware(cls, ts, tz=None):
-        if not tz:
-            raise ZuluError(
-                "No timezone info. Set timezone to use "
-                "with 'tz=<timezone string>'. 'local' will "
-                "use local timezone info. Use "
-                "Zulu.all_timezones() for a list of actual "
-                "timezones"
-            )
-        return ts.replace(tzinfo=cls._tz_from_name(tz))
 
-    @classmethod
-    def _elf(cls, ts, tz=None):
-        # Takes a datetime.datetime object and adds the input tzinfo if
-        # none is present
-        if not ts.tzinfo:
-            ts = cls._from_unaware(ts, tz=tz)
-        return ts
-
-    @classmethod
-    def from_unaware(cls, ts, tz="utc"):
-        """Create Zulu from timezone unaware datetime
-
-        :param ts: Unaware time stamp
-        :type ts: datetime.datetime
-        :param tz: Time zone, with 'utc' as default.
-            'local' will use local time zone
-        :rtype: Zulu
-        """
-        if ts.tzinfo:
-            raise ZuluError(
-                f"Input datetime already has "
-                f"time zone info: {ts}. "
-                f"Use constructor or Zulu.elf()"
-            )
-        else:
-            ts = cls._from_unaware(ts, tz=tz)
-        return cls(ts)
-
-    @classmethod
-    def from_unaware_local(cls, ts):
-        """
-        Create Zulu from timezone unaware local timestamp
-
-        :param ts: Timezone unaware datetime
-        :type ts: datetime.datetime
-        :rtype: Zulu
-        """
-        return cls.from_unaware(ts, tz="local")
-
-    @classmethod
-    def from_unaware_utc(cls, ts):
-        """
-        Create Zulu from timezone unaware UTC timestamp
-
-        :param ts: Timezone unaware datetime
-        :type ts: datetime.datetime
-        :rtype: Zulu
-        """
-        return cls.from_unaware(ts, tz="utc")
 
     @classmethod
     def _parse_iso(cls, iso: str):
@@ -259,8 +199,9 @@ class Zulu(datetime.datetime, Seed, Glass):
             ts = ts.astimezone(pytz.utc)
         return ts
 
+
     @classmethod
-    def from_iso(cls, str_: str, tz=None):
+    def from_iso(cls, str_: str):
         """
         Create Zulu object from ISO 8601 string
 
@@ -269,18 +210,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: Zulu
         :rtype: Zulu
         """
-        ts = cls._parse_iso(str_)
-        if tz and not ts.tzinfo:
-            ts = cls._from_unaware(ts, tz)
-        elif ts.tzinfo and tz:
-            raise ZuluError(
-                "Timezone info found in ISO string as well as "
-                "input timezone argument (tz). Keep tz=None, "
-                "or use Zulu.elf()"
-            )
-        elif not tz and not ts.tzinfo:
-            raise ZuluError("No timezone info in neither ISO string nor tz argument")
-        return cls(ts)
+        return cls(datetime.datetime.fromisoformat(str_))
 
     @classmethod
     def _parse(cls, ts_str: str, pattern: str):
