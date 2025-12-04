@@ -191,15 +191,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         return cls()
 
 
-
-    @classmethod
-    def _parse_iso(cls, iso: str):
-        ts = dateparser(iso)
-        if ts.tzinfo and str(ts.tzinfo) == "tzutc()":
-            ts = ts.astimezone(pytz.utc)
-        return ts
-
-
     @classmethod
     def from_iso(cls, str_: str):
         """
@@ -227,11 +218,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         return cls(ts)
 
     @classmethod
-    def _from_epoch(cls, epoch):
-        return datetime.datetime.fromtimestamp(epoch, datetime.UTC)
-        # return datetime.datetime.utcfromtimestamp(epoch).replace(tzinfo=pytz.UTC)
-
-    @classmethod
     def from_epoch(cls, epoch):
         """
         Create Zulu object from UNIX Epoch
@@ -241,27 +227,7 @@ class Zulu(datetime.datetime, Seed, Glass):
         :return: Zulu instance
         :rtype: Zulu
         """
-        ts = cls._from_epoch(epoch)
-        return cls(ts)
-
-    @classmethod
-    def _fill_args(cls, args):
-        if len(args) < 8:
-            # From date
-            args = list(args)
-            args += (8 - len(args)) * [0]
-            if args[1] == 0:
-                args[1] = 1
-            if args[2] == 0:
-                args[2] = 1
-            args = tuple(args)
-
-        if args[-1] not in [None, 0, pytz.utc]:
-            raise ZuluError(f"Zulu can only be UTC. Invalid timezone: {args[-1]}")
-
-        args = list(args)
-        args[-1] = pytz.utc
-        return tuple(args)
+        return cls(datetime.datetime.fromtimestamp(epoch, datetime.UTC))
 
     @classmethod
     def glass(cls, *args, **kwargs):
@@ -272,94 +238,6 @@ class Zulu(datetime.datetime, Seed, Glass):
                 return cls.from_str(args[0])
         else:
             return cls(*args, **kwargs)
-
-    @classmethod
-    def elf(cls, *args, tz="local"):
-        """
-        General input Zulu constructor
-
-        Takes the same inputs as constructor, and also allows Zulu
-        objects to pass through. If timeozone is missing it will assume the input
-        timezone ``tz``, which is set to local as default
-
-        It takes both seed strings and iso strings::
-
-            Zulu.elf('20201112T213732u993446Z')
-                Zulu(2020, 11, 12, 21, 37, 32, 993446)
-
-            Zulu.elf('2020-11-12T21:37:32.993446+00:00')
-                Zulu(2020, 11, 12, 21, 37, 32, 993446)
-
-        It takes UNIX epoch::
-
-            e = Zulu(2020, 1, 1).epoch()
-            e
-                1577836800.0
-            Zulu.elf(e)
-                Zulu(2020, 1, 1)
-
-        It will guess the missing values if input integers are not a full date
-        and/or time::
-
-            Zulu.elf(2020)
-                Zulu(2020, 1, 1)
-
-            Zulu.elf(2020, 2)
-                Zulu(2020, 2, 1)
-
-            Zulu.elf(2020,1,1,10)
-                Zulu(2020, 1, 1, 10, 0, 0)
-
-        .. warning:: Elves are fickle
-
-        :raise AngryElf: If an instance cannot be created from the given input
-        :param args: Input arguments
-        :param tz: Time zone to assume if missing. 'local' will use local
-            time zone. Use :meth:`all_timezones` for a list of actual
-            timezones. Default is 'local'
-        :return: Best guess Zulu object
-        :rtype: Zulu
-        """
-        ts = None
-        if len(args) == 0:
-            return cls()
-        elif len(args) > 1:
-            args = cls._fill_args(args)
-            ts = datetime.datetime(*args)
-            if not ts.tzinfo:
-                ts = cls._from_unaware(ts, tz)
-        elif len(args) == 1:
-            arg = args[0]
-            if isinstance(arg, Zulu):
-                return arg
-            elif isinstance(arg, datetime.datetime):
-                # Add timzone if missing
-                ts = cls._elf(arg, tz=tz)
-                return cls(ts)
-            elif isinstance(arg, float):
-                return cls.from_epoch(arg)
-            elif isinstance(arg, int):
-                # Instantiate as start of year
-                return cls(arg, 1, 1)
-            elif isinstance(arg, str):
-                if cls.is_seed(arg):
-                    return cls.from_seed(arg)
-                elif cls.is_iso(arg):
-                    ts = cls._parse_iso(arg)
-                    # Add timzone if missing
-                    ts = cls._elf(ts, tz=tz)
-                else:
-                    raise ZuluError(
-                        f"String is neither zulu, nor ISO: {arg}. "
-                        f"Use Zulu.parse() and enter the format "
-                        f"yourself"
-                    )
-            else:
-                raise ZuluError(
-                    f"Found no way to interpret input "
-                    f"argument as Zulu: {arg} [{type(arg)}]"
-                )
-        return cls(ts)
 
     @classmethod
     def range(cls, start=None, n=10, delta=datetime.timedelta(hours=1)):
