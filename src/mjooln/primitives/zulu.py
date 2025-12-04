@@ -302,6 +302,11 @@ class Zulu(datetime.datetime, Seed):
         numstr = ", ".join([str(x) for x in nums])
         return f"Zulu({numstr})"
 
+    @property
+    def seed(self):
+        """Return seed format string"""
+        return self.strftime(self.FORMAT)
+    
     def epoch(self):
         """
         Get UNIX epoch (seconds since January 1st 1970)
