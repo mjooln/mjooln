@@ -136,24 +136,35 @@ class Zulu(datetime.datetime, Seed):
         ],
     )
 
-    _FORMAT = "%Y%m%dT%H%M%Su%fZ"
-    REGEX = r"\d{8}T\d{6}u\d{6}Z"
-    LENGTH = 23
+    FORMAT = "%Y%m%dT%H%M%Su%fZ"
+    SEED_REGEX = r"\d{8}T\d{6}u\d{6}Z"
 
-    ISO_REGEX_STRING = (
-        r"^(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-"
+    ISO_REGEX = (
+        r"(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-"
         r"(3[01]|0[1-9]|[12][0-9])T(2[0-3]|[01][0-9]):"
         r"([0-5][0-9]):([0-5][0-9])(\.[0-9]+)?(Z|[+-]"
-        r"(?:2[0-3]|[01][0-9]):[0-5][0-9])?$"
+        r"(?:2[0-3]|[01][0-9]):[0-5][0-9])?"
     )
-    ISO_REGEX = re.compile(ISO_REGEX_STRING)
+
+    _SEED_REGEX = re.compile(SEED_REGEX)
+    _ISO_REGEX = re.compile(ISO_REGEX)
 
     ############################################################################
     # String methods
     ############################################################################
 
     @classmethod
-    def is_iso(cls, st: str):
+    def is_seed(cls, str_: str) -> bool:
+        """
+        Checks if input string is an exact match for seed
+
+        :param str_: Input string
+        :return: True if input string is seed, False if not
+        """
+        return cls._SEED_REGEX.fullmatch(str_) is not None
+
+    @classmethod
+    def is_iso(cls, str_: str) -> bool:
         """
         Check if input string is
         `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_
@@ -165,7 +176,7 @@ class Zulu(datetime.datetime, Seed):
         :rtype: bool
         """
 
-        return cls.ISO_REGEX.match(st) is not None
+        return cls._ISO_REGEX.fullmatch(str_) is not None
 
     ############################################################################
     # Create methods
@@ -210,7 +221,7 @@ class Zulu(datetime.datetime, Seed):
         """
         if not cls.is_seed(seed):
             raise ZuluError(f"String is not Zulu seed: {seed}")
-        ts = datetime.datetime.strptime(seed, cls._FORMAT)
+        ts = datetime.datetime.strptime(seed, cls.FORMAT)
         ts = ts.replace(tzinfo=datetime.UTC)
         return cls(ts)
 
