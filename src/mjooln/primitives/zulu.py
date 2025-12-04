@@ -256,11 +256,7 @@ class Zulu(datetime.datetime, Seed, Glass):
                         f"{arg}"
                     )
             elif isinstance(arg, float):
-                raise ZuluError(
-                    f"Cannot create Zulu object from a float: "
-                    f"{arg}; If float is unix epoch, "
-                    f"use Zulu.from_epoch()"
-                )
+                return cls.from_epoch(arg)
             elif isinstance(arg, Zulu):
                 return arg
             elif isinstance(arg, datetime.datetime):
@@ -319,26 +315,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         :rtype: float
         """
         return self.timestamp()
-
-    @classmethod
-    def from_str(cls, st: str):
-        """
-        Converts seed or iso string to Zulu
-
-        :param st: Seed or iso string
-        :rtype: Zulu
-        """
-        if cls.is_seed(st):
-            return cls.from_seed(st)
-        elif cls.is_iso(st):
-            return cls.from_iso(st)
-        else:
-            raise ZuluError(
-                f"Unknown string format (neither seed nor iso): "
-                f"{st}; "
-                f"Use Zulu.parse() to specify format pattern and "
-                f"timezone"
-            )
 
     def iso(self, full=False):
         """Create `ISO 8601 <https://en.wikipedia.org/wiki/ISO_8601>`_ string
