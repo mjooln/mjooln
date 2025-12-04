@@ -58,13 +58,17 @@ class Words:
                startswith: str | None=None,
                endswith: str | None=None,
                contains: str | None=None):
-        res = self.copy()
+        res = self._words.copy()  # Start with a list copy
+
         if startswith:
             res = [x for x in res if x.startswith(startswith)]
+
         if endswith:
             res = [x for x in res if x.endswith(endswith)]
+
         if contains:
-            res = [x for x in res if x.contains(contains)]
-        return res
+            res = [x for x in res if contains in x]
+
+        return Words(res)  # Return new Words object
 
 
