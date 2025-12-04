@@ -171,44 +171,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         return cls.ISO_REGEX.match(st) is not None
 
     ############################################################################
-    # Timezone methods
-    ############################################################################
-
-    @classmethod
-    def all_timezones(cls):
-        """
-        Returns a list of all allowed timezone names
-
-        Timezone \'local\' will return a datetime object with local timezone,
-        but is not included in this list
-
-        Wrapper for :meth:`pytz.all_timezones`
-
-        :return: List of timezones
-        :rtype: list
-        """
-        return pytz.all_timezones
-
-    @classmethod
-    def _to_utc(cls, ts):
-        return ts.astimezone(pytz.utc)
-
-    @classmethod
-    def _tz_from_name(cls, tz="utc"):
-        if tz == "local":
-            tz = dateutil.tz.tzlocal()  # type: ignore
-        else:
-            try:
-                tz = pytz.timezone(tz)
-            except pytz.exceptions.UnknownTimeZoneError:
-                raise ZuluError(
-                    f"Unknown timezone: '{tz}'. "
-                    f"Use Zulu.all_timezones() for a list "
-                    f"of actual timezones"
-                )
-        return tz
-
-    ############################################################################
     # Create methods
     ############################################################################
 
