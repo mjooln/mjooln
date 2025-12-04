@@ -20,17 +20,14 @@
 
 import datetime
 import re
-from dateutil.parser import parse as dateparser  # type: ignore[import-untyped]
 
-import dateutil  # type: ignore[import-untyped]
-import pytz  # type: ignore[import-untyped]
 from collections import namedtuple
 
 from mjooln.exception import ZuluError
-from mjooln.core import Seed, Glass
+from mjooln.core import Seed
 
 
-class Zulu(datetime.datetime, Seed, Glass):
+class Zulu(datetime.datetime, Seed):
     # TODO: Round to millisecond etc. And floor. Check Arrow how its done
 
     """
@@ -213,8 +210,8 @@ class Zulu(datetime.datetime, Seed, Glass):
         """
         if not cls.is_seed(seed):
             raise ZuluError(f"String is not Zulu seed: {seed}")
-        ts = cls._parse(seed, cls._FORMAT)
-        ts = cls._from_unaware(ts, tz="utc")
+        ts = datetime.datetime.strptime(seed, cls._FORMAT)
+        ts = ts.replace(tzinfo=datetime.UTC)
         return cls(ts)
 
     @classmethod
@@ -228,17 +225,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         :rtype: Zulu
         """
         return cls(datetime.datetime.fromtimestamp(epoch, datetime.UTC))
-
-    @classmethod
-    def glass(cls, *args, **kwargs):
-        if len(kwargs) == 0 and len(args) == 1:
-            if isinstance(args[0], Zulu):
-                return args[0]
-            elif isinstance(args[0], str):
-                return cls.from_str(args[0])
-        else:
-            return cls(*args, **kwargs)
-
 
     def __new__(cls, *args, **kwargs):
         if len(args) == 0 and len(kwargs) == 0:
