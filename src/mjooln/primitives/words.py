@@ -49,3 +49,22 @@ class Words:
     def last(self):
         """Return last word or None if empty"""
         return self._words[-1] if self._words else None
+
+    def copy(self):
+        """Return a shallow copy of this Words collection"""
+        return Words(self._words.copy())
+
+    def filter(self,
+               startswith: str | None=None,
+               endswith: str | None=None,
+               contains: str | None=None):
+        res = self.copy()
+        if startswith:
+            res = [x for x in res if x.startswith(startswith)]
+        if endswith:
+            res = [x for x in res if x.endswith(endswith)]
+        if contains:
+            res = [x for x in res if x.contains(contains)]
+        return res
+
+
