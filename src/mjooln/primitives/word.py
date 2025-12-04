@@ -126,7 +126,3 @@ class Word(str):
         """
         return self == self.NONE
 
-
-if __name__ == '__main__':
-    w = Word("simp le")
-    print(w)
