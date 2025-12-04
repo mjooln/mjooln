@@ -27,6 +27,7 @@ from mjooln.exception import ZuluError
 from mjooln.core import Seed
 
 
+
 class Zulu(datetime.datetime, Seed):
     # TODO: Round to millisecond etc. And floor. Check Arrow how its done
 
@@ -287,8 +288,57 @@ class Zulu(datetime.datetime, Seed):
             datetime.UTC,
         )
 
+    class _StrHelper:
+        """Helper for accessing string-formatted datetime components"""
+
+        def __init__(self, zulu):
+            self._zulu = zulu
+
+        @property
+        def year(self):
+            return f"{self._zulu.year:04d}"
+
+        @property
+        def month(self):
+            return f"{self._zulu.month:02d}"
+
+        @property
+        def day(self):
+            return f"{self._zulu.day:02d}"
+
+        @property
+        def hour(self):
+            return f"{self._zulu.hour:02d}"
+
+        @property
+        def minute(self):
+            return f"{self._zulu.minute:02d}"
+
+        @property
+        def second(self):
+            return f"{self._zulu.second:02d}"
+
+        @property
+        def microsecond(self):
+            return f"{self._zulu.microsecond:06d}"
+
+        @property
+        def date(self):
+            return f"{self.year}{self.month}{self.day}"
+
+        @property
+        def time(self):
+            return f"{self.hour}{self.minute}{self.second}"
+
+
+    # In Zulu class:
+    @property
+    def str(self):
+        """Access string-formatted datetime components"""
+        return self._StrHelper(self)
+
     def __str__(self):
-        return self.str.seed  # type: ignore
+        return self.seed
 
     def __repr__(self):
         times = [self.hour, self.minute, self.second]
