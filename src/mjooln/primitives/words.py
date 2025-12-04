@@ -1,4 +1,4 @@
-from .word import Word
+from mjooln.primitives.word import Word
 
 
 class Words:
