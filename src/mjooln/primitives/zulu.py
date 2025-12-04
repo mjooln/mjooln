@@ -341,57 +341,6 @@ class Zulu(datetime.datetime, Seed, Glass):
                 iso = iso.replace("+", ".000000+")
         return iso
 
-    def round_to_ms(self, floor=False):
-        """Round to nearest millisecond
-
-        :rtype: Zulu
-        """
-        mod = self.microsecond % 1000
-        if mod == 0:
-            return self
-        elif floor or mod < 500:
-            return self.add(microseconds=-mod)
-        else:
-            return self.add(microseconds=1000 - mod)
-
-    def floor_to_ms(self):
-        return self.round_to_ms(floor=True)
-
-    def round_to_s(self, floor=False):
-        """Round to nearest second
-
-        :rtype: Zulu
-        """
-        if self.microsecond == 0:
-            return self
-        elif floor or self.microsecond < 50000:
-            return self.add(microseconds=-self.microsecond)
-        else:
-            return self.add(seconds=1, microseconds=-self.microsecond)
-
-    def floor_to_s(self):
-        return self.round_to_s(floor=True)
-
-    @classmethod
-    def delta(cls, days=0, hours=0, minutes=0, seconds=0, microseconds=0, weeks=0):
-        """Wrapper for :meth:`datetime.timedelta`
-
-        :param days: Number of days
-        :param hours: Number of hours
-        :param minutes: Number of minutes
-        :param seconds: Number of seconds
-        :param microseconds: Number of microseconds
-        :param weeks: Number of weeks
-        :return: datetime.timedelta
-        """
-        return datetime.timedelta(
-            days=days,
-            hours=hours,
-            minutes=minutes,
-            seconds=seconds,
-            microseconds=microseconds,
-            weeks=weeks,
-        )
 
     def add(self, days=0, hours=0, minutes=0, seconds=0, microseconds=0, weeks=0):
         """
