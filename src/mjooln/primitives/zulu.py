@@ -213,31 +213,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         return cls(datetime.datetime.fromisoformat(str_))
 
     @classmethod
-    def _parse(cls, ts_str: str, pattern: str):
-        return datetime.datetime.strptime(ts_str, pattern)
-
-    @classmethod
-    def parse(cls, ts_str: str, pattern: str, tz=None):
-        """Parse time stamp string with the given pattern
-
-        :param ts_str: Timestamp string
-        :type ts_str: str
-        :param pattern: Follows standard
-            `python strftime reference <https://strftime.org/>`_
-        :param tz: Timezone to use if timestamp does not have timezone info
-        :return: Zulu
-        """
-        ts = cls._parse(ts_str, pattern)
-        if not ts.tzinfo:
-            ts = cls._from_unaware(ts, tz=tz)
-        elif tz:
-            raise ZuluError(
-                "Cannot have an input timezone argument when "
-                "input string already has timezone information"
-            )
-        return cls(ts)
-
-    @classmethod
     def from_seed(cls, seed: str):
         """
         Create Zulu object from seed string
