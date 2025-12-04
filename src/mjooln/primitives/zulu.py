@@ -341,49 +341,6 @@ class Zulu(datetime.datetime, Seed, Glass):
                 iso = iso.replace("+", ".000000+")
         return iso
 
-    def format(self, pattern):
-        """
-        Format Zulu to string with the given pattern
-
-        Wrapper for :meth:`datetime.datetime.strftime`
-
-        :param pattern: Follows standard
-            `Python strftime reference <https://strftime.org/>`_
-        :return: str
-        """
-        return self.strftime(pattern)
-
-    def to_unaware(self):
-        """
-        Get timezone unaware datetime object in UTC
-
-        :return: Timezone unaware datetime
-        :rtype: datetime.datetime
-        """
-        ts = datetime.datetime.utcfromtimestamp(self.epoch()).replace(tzinfo=pytz.UTC)
-        return ts.replace(tzinfo=None)
-
-    def to_tz(self, tz="local"):
-        """Create regular datetime with input timezone
-
-        For a list of timezones use :meth:`.Zulu.all_timezones()`.
-        'local' is also allowed, although not included in the list
-
-        :param tz: Time zone to use. 'local' will return the local time zone.
-            Default is 'local'
-        :rtype: datetime.datetime
-        """
-        # ts_utc = datetime.datetime.utcfromtimestamp(self.epoch()).replace(tzinfo=pytz.UTC)
-        ts_utc = datetime.datetime.fromtimestamp(self.epoch(), datetime.UTC)
-        return ts_utc.astimezone(self._tz_from_name(tz))
-
-    def to_local(self):
-        """Create regular datetime with local timezone
-
-        :rtype: datetime.datetime
-        """
-        return self.to_tz(tz="local")
-
     def round_to_ms(self, floor=False):
         """Round to nearest millisecond
 
