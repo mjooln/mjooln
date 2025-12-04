@@ -239,24 +239,6 @@ class Zulu(datetime.datetime, Seed, Glass):
         else:
             return cls(*args, **kwargs)
 
-    @classmethod
-    def range(cls, start=None, n=10, delta=datetime.timedelta(hours=1)):
-        """Generate a list of Zulu of fixed intervals
-
-        .. note:: Mainly for dev purposes. There are far better
-            ways of creating a range of timestamps, such as using pandas.
-
-        :param start: Start time Zulu, default is *now*
-        :type start: Zulu
-        :param n: Number of timestamps in range, with default 10
-        :type n: int
-        :param delta: Time delta between items, with default one hour
-        :type delta: datetime.timedelta
-        :rtype: [Zulu]
-        """
-        if not start:
-            start = cls()
-        return [Zulu.elf(start + x * delta) for x in range(n)]
 
     def __new__(cls, *args, **kwargs):
         if len(args) == 0 and len(kwargs) == 0:
