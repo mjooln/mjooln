@@ -3,7 +3,7 @@ from .key import Key, Word
 
 class Keys:
     def __init__(self, keys: list[Key | str]):
-        self._keys = [Key.glass(x) for x in keys]
+        self._keys = [Key(x) for x in keys]
 
     def __str__(self):
         return "[" + ", ".join([str(x) for x in self._keys]) + "]"
@@ -22,7 +22,7 @@ class Keys:
 
     def __iadd__(self, other):
         if isinstance(other, str) or isinstance(other, Key):
-            self._keys.append(Key.glass(other))
+            self._keys.append(Key(other))
         elif isinstance(other, Keys):
             self._keys += other._keys
         else:
@@ -30,7 +30,7 @@ class Keys:
         return self
 
     def append(self, key: str | Key):
-        key = Key.glass(key)
+        key = Key(key)
         self._keys.append(key)
 
     def unique(self):
@@ -45,15 +45,15 @@ class Keys:
     ):
         res = self._keys.copy()
         if first:
-            first = Word.glass(first)
+            first = Word(first)
             res = [x for x in res if x.words()[0] == first]
 
         if last:
-            last = Word.glass(last)
+            last = Word(last)
             res = [x for x in res if x.words()[-1] == last]
 
         if contains:
-            contains = Word.glass(contains)
+            contains = Word(contains)
             res = [x for x in res if contains in x.words()]
 
         if width:

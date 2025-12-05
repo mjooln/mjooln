@@ -24,18 +24,12 @@ import string
 
 from mjooln.exception import (
     BadWord,
-    NotAnInteger,
-    PixieInPipeline,
-    AngryElf,
 )
 from mjooln.environment import (
-    PIXIE,
     MINIMUM_WORD_LENGTH,
     WORD_SEPARATOR,
     CLASS_SEPARATOR,
 )
-from mjooln.core import Seed, Glass
-from mjooln.utils import Text
 
 
 class Word(str):
@@ -69,15 +63,6 @@ class Word(str):
 
     REGEX = r"(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]"
     _REGEX = re.compile(REGEX)
-
-    #: Allowed characters
-    ALLOWED_CHARACTERS = string.ascii_lowercase + string.digits + "_"
-
-    #: Allowed first characters
-    ALLOWED_STARTSWITH = string.ascii_lowercase + string.digits
-
-    #: Allowed last characters
-    ALLOWED_ENDSWITH = string.ascii_lowercase + string.digits
 
     NONE = "n_o_n_e"
 
