@@ -157,6 +157,17 @@ class Key(str):
         words = Words([Word(x) for x in branch.split("/")])
         return cls(words)
 
+    def parts(self, parts: int|slice|None=None, join:bool=False):
+        if parts is None:
+            parts = self.words
+        else:
+            parts = self.words[parts]
+        if join:
+            return str(WORD_SEPARATOR.join(parts))
+        else:
+            return [str(x) for x in parts]
+
+
     def branch(self):
         """Return key as path: 'word1__word2' -> 'word1/word2'"""
         return self.with_separator("/")
@@ -164,3 +175,8 @@ class Key(str):
     def with_separator(self, separator: str):
         """Replace __ separator with custom separator"""
         return separator.join(str(w) for w in self.words)
+
+
+if __name__ == '__main__':
+    key = Key("asdf__asd_asd__asdf")
+    print(key.parts())

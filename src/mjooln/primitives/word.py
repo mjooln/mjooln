@@ -31,7 +31,6 @@ from mjooln.environment import (
     WORD_SEPARATOR,
     CLASS_SEPARATOR,
 )
-from mjooln.primitives.words import Words
 
 
 class Word(str):
@@ -98,7 +97,7 @@ class Word(str):
         elif isinstance(other, Word):
             from mjooln import Key
 
-            return Key(Words([self, other]))
+            return Key([self, other])
         return NotImplemented
 
     def __radd__(self, other):

@@ -330,6 +330,18 @@ class Zulu(datetime.datetime, Seed):
         def time(self):
             return f"{self.hour}{self.minute}{self.second}"
 
+        @property
+        def date_parts(self):
+            return [self.year, self.month, self.day]
+
+        @property
+        def time_parts(self):
+            return [self.hour, self.minute, self.second]
+
+        @property
+        def parts(self):
+            return self.date_parts + self.time_parts
+
 
     # In Zulu class:
     @property
