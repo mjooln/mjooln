@@ -27,7 +27,6 @@ from mjooln.exception import ZuluError
 from mjooln.core import Seed
 
 
-
 class Zulu(datetime.datetime, Seed):
     # TODO: Round to millisecond etc. And floor. Check Arrow how its done
 
@@ -121,22 +120,6 @@ class Zulu(datetime.datetime, Seed):
 
     """
 
-    _ZuluStr = namedtuple(
-        "_ZuluStr",
-        [
-            "year",
-            "month",
-            "day",
-            "hour",
-            "minute",
-            "second",
-            "microsecond",
-            "date",
-            "time",
-            "seed",
-        ],
-    )
-
     FORMAT = "%Y%m%dT%H%M%Su%fZ"
     SEED_REGEX = r"\d{8}T\d{6}u\d{6}Z"
 
@@ -198,7 +181,6 @@ class Zulu(datetime.datetime, Seed):
                 "Zulu is always UTC. Hence the name"
             )
         return cls()
-
 
     @classmethod
     def from_iso(cls, str_: str):
@@ -342,7 +324,6 @@ class Zulu(datetime.datetime, Seed):
         def parts(self):
             return self.date_parts + self.time_parts
 
-
     # In Zulu class:
     @property
     def str(self):
@@ -368,7 +349,7 @@ class Zulu(datetime.datetime, Seed):
     def seed(self):
         """Return seed format string"""
         return self.strftime(self.FORMAT)
-    
+
     def epoch(self):
         """
         Get UNIX epoch (seconds since January 1st 1970)
@@ -428,3 +409,13 @@ class Zulu(datetime.datetime, Seed):
             weeks=weeks,
         )
         return self + delta
+
+    def parts(self, parts: int | slice | None = None, join: bool = False):
+        if parts is None:
+            parts = self.str.parts
+        else:
+            parts = self.str.parts[parts]
+        if join:
+            return str("".join(parts))
+        else:
+            return [str(x) for x in parts]
