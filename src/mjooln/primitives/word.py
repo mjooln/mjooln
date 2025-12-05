@@ -21,6 +21,7 @@
 import logging
 import re
 import string
+from typing import Self
 
 from mjooln.exception import (
     BadWord,
@@ -30,6 +31,7 @@ from mjooln.environment import (
     WORD_SEPARATOR,
     CLASS_SEPARATOR,
 )
+from mjooln.primitives.words import Words
 
 
 class Word(str):
@@ -80,7 +82,7 @@ class Word(str):
         """
         return cls(cls.NONE)
 
-    def __new__(cls, word: str):
+    def __new__(cls, word: str) -> Self:
         if not cls.is_seed(word):
             raise BadWord(f"Invalid word: '{word}'; "
                           f"A word can only have lowercase ascii letters, digits and underscores. "
@@ -96,12 +98,13 @@ class Word(str):
         elif isinstance(other, Word):
             from mjooln import Key
 
-            return Key.from_words([self, other])
+            return Key(Words([self, other]))
         return NotImplemented
 
     def __radd__(self, other):
-        if isinstance(other, str):
+        if isinstance(other, str) or isinstance(other, Word):
             return Word(f"{other}_{self}")
+        return NotImplemented
 
     def is_none(self):
         """

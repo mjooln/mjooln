@@ -134,16 +134,16 @@ class Key(str):
             return Key(words)
         return NotImplemented
 
+    @classmethod
+    def from_branch(cls, branch: str):
+        """Create Key from path-like string: 'some/key/path'"""
+        words = Words([Word(x) for x in branch.split("/")])
+        return cls(words)
 
-if __name__ == '__main__':
-    key = Key("simple")
-    print(key)
-    key1 = Key("simple_enough")
-    print(key1)
-    key2 = Key("not_so__simple")
-    print(key2)
-    print(key1 + key2)
-    print(key2.words)
-    print(key2.first)
-    print(key2.last)
-    key2
+    def branch(self):
+        """Return key as path: 'word1__word2' -> 'word1/word2'"""
+        return self.with_separator("/")
+
+    def with_separator(self, separator: str):
+        """Replace __ separator with custom separator"""
+        return separator.join(str(w) for w in self.words)
