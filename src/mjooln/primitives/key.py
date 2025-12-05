@@ -73,7 +73,22 @@ class Key(str):
     def is_seed(cls, str_: str):
         return cls._REGEX.fullmatch(str_) is not None
 
-    def __new__(cls, key: str|Words) -> Self:
+    @classmethod
+    def from_seed(cls, seed: str):
+        """Create Key from seed string"""
+        return cls(seed)
+
+    @classmethod
+    def from_words(cls, *args):
+        """Create Key from words: Key.from_words('word1', 'word2') or Key.from_words(['word1', 'word2'])"""
+        if len(args) == 1:
+            arg = args[0]
+            if isinstance(arg, (tuple, list, Words)):
+                return cls(arg)
+            return cls(arg)
+        return cls(list(args))
+
+    def __new__(cls, key: str|Words| list | tuple) -> Self:
         # Handle different input types
         if isinstance(key, Words):
             key_str = WORD_SEPARATOR.join(str(w) for w in key)
