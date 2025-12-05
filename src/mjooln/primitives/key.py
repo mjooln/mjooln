@@ -88,7 +88,9 @@ class Key(str):
             return cls(arg)
         return cls(list(args))
 
-    def __new__(cls, key: str|Words| list | tuple) -> Self:
+    def __new__(cls, key: str|Words| list | tuple, *args) -> Self:
+        if args:
+            key = [key] + list(args)
         # Handle different input types
         if isinstance(key, Words):
             key_str = WORD_SEPARATOR.join(str(w) for w in key)

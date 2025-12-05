@@ -4,7 +4,7 @@ from mjooln.primitives.word import Word
 class Words:
     """Mutable collection of Word objects"""
 
-    def __init__(self, words: list[Word | str]):
+    def __init__(self, words: list[Word | tuple | str]):
         self._words = [Word(w) if isinstance(w, str) else w for w in words]
 
     def __str__(self):
@@ -55,9 +55,9 @@ class Words:
         return Words(self._words.copy())
 
     def filter(self,
-               startswith: str | None=None,
-               endswith: str | None=None,
-               contains: str | None=None):
+               startswith: str | None = None,
+               endswith: str | None = None,
+               contains: str | None = None):
         res = self._words.copy()  # Start with a list copy
 
         if startswith:
@@ -70,5 +70,3 @@ class Words:
             res = [x for x in res if contains in x]
 
         return Words(res)  # Return new Words object
-
-
