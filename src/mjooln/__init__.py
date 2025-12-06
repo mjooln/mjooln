@@ -34,7 +34,7 @@ from mjooln.primitives import Word, Key, Keys, Identity, Zulu, Atom, Atoms
 from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Archive, Serializer
 
-HOME = Folder.glass(HOME)
+HOME = Folder(HOME)
 
 __all__ = [
     "HOME",
