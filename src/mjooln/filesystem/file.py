@@ -110,7 +110,7 @@ class File(Path):
 
     _salt = b"O89ogfFYLGUts3BM1dat4vcQ"
 
-    logger = logging.getLogger(__name__)
+    logger = logging.getLogger(f"{__name__}.File")
 
     #: Files with this extension will compress text before writing to file
     #: and decompress after reading
@@ -133,9 +133,6 @@ class File(Path):
 
     #: Extension separator. Period
     EXTENSION_SEPARATOR = "."
-
-    # TODO: Add binary flag based on extension (all other than text is binary..)
-    # TODO: Facilitate child classes with custom read/write needs
 
     @classmethod
     def make(
@@ -205,69 +202,61 @@ class File(Path):
         else:
             raise FileError("FATAL: This should be unreachable")
 
-    def __init__(self, path: str|Path, *args, **kwargs):
-        if isinstance(path, File):
-            return path
-        super().__init__(path)
-        if PIXIE:
-            if self.exists():
-                if self.is_volume():
-                    raise PixieInPipeline(f"Path is volume, not file: {path}")
-                elif self.is_folder():
-                    raise PixieInPipeline(f"Path is existing folder, not file: {path}")
-        # Lazy parsing of file name to avoid unnecessary processing
-        self.__name_is_parsed = False
-        self.__parts = None
-        self.__stub: str | None = None
-        self.__extension: str | None = None
-        self.__extensions: list[str] = []
-        self.__hidden: bool | None = None
-        self.__compressed: bool | None = None
-        self.__encrypted: bool | None = None
+    def __new__(cls, *args, **kwargs):
+        """Create a new File instance (glass pattern)"""
+        # Handle empty args - not typical for File but for consistency
+        if not args:
+            raise FileError("File requires a path argument")
+
+        # Glass pattern - if already a File instance, return it
+        if len(args) == 1 and isinstance(args[0], cls):
+            return args[0]
+
+        # Let the parent Path class handle the rest
+        return super().__new__(cls, *args, **kwargs)
 
     def __repr__(self):
         return f"File('{self}')"
 
-    def _rename(self, new_path: str):
-        super()._rename(new_path)
-        self.__name_is_parsed = False
+    @property
+    def is_hidden(self):
+        return self.name.startswith(self.HIDDEN_STARTSWITH)
 
-    def _parse_name(self):
-        if not self.__name_is_parsed:
-            name = self.name()
-            self.__hidden = name.startswith(self.HIDDEN_STARTSWITH)
-            if self.__hidden:
-                name = name[1:]
-            parts = name.split(self.EXTENSION_SEPARATOR)
-            while not parts[0]:
-                parts = parts[1:]
-            self.__parts = parts.copy()
-            self.__stub = parts[0]
-            parts = parts[1:]
-            self.__extension = None
-            self.__extensions = parts
-            self.__compressed = False
-            self.__encrypted = False
-            if parts and parts[-1] == self.ENCRYPTED_EXTENSION:
-                self.__encrypted = True
-                parts = parts[:-1]
+    @property
+    def extensions(self) -> list[str]:
+        return [x.removeprefix(".") for x in self.suffixes]
 
-            if parts and parts[-1] == self.COMPRESSED_EXTENSION:
-                self.__compressed = True
-                parts = parts[:-1]
+    @property
+    def extension(self) -> str:
+        return self.extensions[0]
 
-            if len(parts) == 1:
-                self.__extension = self.__extensions[0]
-            self.__name_is_parsed = True
+    @property
+    def is_encrypted(self):
+        return self.ENCRYPTED_EXTENSION in self.extensions
 
-    def parts(self):
-        """
-        Get file parts, i.e. those separated by period
+    @property
+    def is_compressed(self):
+        return self.COMPRESSED_EXTENSION in self.extensions
 
-        :return: list
-        """
-        self._parse_name()
-        return self.__parts
+    @property
+    def stub(self) -> str:
+        """Base filename without any extensions"""
+        # For .hidden_file.json.gz.aes -> hidden_file
+        # For my_file.json.gz.aes -> my_file
+        name = self.name
+        if self.is_hidden:
+            name = name[1:]  # Remove leading dot
+        return name.split('.')[0]
+
+    @property
+    def name_parts(self) -> list[str]:
+        """Get filename parts split by dots"""
+        name = self.name
+        if self.is_hidden:
+            name = name[1:]
+        return name.split('.')
+
+
 
     def touch(self):
         """

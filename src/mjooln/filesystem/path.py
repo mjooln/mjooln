@@ -102,6 +102,10 @@ class Path(_PathBase):
         """Get last access time as Zulu"""
         return Zulu.from_epoch(self.stat().st_atime)
 
+    def size(self) -> int:
+        """Get size in bytes"""
+        return self.stat().st_size
+
 
 if __name__ == '__main__':
     p = Path()
