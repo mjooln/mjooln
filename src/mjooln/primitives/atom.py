@@ -236,3 +236,7 @@ class Atom:
             parts = zuluparts + keyparts
 
         return parts
+
+if __name__ == '__main__':
+    atom = Atom("test__me")
+    print(3)
