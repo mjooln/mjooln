@@ -20,12 +20,18 @@
 
 from mjooln.primitives.zulu import Zulu
 
-from pathlib import Path as PathlibPath
 import os
 import sys
+from pathlib import PurePath
+
+# In Python 3.11, we need to subclass the concrete path class, not Path
+if os.name == 'nt':
+    from pathlib import WindowsPath as _PathBase
+else:
+    from pathlib import PosixPath as _PathBase
 
 
-class Path(PathlibPath):
+class Path(_PathBase):
     """Extended pathlib.Path with mjooln conventions"""
 
     FOLDER_SEPARATOR = "/"
@@ -46,10 +52,12 @@ class Path(PathlibPath):
         # Handle empty args
         if not args:
             args = (os.getcwd(),)
+        
+        # Handle Path instances (glass pattern)
+        if len(args) == 1 and isinstance(args[0], cls):
+            return args[0]
 
         # Expand ~ and make absolute
-        if isinstance(args[0], Path) and len(args) == 0:
-            return args[0]
         path_str = str(args[0])
         if path_str.startswith("~"):
             path_str = os.path.expanduser(path_str)
