@@ -136,13 +136,13 @@ class File(Path):
 
     @classmethod
     def make(
-        cls,
-        folder,
-        stub: str,
-        extension: str,
-        is_hidden: bool = False,
-        is_compressed: bool = False,
-        is_encrypted: bool = False,
+            cls,
+            stub: str,
+            extension: str|None = None,
+            folder: str|Folder|None=None,
+            is_hidden: bool = False,
+            is_compressed: bool = False,
+            is_encrypted: bool = False,
     ):
         """
         Create a file path following proper file name structure
@@ -164,8 +164,14 @@ class File(Path):
         :type is_encrypted: bool
         :rtype: File
         """
-        folder = Folder.glass(folder)
-        names = [stub, extension]
+        if folder:
+            folder = Folder(folder)
+        else:
+            folder = Folder()
+
+        names = [stub]
+        if extension:
+            names += [extension]
         if is_compressed:
             names += [cls.COMPRESSED_EXTENSION]
         if is_encrypted:
@@ -174,20 +180,15 @@ class File(Path):
         if is_hidden:
             name = cls.HIDDEN_STARTSWITH + name
 
-        return cls.join(folder, name)
+        return folder.file(name)
 
     @classmethod
-    def home(cls, file_name: str):
+    def at_home(cls, name: str):
         """
         Create a file path in home folder
-
-        :param file_name: File name
-        :type file_name: str
-        :rtype: File
         """
-        from mjooln import Folder
 
-        return cls.join(Folder.home(), file_name)
+        return Folder.home().file(name)
 
     @classmethod
     def _crypt_key(cls, crypt_key: bytes | None = None, password: str | None = None):
@@ -256,14 +257,12 @@ class File(Path):
             name = name[1:]
         return name.split('.')
 
-
-
-    def touch(self):
+    def touch(self):  # type: ignore[override]
         """
         Create empty file if it does not exist already
         """
         self.folder().touch()
-        Path_(self).touch()
+        super(self).touch(exist_ok=True)
 
     def untouch(self, ignore_if_not_empty=False):
         """
@@ -284,78 +283,7 @@ class File(Path):
                         f"Use delete() to delete a non-empty file"
                     )
 
-    def extensions(self):
-        """
-        Get file extensions as a list of strings
-
-        :return: List of file extensions
-        :rtype: list
-        """
-        self._parse_name()
-        return self.__extensions
-
-    def is_hidden(self):
-        """
-        Check if file is hidden, i.e. starts with :data:`HIDDEN_STARTSWITH`
-
-        :return: True if hidden, False if not
-        :rtype: bool
-        """
-        self._parse_name()
-        return self.__hidden
-
-    def is_compressed(self):
-        """
-        Check if file is compressed, i.e. has :data:`COMPRESSED_EXTENSION`
-
-        :return: True if compressed, False if not
-        :rtype: bool
-        """
-        self._parse_name()
-        return self.__compressed
-
-    def is_encrypted(self):
-        """
-        Check if file is encrypted, i.e. has :data:`ENCRYPTED_EXTENSION`
-
-        :return: True if encrypted, False if not
-        :rtype: bool
-        """
-        self._parse_name()
-        return self.__encrypted
-
-    def stub(self):
-        """
-        Get file stub, i.e. the part of the file name bar extensions and
-        :data:`HIDDEN_STARTSWITH`
-
-        Example::
-
-            fi = File('.hidden_with_extensions.json.gz')
-            fi.stub()
-                'hidden_with_extensions'
-
-        :return: File stub
-        :rtype: str
-        """
-        self._parse_name()
-        return self.__stub
-
-    def extension(self):
-        """
-        Get file extension, i.e. the extension which is not reserved.
-        A file is only supposed to have one extension that does not indicate
-        either compression or encryption.
-
-        :raise FileError: If file has more than one extension barring
-            :data:`COMPRESSED_EXTENSION` and :data:`ENCRYPTED_EXTENSION`
-        :return: File extension
-        :rtype: str
-        """
-        self._parse_name()
-        return self.__extension
-
-    def md5_checksum(self, usedforsecurity=False):
+    def md5_checksum(self, used_for_security=False):
         """
         Get MD5 Checksum for the file
 
@@ -365,13 +293,17 @@ class File(Path):
         """
         if not self.exists():
             raise FileError(f"Cannot make checksum if file does not exist: {self}")
-        md5 = hashlib.md5(usedforsecurity=usedforsecurity)
+        md5 = hashlib.md5(usedforsecurity=used_for_security)
         with open(self, "rb") as file:
             for chunk in iter(lambda: file.read(4096), b""):
                 md5.update(chunk)
         return md5.hexdigest()
 
-    def new(self, name):
+    def siblings(self):
+        fis = self.folder().list_files()
+        return [x for x in fis if not x == self]
+
+    def new_sibling(self, name):
         """
         Create a new file path in same folder as current file
 
@@ -402,12 +334,12 @@ class File(Path):
         self.delete(missing_ok=True)
 
     def write(
-        self,
-        data,
-        mode="w",
-        crypt_key: bytes | None = None,
-        password: str | None = None,
-        **kwargs,
+            self,
+            data,
+            mode="w",
+            crypt_key: bytes | None = None,
+            password: str | None = None,
+            **kwargs,
     ):
         """
         Write data to file
@@ -450,12 +382,12 @@ class File(Path):
             self._write(data, mode=mode)
 
     def write_json(
-        self,
-        data: dict,
-        human: bool = False,
-        crypt_key: bytes | None = None,
-        password: str | None = None,
-        **kwargs,
+            self,
+            data: dict,
+            human: bool = False,
+            crypt_key: bytes | None = None,
+            password: str | None = None,
+            **kwargs,
     ):
         """
         Write dictionary to JSON file
@@ -481,11 +413,11 @@ class File(Path):
         self.write(data, mode="w", crypt_key=crypt_key, password=password)
 
     def write_yaml(
-        self,
-        data: dict,
-        crypt_key: bytes | None = None,
-        password: str | None = None,
-        **kwargs,
+            self,
+            data: dict,
+            crypt_key: bytes | None = None,
+            password: str | None = None,
+            **kwargs,
     ):
         """
         Write dictionary to YAML file
@@ -530,31 +462,8 @@ class File(Path):
         with gzip.open(self, mode="wb") as f:
             f.write(Crypt.encrypt(content, crypt_key))
 
-    def open(self, mode="r"):
-        """
-        Open file
-
-        Returns a file handle by extending builtin ``open()``
-
-        Intended use::
-
-            fi = File("look_at_me.txt")
-            with fi.open() as f:
-                print(f.read())  # Do something more elaborate than this
-
-            # This would also work (making this method rather useless)
-            with open(fi) as f:
-                print(f.read())
-
-            # Better solution for this simple example
-            print(fi.read())
-
-        :param mode: File open mode
-        :return: File handle
-        """
-        return open(self, mode=mode)
-
-    def _is_binary(self, mode):
+    @staticmethod
+    def _is_binary(mode):
         return "b" in mode
 
     def readlines(self, num_lines=1):
@@ -578,12 +487,12 @@ class File(Path):
             return self._readlines(num_lines=num_lines)
 
     def read(
-        self,
-        mode="r",
-        crypt_key: bytes | None = None,
-        password: str | None = None,
-        *args,
-        **kwargs,
+            self,
+            mode="r",
+            crypt_key: bytes | None = None,
+            password: str | None = None,
+            *args,
+            **kwargs,
     ):
         """
         Read file
@@ -634,10 +543,10 @@ class File(Path):
         return data
 
     def read_json(
-        self,
-        crypt_key: bytes | None = None,
-        password: str | None = None,
-        **kwargs,
+            self,
+            crypt_key: bytes | None = None,
+            password: str | None = None,
+            **kwargs,
     ):
         """
         Read json file
@@ -655,10 +564,10 @@ class File(Path):
         return Serializer.json_loads(data)
 
     def read_yaml(
-        self,
-        crypt_key: bytes | None = None,
-        password: str | None = None,
-        **kwargs,
+            self,
+            crypt_key: bytes | None = None,
+            password: str | None = None,
+            **kwargs,
     ):
         """
         Read json file
@@ -816,9 +725,9 @@ class File(Path):
             compression (default)
         :type delete_original: bool
         """
-        if self.is_compressed():
+        if self.is_compressed:
             raise FileError(f"File already compressed: {self}")
-        if self.is_encrypted():
+        if self.is_encrypted:
             raise FileError(
                 f"Cannot compress encrypted file: {self}. Decrypt file first"
             )
