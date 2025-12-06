@@ -283,21 +283,32 @@ class File(Path):
                         f"Use delete() to delete a non-empty file"
                     )
 
-    def md5_checksum(self, used_for_security=False):
+    def checksum(self, algorithm: str = 'sha256') -> str:
         """
-        Get MD5 Checksum for the file
+        Calculate file checksum using specified algorithm
 
-        :raise FileError: If file does not exist
-        :return: MD5 Checksum
-        :rtype: str
+        :param algorithm: Hash algorithm ('sha256', 'sha512', 'blake2b', 'md5')
+        :return: Hexadecimal checksum string
         """
         if not self.exists():
             raise FileError(f"Cannot make checksum if file does not exist: {self}")
-        md5 = hashlib.md5(usedforsecurity=used_for_security)
+
+        hash_obj = hashlib.new(algorithm)
         with open(self, "rb") as file:
             for chunk in iter(lambda: file.read(4096), b""):
-                md5.update(chunk)
-        return md5.hexdigest()
+                hash_obj.update(chunk)
+        return hash_obj.hexdigest()
+
+    # Convenience properties/methods for common algorithms
+    @property
+    def sha256(self) -> str:
+        """Get SHA-256 checksum"""
+        return self.checksum('sha256')
+
+    @property
+    def sha512(self) -> str:
+        """Get SHA-512 checksum"""
+        return self.checksum('sha512')
 
     def siblings(self):
         fis = self.folder().list_files()
