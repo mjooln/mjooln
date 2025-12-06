@@ -21,6 +21,7 @@
 import glob
 import os
 import shutil
+import logging
 
 from .path import Path
 from mjooln.environment import PIXIE
@@ -30,6 +31,9 @@ from mjooln.primitives import Key
 
 
 class Folder(Path):
+
+    _logger = logging.getLogger(f"{__name__}.{__qualname__}")
+
     @classmethod
     def home(cls):
         """Get path to user home folder
@@ -51,13 +55,6 @@ class Folder(Path):
         :rtype: Folder
         """
         return cls(os.getcwd())
-
-    def __init__(self, path, *args, **kwargs):
-        super().__init__(path)
-        if PIXIE:
-            if self.exists():
-                if self.is_file():
-                    raise PixieInPipeline(f"Path is a file, not a folder: {self}")
 
     def __repr__(self):
         return f"Folder('{self}')"
@@ -92,30 +89,14 @@ class Folder(Path):
                 )
         return NotImplemented
 
-    def create(self, error_if_exists=True):
-        """Create new folder, including non existent parent folders
+    def create(self, exist_ok=True):
+        self.mkdir(parents=True, exist_ok=exist_ok)
 
-        :raises FolderError: If folder already exists,
-            *and* ``error_if_exists=True``
-        :param error_if_exists: Error flag. If True, method will raise an
-            error if the folder already exists
-        :type error_if_exists: bool
-        :returns: True if it was created, False if not
-        :rtype: bool
-        """
-        if not self.exists():
-            os.makedirs(self)
-            return True
-        else:
-            if error_if_exists:
-                raise FolderError(f"Folder already exists: {self}")
-            return False
-
-    def touch(self):
+    def touch(self, mode: int = 0o666, exist_ok: bool = True):
         """
         Create folder if it does not exist, ignore otherwise
         """
-        self.create(error_if_exists=False)
+        self.create(exist_ok=exist_ok)
 
     def untouch(self):
         """
@@ -125,45 +106,27 @@ class Folder(Path):
         """
         self.remove(error_if_not_exists=False)
 
+    @property
     def parent(self):
-        """Get parent folder
-
-        :return: Parent folder
-        :rtype: Folder
-        """
-        return Folder(os.path.dirname(str(self)))
+        """Get parent folder"""
+        return Folder(super().parent)
 
     def append(self, *args):
-        """Append strings or list of strings to current folder
-
-        Example::
-
-            fo = Folder.home()
-            print(fo)
-                '/Users/zaphod'
-
-            fo.append('dev', 'code', 'donald')
-                '/Users/zaphod/dev/code/donald'
-
-            parts = ['dev', 'code', 'donald']
-            fo.append(parts)
-                '/Users/zaphod/dev/code/donald'
-
-        :param args: Strings or list of strings
-        :return: Appended folder as separate object
-        :rtype: Folder
-        """
+        """Append strings or list of strings to current folder"""
         if len(args) == 1:
             arg = args[0]
             if isinstance(arg, list):
-                arg = [str(x) for x in arg]
-                return Folder.join(str(self), "/".join(arg))
+                return Folder(self.joinpath(*[str(x) for x in arg]))
             elif isinstance(arg, Key):
-                return Folder.join(str(self), "/".join([str(x) for x in arg.words()]))
+                return Folder(self.joinpath(*[str(w) for w in arg.words]))
             else:
-                return Folder.join(str(self), str(arg))
+                return Folder(self.joinpath(str(arg)))
         else:
-            return Folder.join(str(self), *args)
+            return Folder(self.joinpath(*[str(x) for x in args]))
+
+    def siblings(self):
+        fos = self.parent.list_folders()
+        return [x for x in fos if x != self]
 
     def file(self, name: str):
         """
@@ -176,10 +139,7 @@ class Folder(Path):
         """
         from mjooln import File
 
-        if PIXIE:
-            if os.path.abspath(name) == name:
-                raise PixieInPipeline(f"File name is already full path: {name}")
-        return File.join(str(self), name)
+        return File(str(self), name)
 
     def is_empty(self):
         """Check if folder is empty
@@ -193,8 +153,7 @@ class Folder(Path):
         else:
             raise FolderError(f"Cannot check if non existent folder is empty: {self}")
 
-    # TODO: Add test for empty, with missing name
-    def empty(self, name: str):
+    def empty(self):
         """
         Recursively deletes all files and subfolders
 
@@ -208,10 +167,6 @@ class Folder(Path):
         :raises FolderError: If folder does not exist, or if ``name`` is not
             an exact match with folder name
         """
-        if self.name() != name:
-            raise FolderError(
-                f"Text of folder required to verify deletion: name={self.name()}"
-            )
         if self.exists():
             for name in os.listdir(self):
                 path = os.path.join(self, name)
@@ -248,7 +203,7 @@ class Folder(Path):
             if root != fo_str and not folders and not files:
                 os.rmdir(root)
 
-    def list(self, pattern: str = "*", recursive: bool = False):
+    def list(self, pattern: str = "*", recursive: bool = False, files: bool = True, folders: bool = True):
         """
         List folder contents
 
@@ -273,22 +228,22 @@ class Folder(Path):
             raise FolderError(f"Cannot list non existent folder: {self}")
 
         if recursive:
-            paths = glob.glob(str(self.append("**", pattern)), recursive=True)
-        elif pattern is None:
-            paths = os.listdir(str(self))
+            paths = self.glob(f"**/{pattern}")
         else:
-            paths = glob.glob(str(self.append(pattern)))
+            paths = self.glob(pattern)
 
         fifo_paths: list[File | Folder] = []
         for path in paths:
             try:
                 if os.path.isfile(path):
-                    fifo_paths.append(File(path))
+                    if files:
+                        fifo_paths.append(File(path))
                 elif os.path.isdir(path):
-                    fifo_paths.append(Folder(path))
+                    if folders:
+                        fifo_paths.append(Folder(path))
             except FileError or PathError or FolderError as e:  # type: ignore
                 # TODO: Handle links and other exceptions
-                self.logger.info(f"Skipping path {path} due to error: {e}")
+                self._logger.warning(f"Skipping path {path} due to error: {e}")
         return fifo_paths
 
     def list_files(self, pattern="*", recursive=False):
@@ -309,8 +264,7 @@ class Folder(Path):
         """
         from mjooln import File
 
-        paths = self.list(pattern=pattern, recursive=recursive)
-        return [x for x in paths if isinstance(x, File)]
+        return self.list(pattern=pattern, recursive=recursive, folders=False)
 
     def list_folders(self, pattern="*", recursive=False):
         """
@@ -328,10 +282,9 @@ class Folder(Path):
         :return: List of :class:`.Folder` objects
         :rtype: list
         """
-        paths = self.list(pattern=pattern, recursive=recursive)
-        return [x for x in paths if isinstance(x, Folder)]
+        return self.list(pattern=pattern, recursive=recursive, files=False)
 
-    def walk(self, include_files: bool = True, include_folders: bool = True):
+    def walk(self, files: bool = True, folders: bool = True):
         """
         Generator listing all files and folders in this folder recursively
 
@@ -342,14 +295,12 @@ class Folder(Path):
         from mjooln import File
 
         for root, fos, fis in os.walk(str(self)):
-            if include_folders:
-                for fo in (Folder.join(root, x) for x in fos):
-                    if fo.exists():
-                        yield fo
-            if include_files:
-                for fi in (File.join(root, x) for x in fis):
-                    if fi.exists():
-                        yield fi
+            if folders:
+                for fo in (Folder(root, x) for x in fos):
+                    yield fo
+            if files:
+                for fi in (File(root, x) for x in fis):
+                    yield fi
 
     def files(self):
         """
@@ -365,7 +316,7 @@ class Folder(Path):
         :return: Generator object returning :class:`File` for each iteration
         :rtype: generator
         """
-        return self.walk(include_files=True, include_folders=False)
+        return self.walk(files=True, folders=False)
 
     def folders(self):
         """
@@ -374,26 +325,26 @@ class Folder(Path):
         :return: Generator object returning :class:`Folder` for each iteration
         :rtype: generator
         """
-        return self.walk(include_files=False, include_folders=True)
+        return self.walk(files=False, folders=True)
 
-    def count(self, include_files: bool = True, include_folders: bool = True):
+    def count(self, files: bool = True, folders: bool = True):
         """
         Count number of files and/or folders recursively
 
         .. note:: Links will also be included
 
-        :param include_files: Include files in count
-        :type include_files: bool
-        :param include_folders: Include folders in count
-        :type include_folders: bool
+        :param files: Include files in count
+        :type files: bool
+        :param folders: Include folders in count
+        :type folders: bool
         :return: Number of files and/or folders in folder
         :rtype: int
         """
         count = 0
         for root, fos, fis in os.walk(str(self)):
-            if include_folders:
+            if folders:
                 count += len(fos)
-            if include_files:
+            if files:
                 count += len(fis)
         return count
 
@@ -406,7 +357,7 @@ class Folder(Path):
         :return: Number of files in folder
         :rtype: int
         """
-        return self.count(include_files=True, include_folders=False)
+        return self.count(files=True, folders=False)
 
     def count_folders(self):
         """
@@ -417,7 +368,7 @@ class Folder(Path):
         :return: Number of folders in folder
         :rtype: int
         """
-        return self.count(include_files=False, include_folders=True)
+        return self.count(files=False, folders=True)
 
     def disk_usage(self, include_folders: bool = False, include_files: bool = True):
         """
@@ -451,42 +402,3 @@ class Folder(Path):
                     except FileNotFoundError:
                         pass
         return size
-
-    def print(self, count: bool = False, disk_usage: bool = False):
-        """
-        Print folder content
-
-        :param count: Include count for each subfolder
-        :type count: bool
-        :param disk_usage: Include disk usage for each subfolder, and size
-            for each file
-        :type disk_usage: bool
-        """
-        paths = self.list()
-        for path in paths:
-            if not path.exists():
-                print(f"{path.name()} [link or deleted]")
-            else:
-                if path.is_folder():
-                    print(f"{path.name()} [Folder]")
-                    if count or disk_usage:
-                        fo = Folder(str(path))
-                        if count:
-                            nfo = fo.count_folders()
-                            print(f"\tSubfolder count: {nfo}")
-                            nfi = fo.count_files()
-                            print(f"\tFile count: {nfi}")
-                        if disk_usage:
-                            du = fo.disk_usage()
-                            dustr = Math.bytes_to_human(du)
-                            print(f"\tDisk usage: {dustr}")
-                elif path.is_file():
-                    from mjooln import File
-
-                    print(f"{path.name()} [File]")
-                    if disk_usage:
-                        fi = File(str(path))
-                        size = Math.bytes_to_human(fi.size())
-                        print(f"\tSize: {size}")
-                else:
-                    print(f"{path.name()} [unknown]")

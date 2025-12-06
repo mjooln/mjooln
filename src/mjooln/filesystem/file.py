@@ -205,7 +205,9 @@ class File(Path):
         else:
             raise FileError("FATAL: This should be unreachable")
 
-    def __init__(self, path: str, *args, **kwargs):
+    def __init__(self, path: str|Path, *args, **kwargs):
+        if isinstance(path, File):
+            return path
         super().__init__(path)
         if PIXIE:
             if self.exists():

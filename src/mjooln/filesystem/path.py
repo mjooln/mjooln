@@ -20,7 +20,7 @@
 
 from mjooln.primitives.zulu import Zulu
 
-from pathlib import Path as PathlibPath, PurePath
+from pathlib import Path as PathlibPath
 import os
 import sys
 
