@@ -225,7 +225,9 @@ class Zulu(datetime.datetime, Seed):
             ts = datetime.datetime.now(datetime.UTC)
         elif len(args) == 1 and len(kwargs) == 0:
             arg = args[0]
-            if isinstance(arg, str):
+            if arg is None:
+                ts = datetime.datetime.now(datetime.UTC)
+            elif isinstance(arg, str):
                 if cls.is_seed(arg):
                     return cls.from_seed(arg)
                 elif cls.is_iso(arg):
@@ -312,17 +314,6 @@ class Zulu(datetime.datetime, Seed):
         def time(self):
             return f"{self.hour}{self.minute}{self.second}"
 
-        @property
-        def date_parts(self):
-            return [self.year, self.month, self.day]
-
-        @property
-        def time_parts(self):
-            return [self.hour, self.minute, self.second]
-
-        @property
-        def parts(self):
-            return self.date_parts + self.time_parts
 
     # In Zulu class:
     @property
@@ -410,11 +401,31 @@ class Zulu(datetime.datetime, Seed):
         )
         return self + delta
 
-    def parts(self, parts: int | slice | None = None, join: bool = False):
-        if parts is None:
-            parts = self.str.parts
+    @property
+    def date_parts(self):
+        return [self.str.year, self.str.month, self.str.day]
+
+    @property
+    def time_parts(self):
+        return [self.str.hour, self.str.minute, self.str.second]
+
+    def parts(self,
+              dates: int | slice | None = None,
+              times: int|slice|None=None,
+              join: bool = False,
+              dates_before_times:bool=True):
+        date_parts = self.date_parts
+        time_parts = self.time_parts
+        if dates is not None:
+            date_parts = date_parts[dates]
+        if times is not None:
+            time_parts = time_parts[times]
+
+        if dates_before_times:
+            parts = date_parts + time_parts
         else:
-            parts = self.str.parts[parts]
+            parts = time_parts + date_parts
+
         if join:
             return str("".join(parts))
         else:

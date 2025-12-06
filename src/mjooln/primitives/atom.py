@@ -17,20 +17,24 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from typing import  Self
+import re
 
 from mjooln.environment import CLASS_SEPARATOR, WORD_SEPARATOR
 from mjooln.core import Seed, Glass, Serializable
 from mjooln.exception import AtomError
 
-from .key import Key
-from .identity import Identity
-from .zulu import Zulu
+from mjooln.primitives.key import Key
+from mjooln.primitives.identity import Identity
+from mjooln.primitives.words import Words
+from mjooln.primitives.zulu import Zulu
+
 
 # TODO: Refactor Dic/Doc to Serializer and More generic Doc class (handles serialization)
 
 
 # TODO: Add DocAtom class, which includes atom conversion to dictionary both ways (or seed, if set)
-class Atom(Seed, Glass, Serializable):
+class Atom:
     """
     Triplet identifier intended for objects and data sets alike
 
@@ -98,6 +102,7 @@ class Atom(Seed, Glass, Serializable):
         r"\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_"
         r"[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{12}"
     )
+    _REGEX = re.compile(REGEX)
 
     @classmethod
     def from_seed(cls, seed: str):
@@ -112,60 +117,6 @@ class Atom(Seed, Glass, Serializable):
         return cls(key=Key(key), zulu=Zulu.from_seed(zulu), identity=Identity(identity))
 
     @classmethod
-    def elf(cls, *args, **kwargs):
-        """Attempts to create an atom based on the input arguments
-
-        .. warning:: Elves are fickle
-
-        :raise AngryElf: If input arguments cannot be converted to Atom
-        :rtype: Atom
-        """
-        if len(args) == 1 and not kwargs:
-            arg = args[0]
-            if isinstance(arg, Atom):
-                return arg
-            if isinstance(arg, Key):
-                return cls(arg)
-            elif isinstance(arg, str):
-                if Key.is_seed(arg):
-                    return cls(arg)
-                elif cls.is_seed(arg):
-                    return cls.from_seed(arg)
-                else:
-                    raise AtomError(
-                        f"This input string is nowhere near "
-                        f"what I need to create an Atom: {arg}"
-                    )
-            elif Key.is_seed(arg):
-                return cls(arg)
-            else:
-                raise AtomError(
-                    f"How the fuck am I supposed to create an atom "
-                    f"based on this ridiculous excuse for an "
-                    f"input: {arg} [{type(arg)}]"
-                )
-        elif len(args) == 0:
-            if "key" not in kwargs:
-                raise AtomError(
-                    "At the very least, give me a key to work "
-                    "on. You know, key as thoroughly described "
-                    "in class Key"
-                )
-            key = Key.elf(kwargs["key"])
-            identity = None
-            zulu = None
-            if "identity" in kwargs:
-                identity = Identity.elf(kwargs["identity"])
-            if "zulu" in kwargs:
-                zulu = Zulu.elf(kwargs["zulu"])
-            return cls(key, zulu=zulu, identity=identity)
-        raise AtomError(
-            f"This is rubbish. Cannot make any sense of this "
-            f"mindless junk of input: "
-            f"args={args}; kwargs={kwargs}"
-        )
-
-    @classmethod
     def from_dict(cls, di: dict):
         """
         Create :class:`Atom` from input dictionary
@@ -174,12 +125,12 @@ class Atom(Seed, Glass, Serializable):
         :rtype: Atom
         """
         return cls(
-            key=Key.from_seed(di["key"]),
-            zulu=Zulu.from_iso(di["zulu"]),
-            identity=Identity.from_classic(di["identity"]),
+            key=Key(di["key"]),
+            zulu=Zulu(di["zulu"]),
+            identity=Identity(di["identity"]),
         )
 
-    def __init__(self, key, zulu: Zulu | None = None, identity: Identity | None = None):
+    def __init__(self, key: Key | str | Words, zulu: Zulu | None = None, identity: Identity | None = None):
         """Atom constructor
 
         :param key: Valid Key
@@ -188,28 +139,9 @@ class Atom(Seed, Glass, Serializable):
         :raise AtomError: If key is missing or any arguments are invalid
         :rtype: Atom
         """
-        super().__init__()
-        if isinstance(key, str):
-            if Key.is_seed(key):
-                key = Key(key)
-            elif Atom.is_seed(key):
-                raise AtomError(
-                    "Cannot instantiate Atom with seed. Use Atom.from_seed()"
-                )
-            else:
-                raise AtomError(f"Invalid key: {key} [{type(key).__name__}]")
-
-        if not isinstance(key, Key):
-            raise AtomError(f"Invalid key: [{type(key)}] {key}")
-
-        if not zulu:
-            zulu = Zulu()
-        if not identity:
-            identity = Identity()
-
-        self.__zulu = zulu
-        self.__key = key
-        self.__identity = identity
+        self._key = Key(key)
+        self._zulu = Zulu(zulu)
+        self._identity = Identity(identity)
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):
@@ -227,51 +159,39 @@ class Atom(Seed, Glass, Serializable):
 
     def __repr__(self):
         return (
-            f"Atom('{self.__key}', "
-            f"zulu={self.__zulu.__repr__()}, "
-            f"identity={self.__identity.__repr__()})"
+            f"Atom('{self.key}', "
+            f"zulu={self.zulu.__repr__()}, "
+            f"identity={self.identity.__repr__()})"
         )
 
     def __hash__(self):
-        return hash((self.__zulu, self.__key, self.__identity))
+        return hash((self.zulu, self.key, self.identity))
 
     def __lt__(self, other):
-        return (self.__zulu, self.__key, self.__identity) < (
-            other.__zulu,
-            other.__key,
-            other.__identity,
+        return (self.zulu, self.key, self.identity) < (
+            other.zulu,
+            other.key,
+            other.identity,
         )
 
     def __gt__(self, other):
-        return (self.__zulu, self.__key, self.__identity) > (
-            other.__zulu,
-            other.__key,
-            other.__identity,
+        return (self.zulu, self.key, self.identity) > (
+            other.zulu,
+            other.key,
+            other.identity,
         )
 
+    @property
     def key(self):
-        """
-        Get Atom Key
+        return self._key
 
-        :rtype: Key
-        """
-        return self.__key
-
+    @property
     def zulu(self):
-        """
-        Get Atom Zulu
+        return self._zulu
 
-        :rtype: Zulu
-        """
-        return self.__zulu
-
+    @property
     def identity(self):
-        """
-        Get Atom Identity
-
-        :rtype: Identity
-        """
-        return self.__identity
+        return self._identity
 
     def to_dict(self):
         """Get Atom dict
@@ -291,162 +211,28 @@ class Atom(Seed, Glass, Serializable):
 
         """
         return {
-            "zulu": self.__zulu.iso(),
-            "key": self.__key.seed(),
-            "identity": self.__identity.classic(),
+            "zulu": self.zulu.iso(),
+            "key": str(self.key),
+            "identity": str(self.identity),
         }
 
-    def with_sep(self, sep: str):
-        """Atom seed string with custom separator
-
-        Example::
-
-            atom.with_sep('/')
-                '20200522T131318u179169Z/zaphod__ship_33__inventory/060AFBD5_D865_4974_8E37_FDD5C55E7CD8'
-
-        :param sep: Custom separator
-        :rtype: str
-        """
-        return sep.join(str(self).split(CLASS_SEPARATOR))
-
-    @classmethod
-    def element_count(cls, elements: int | None = None):
-        """
-        Count number of elements represented by element input
-
-        For examples, see:
-
-            :meth:`.Atom.key_elements()`
-            :meth:`.Atom.date_elements()`
-            :meth:`.Atom.time_elements()`
-
-        :param elements: Element parameter
-        :rtype: int
-        """
-        if elements is None or elements < 0:
-            return 1
+    def parts(self,
+              key_parts:int|slice|None=None,
+              date_parts:int|slice|None=None,
+              time_parts:int|slice|None=None,
+              join:bool = False,
+              dates_before_times: bool=True,
+              keys_before_datetimes: bool=True,
+              ):
+        zuluparts = self.zulu.parts(dates=date_parts,
+                                    times=time_parts,
+                                    dates_before_times=dates_before_times,
+                                    join=join)
+        keyparts = self.key.parts(parts=key_parts,
+                                  join=join)
+        if keys_before_datetimes:
+            parts = keyparts + zuluparts
         else:
-            return elements
+            parts = zuluparts + keyparts
 
-    @classmethod
-    def _elements(cls, parts, level, sep=""):
-        if level == 0:
-            return []
-        elif level > 0:
-            return parts[:level]
-        else:
-            return [sep.join(parts[:-level])]
-
-    def key_elements(self, elements=None):
-        """
-        Get selected key elements
-
-        Intented usage is creating sub folders for files with atom naming
-
-        Examples::
-
-            atom.key_elements(None)
-                ['zaphod__ship_33__inventory']
-            atom.element_count(None)
-                1
-
-            atom.key_elements(0)
-                []
-            atom.element_count(0)
-                0
-
-            atom.key_elements(2)
-                ['zaphod', 'ship_33']
-            atom.element_count(2)
-                2
-
-            atom.key_elements(-2)
-                ['zaphod__ship_33']
-            atom.element_count(-2)
-                1
-
-        :param elements: Elements
-        :return: Elements
-        :rtype: list
-        """
-        if elements is None:
-            return [str(self.__key)]
-        return self._elements(self.__key.words(), elements, sep=WORD_SEPARATOR)
-
-    def date_elements(self, elements=3):
-        """
-        Get selected date elements
-
-        Intented usage is creating sub folders for files with atom naming
-
-        Examples::
-
-            atom.date_elements(None)
-                ['20200522']
-            atom.element_count(None)
-                1
-
-            atom.date_elements(0)
-                []
-            atom.element_count(0)
-                0
-
-            atom.date_elements(2)
-                ['2020', '05']
-            atom.element_count(2)
-                2
-
-            atom.date_elements(-2)
-                ['202005']
-            atom.element_count(-2)
-                1
-
-        :param elements: Elements
-        :return: Elements
-        :rtype: list
-        """
-
-        if elements is None:
-            return [self.__zulu.str.date]  # type: ignore
-        return self._elements(
-            [self.__zulu.str.year, self.__zulu.str.month, self.__zulu.str.day], elements
-        )  # type: ignore
-
-    def time_elements(self, elements=0):
-        """
-        Get selected time elements
-
-        Intented usage is creating sub folders for files with atom naming
-
-        Examples::
-
-            atom.time_elements(None)
-                ['131318']
-            atom.element_count(None)
-                1
-
-            atom.time_elements(0)
-                []
-            atom.element_count(0)
-                0
-
-            atom.time_elements(2)
-                ['13', '13']
-            atom.element_count(2)
-                2
-
-            atom.time_elements(-2)
-                ['1313']
-            atom.element_count(-2)
-                1
-
-        :param elements: Elements
-        :return: Elements
-        :rtype: list
-        """
-        if elements is None:
-            return [self.__zulu.str.time]  # type: ignore
-        return self._elements(
-            [self.__zulu.str.hour, self.__zulu.str.minute, self.__zulu.str.second],
-            elements,
-        )  # type: ignore
+        return parts
