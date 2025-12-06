@@ -32,7 +32,7 @@ from mjooln.primitives import Key
 
 class Folder(Path):
 
-    _logger = logging.getLogger(f"{__name__}.{__qualname__}")
+    _logger = logging.getLogger(f"{__name__}.Folder")
 
     @classmethod
     def home(cls):
@@ -297,10 +297,16 @@ class Folder(Path):
         for root, fos, fis in os.walk(str(self)):
             if folders:
                 for fo in (Folder(root, x) for x in fos):
-                    yield fo
+                    try:
+                        yield Folder(root, fo)
+                    except Exception as e:
+                        self._logger.warning(f"Skipping folder {fo}: {e}")
             if files:
                 for fi in (File(root, x) for x in fis):
-                    yield fi
+                    try:
+                        yield File(root, fi)
+                    except Exception as e:
+                        self._logger.warning(f"Skipping file {fi}: {e}")
 
     def files(self):
         """
