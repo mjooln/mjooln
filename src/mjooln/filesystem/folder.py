@@ -31,7 +31,6 @@ from mjooln.primitives import Key
 
 
 class Folder(Path):
-
     _logger = logging.getLogger(f"{__name__}.Folder")
 
     @classmethod
@@ -76,7 +75,7 @@ class Folder(Path):
             str_self = str(self)
             str_other = str(other)
             if str_self.startswith(str_other):
-                new_str = str_self[len(str(other)) :]
+                new_str = str_self[len(str(other)):]
                 if new_str.startswith("/"):
                     new_str = new_str[1:]
                 return new_str
@@ -110,6 +109,10 @@ class Folder(Path):
     def parent(self):
         """Get parent folder"""
         return Folder(super().parent)
+
+    @property
+    def is_hidden(self):
+        return self.name.startswith(".")
 
     def append(self, *args):
         """Append strings or list of strings to current folder"""
@@ -284,7 +287,7 @@ class Folder(Path):
         """
         return self.list(pattern=pattern, recursive=recursive, files=False)
 
-    def walk(self, files: bool = True, folders: bool = True):
+    def walk(self, include_files: bool = True, include_folders: bool = True, include_hidden: bool = False):
         """
         Generator listing all files and folders in this folder recursively
 
@@ -295,20 +298,28 @@ class Folder(Path):
         from mjooln import File
 
         for root, fos, fis in os.walk(str(self)):
-            if folders:
+            if include_folders:
                 for fo in (Folder(root, x) for x in fos):
                     try:
-                        yield Folder(root, fo)
+                        fo = Folder(root, fo)
+                        if fo.is_hidden and include_hidden:
+                            yield fo
+                        elif not fo.is_hidden:
+                            yield fo
                     except Exception as e:
                         self._logger.warning(f"Skipping folder {fo}: {e}")
-            if files:
+            if include_files:
                 for fi in (File(root, x) for x in fis):
                     try:
-                        yield File(root, fi)
+                        fi = File(root, fi)
+                        if fi.is_hidden and include_hidden:
+                            yield fi
+                        elif not fi.is_hidden:
+                            yield fi
                     except Exception as e:
                         self._logger.warning(f"Skipping file {fi}: {e}")
 
-    def files(self):
+    def files(self, include_hidden: bool = False):
         """
         Generator listing all files in this folder recursively
 
@@ -322,18 +333,24 @@ class Folder(Path):
         :return: Generator object returning :class:`File` for each iteration
         :rtype: generator
         """
-        return self.walk(files=True, folders=False)
+        return self.walk(include_files=True, include_folders=False, include_hidden=include_hidden)
 
-    def folders(self):
+    def hidden_files(self):
+        return (f for f in self.files(include_hidden=True) if f.is_hidden)
+
+    def folders(self, include_hidden: bool = False):
         """
         Generator listing all folders in this folder recursively
 
         :return: Generator object returning :class:`Folder` for each iteration
         :rtype: generator
         """
-        return self.walk(files=False, folders=True)
+        return self.walk(include_files=False, include_folders=True, include_hidden=include_hidden)
 
-    def count(self, files: bool = True, folders: bool = True):
+    def hidden_folders(self):
+        return (f for f in self.folders(include_hidden=True) if f.is_hidden)
+
+    def count(self, files: bool = True, folders: bool = True, include_hidden: bool = False):
         """
         Count number of files and/or folders recursively
 
