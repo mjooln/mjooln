@@ -92,11 +92,11 @@ class Folder(Path):
     def create(self, exist_ok=True):
         self.mkdir(parents=True, exist_ok=exist_ok)
 
-    def touch(self, mode: int = 0o666, exist_ok: bool = True):
+    def touch(self):  # type: ignore[override]
         """
         Create folder if it does not exist, ignore otherwise
         """
-        self.create(exist_ok=exist_ok)
+        self.create(exist_ok=True)
 
     def untouch(self):
         """
