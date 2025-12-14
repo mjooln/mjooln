@@ -19,47 +19,87 @@
 # SOFTWARE.
 
 import os
+import tomllib
 
 #: Home folder. Default is '~/.mjooln'. Override by setting environment variable MJOOLN__HOME
 HOME = os.getenv("MJOOLN__HOME", "~/.mjooln").replace("\\", "/")
+CONFIG_FILE = os.path.join(HOME,  "config.toml")
 
-# TODO: Add check to make sure word and class separator don't interfere with each other, and path separator
-#: Default values. Override by adding MJOOLN__ first, and put in environment
-#: variables
-DEFAULT = {
-    "PIXIE": "false",
-    "MINIMUM_WORD_LENGTH": 1,
-    "WORD_SEPARATOR": "__",
-    "CLASS_SEPARATOR": "___",
-    "COMPRESSED_EXTENSION": "gz",
-    "ENCRYPTED_EXTENSION": "aes",
-    "ZULU_TO_ISO": "true",
+_DEFAULT = {
+    "word": {
+        "minimum_length": 1,
+        "token_separator": "_",
+    },
+    "key": {
+        "word_separator": "__",
+    },
+    "atom": {
+        "class_separator": "___",
+    },
+    "file": {
+        "default_encryption": "aes",
+        "default_compression": "gz",
+    },
 }
 
+_config = None
+if os.path.exists(CONFIG_FILE):
+    with open(CONFIG_FILE, "r") as f:
+        _config = tomllib.loads(f.read())
 
-def get_env(name) -> str:
-    public_name = "MJOOLN__" + name
-    return os.getenv(public_name, str(DEFAULT[name]))
+def _get_value(group: str, name: str) -> str:
+    value = _DEFAULT[group][name]
+    env_var = os.getenv(f"MJOOLN__{group}__{name}")
+    if env_var is not None:
+        return env_var
+    elif _config is not None and group in _config and name in _config.get(group):
+        return _config.get(group).get(name)
+    else:
+        return value
 
-
-#: When flag is set to 'true', the Pixie will slow down your code, but
-#: in return be very picky about your mistakes
-PIXIE: bool = get_env("PIXIE") == "true"
+########################################################################################
+# [word]
+########################################################################################
 
 #: Minimum word length. Default is 1
-MINIMUM_WORD_LENGTH: int = int(get_env("MINIMUM_WORD_LENGTH"))
+WORD__MINIMUM_LENGTH: int = int(_get_value("word", "minimum_length"))
 
 #: Word separator. Default is double underscore
-WORD_SEPARATOR: str = get_env("WORD_SEPARATOR")
+WORD__TOKEN_SEPARATOR: str = _get_value("word", "token_separator")
+
+########################################################################################
+# [key]
+########################################################################################
+
+KEY__WORD_SEPARATOR: str = _get_value("key", "word_separator")
+
+########################################################################################
+# [atom]
+########################################################################################
 
 #: Class separator. Default is triple underscore
-CLASS_SEPARATOR: str = get_env("CLASS_SEPARATOR")
+ATOM__CLASS_SEPARATOR: str = _get_value("CLASS_SEPARATOR")
+
+########################################################################################
+# [file]
+########################################################################################
 
 #: Compressed (reserved) extension. Default is '.gz'
-COMPRESSED_EXTENSION: str = get_env("COMPRESSED_EXTENSION")
+FILE__DEFAULT_COMPRESSION: str = _get_value("file", "default_compression")
 
 #: Encrypted (reserved) extension. Default is '.aes'
-ENCRYPTED_EXTENSION: str = get_env("ENCRYPTED_EXTENSION")
+FILE__DEFAULT_ENCRYPTION: str = _get_value("file", "default_encryption")
 
-#: Flags converting Zulu to iso string when creating doc
-ZULU_TO_ISO: bool = get_env("ZULU_TO_ISO") == "true"
+
+def create_default_config_file(overwrite:bool=False) -> None:
+    if not overwrite and os.path.exists(CONFIG_FILE):
+        raise FileExistsError(f"Configuration file already exists: {CONFIG_FILE}; "
+                              f"Delete it or set overwrite=True")
+    with open(CONFIG_FILE, "w") as f:
+        for group in _DEFAULT:
+            f.write(f"[{group}]\n")
+            default_group = _DEFAULT.get(group)
+            for name in default_group:
+                value = default_group.get(name)
+                f.write(f"{name} = {value}\n")
+            f.write("\n")
