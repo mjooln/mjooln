@@ -23,7 +23,7 @@ import tomllib
 
 #: Home folder. Default is '~/.mjooln'. Override by setting environment variable MJOOLN__HOME
 HOME = os.getenv("MJOOLN__HOME", "~/.mjooln").replace("\\", "/")
-CONFIG_FILE = os.path.join(HOME,  "config.toml")
+_CONFIG_FILE = os.path.join(HOME, "config.toml")
 
 _DEFAULT = {
     "word": {
@@ -43,8 +43,8 @@ _DEFAULT = {
 }
 
 _config = None
-if os.path.exists(CONFIG_FILE):
-    with open(CONFIG_FILE, "r") as f:
+if os.path.exists(_CONFIG_FILE):
+    with open(_CONFIG_FILE, "r") as f:
         _config = tomllib.loads(f.read())
 
 def _get_value(group: str, name: str) -> str:
@@ -92,14 +92,32 @@ FILE__DEFAULT_ENCRYPTION: str = _get_value("file", "default_encryption")
 
 
 def create_default_config_file(overwrite:bool=False) -> None:
-    if not overwrite and os.path.exists(CONFIG_FILE):
-        raise FileExistsError(f"Configuration file already exists: {CONFIG_FILE}; "
+    if not overwrite and os.path.exists(_CONFIG_FILE):
+        raise FileExistsError(f"Configuration file already exists: {_CONFIG_FILE}; "
                               f"Delete it or set overwrite=True")
-    with open(CONFIG_FILE, "w") as f:
+    with open(_CONFIG_FILE, "w") as f:
         for group in _DEFAULT:
             f.write(f"[{group}]\n")
-            default_group = _DEFAULT.get(group)
-            for name in default_group:
-                value = default_group.get(name)
+            for name in _DEFAULT.get(group):
+                value = globals()[f"{group}__{name}".upper()]
                 f.write(f"{name} = {value}\n")
             f.write("\n")
+
+def create_default_env_file(folder:str, overwrite:bool=False) -> None:
+    if not os.path.exists(folder):
+        raise FileNotFoundError(f"Folder {folder} does not exist")
+    path = os.path.join(folder, ".env")
+    if not overwrite and os.path.exists(path):
+        raise FileExistsError(f".env file already exists: {path}; "
+                              f"Delete it or set overwrite=True")
+    with open(path, "w") as f:
+        for group in _DEFAULT:
+            f.write(f"#[{group}]\n")
+            for name in _DEFAULT.get(group):
+                varname = f"{group}__{name}".upper()
+                envname = f"MJOOLN__{varname}"
+                value = globals()[varname].upper()
+                f.write(f"{envname}={value}\n")
+            f.write("\n")
+
+
