@@ -36,9 +36,15 @@ _DEFAULT = {
     "atom": {
         "class_separator": "___",
     },
-    "file": {
-        "default_encryption": "aes",
+    "compressor": {
         "default_compression": "gz",
+    },
+    "crypt": {
+        "default_encryption": "aes",
+    },
+    "file": {
+        "compressor_memory_limit": 100 * 1024 * 1024,  # 100 MB
+        "crypt_memory_limit": 100 * 1024 * 1024, # 100 MB
     },
 }
 
@@ -78,17 +84,26 @@ KEY__WORD_SEPARATOR: str = _get_value("key", "word_separator")
 ########################################################################################
 
 #: Class separator. Default is triple underscore
-ATOM__CLASS_SEPARATOR: str = _get_value("CLASS_SEPARATOR")
+ATOM__CLASS_SEPARATOR: str = _get_value("atom", "class_separator")
+
+########################################################################################
+# [compressor]
+########################################################################################
+
+COMPRESSOR__DEFAULT_COMPRESSION: str = _get_value("compressor", "default_compression")
+
+########################################################################################
+# [crypt]
+########################################################################################
+
+CRYPT__DEFAULT_ENCRYPTION: str = _get_value("crypt", "default_encryption")
 
 ########################################################################################
 # [file]
 ########################################################################################
 
-#: Compressed (reserved) extension. Default is '.gz'
-FILE__DEFAULT_COMPRESSION: str = _get_value("file", "default_compression")
-
-#: Encrypted (reserved) extension. Default is '.aes'
-FILE__DEFAULT_ENCRYPTION: str = _get_value("file", "default_encryption")
+FILE__COMPRESSOR_MEMORY_LIMIT: int = int(_get_value("file", "compressor_memory_limit"))
+FILE__CRYPT_MEMORY_LIMIT: int = int(_get_value("file", "crypt_memory_limit"))
 
 # TODO: Make test on all defaults being variables and vice versa
 # TODO: Make tests for create default config and env files

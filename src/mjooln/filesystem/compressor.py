@@ -1,16 +1,10 @@
-import os
 import gzip, lzma, bz2
 import shutil
 
-from .folder import Folder
-from .file import File
+from mjooln.environment import COMPRESSOR__DEFAULT_COMPRESSION
 
 class Compressor:
     """Handle compression with streaming support"""
-
-    DEFAULT_MEMORY_THRESHOLD = 100 * 1024 * 1024  # 100 MB
-    DEFAULT_TOOL = os.environ.get('MJOOLN__COMPRESSOR__DEFAULT_TOOL', 'gz')
-    MEMORY_THRESHOLD = int(os.environ.get("MJOOLN__COMPRESSOR__MEMORY_THRESHOLD", str(DEFAULT_MEMORY_THRESHOLD)))
 
     GZ = "gz"
     BZ2 = "bz2"
@@ -24,7 +18,7 @@ class Compressor:
 
 
     @staticmethod
-    def compress_file(input_path, output_path, tool: str = 'gz', chunk_size: int = 8192):
+    def compress_file(input_path, output_path, tool: str = COMPRESSOR__DEFAULT_COMPRESSION, chunk_size: int = 8192):
         """Compress file using streaming (memory efficient)"""
         open_func = {
             'gz': gzip.open,
@@ -37,7 +31,7 @@ class Compressor:
                 shutil.copyfileobj(f_in, f_out, length=chunk_size)
 
     @staticmethod
-    def decompress_file(input_path, output_path, tool: str = 'gz', chunk_size: int = 8192):
+    def decompress_file(input_path, output_path, tool: str = COMPRESSOR__DEFAULT_COMPRESSION, chunk_size: int = 8192):
         """Decompress file using streaming"""
         open_func = {
             'gz': gzip.open,
@@ -51,15 +45,21 @@ class Compressor:
 
     # Keep in-memory methods for small data
     @staticmethod
-    def compress_bytes(data: bytes, format: str = 'gz') -> bytes:
+    def compress_bytes(data: bytes, tool: str = COMPRESSOR__DEFAULT_COMPRESSION) -> bytes:
         """Compress bytes in memory (for small data)"""
-        if format == 'gz':
-            return gzip.compress(data)
-        # ... etc
+        compress_func = {
+            'gz': gzip.compress,
+            'bz2': bz2.compress,
+            'xz': lzma.compress,
+        }[tool]
+        return compress_func(data)
 
     @staticmethod
-    def decompress_bytes(data: bytes, format: str = 'gz') -> bytes:
+    def decompress_bytes(data: bytes, tool: str = COMPRESSOR__DEFAULT_COMPRESSION) -> bytes:
         """Decompress bytes in memory (for small data)"""
-        if format == 'gz':
-            return gzip.decompress(data)
-        # ... etc
+        decompress_func = {
+            'gz': gzip.decompress,
+            'bz2': bz2.decompress,
+            'xz': lzma.decompress,
+        }[tool]
+        return decompress_func(data)
