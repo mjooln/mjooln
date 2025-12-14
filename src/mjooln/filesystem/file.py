@@ -107,10 +107,10 @@ class File(Path):
     .. warning:: \'123\' is not a real password
 
     """
+    _historical_builtin_salt = b"O89ogfFYLGUts3BM1dat4vcQ"
+    _salt = os.environ.get("MJOOLN__CRYPT__SALT", None)
 
-    _salt = b"O89ogfFYLGUts3BM1dat4vcQ"
-
-    logger = logging.getLogger(f"{__name__}.File")
+    _logger = logging.getLogger(f"{__name__}.File")
 
     #: Files with this extension will compress text before writing to file
     #: and decompress after reading
@@ -333,7 +333,7 @@ class File(Path):
         :type missing_ok: bool
         """
         if self.exists():
-            self.logger.debug(f"Delete file: {self}")
+            self._logger.debug(f"Delete file: {self}")
             os.unlink(self)
         elif not missing_ok:
             raise FileError(f"Tried to delete file that doesn't exist: {self}")
@@ -490,9 +490,9 @@ class File(Path):
             strings for each line
         :rtype: str or list
         """
-        if PIXIE and self.is_encrypted():
+        if self.is_encrypted:
             raise PixieInPipeline("Cannot read lines in encrypted file")
-        if self.is_compressed():
+        if self.is_compressed:
             return self._readlines_compressed(num_lines=num_lines)
         else:
             return self._readlines(num_lines=num_lines)
@@ -531,11 +531,11 @@ class File(Path):
                 f"but a crypt_key "
                 f"or password was sent as input to write."
             )
-        if self.is_encrypted():
+        if self.is_encrypted:
             crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
 
-        if self.is_compressed():
-            if self.is_encrypted():
+        if self.is_compressed:
+            if self.is_encrypted:
                 data = self._read_compressed_and_encrypted(crypt_key)
                 if "b" not in mode:
                     data = data.decode()
@@ -544,7 +544,7 @@ class File(Path):
                 if "b" not in mode:
                     data = data.decode()
         else:
-            if self.is_encrypted():
+            if self.is_encrypted:
                 data = self._read_encrypted(crypt_key=crypt_key)
                 if "b" not in mode:
                     data = data.decode()
@@ -743,18 +743,18 @@ class File(Path):
                 f"Cannot compress encrypted file: {self}. Decrypt file first"
             )
 
-        self.logger.debug(f"Compress file: {self}")
+        self._logger.debug(f"Compress file: {self}")
         old_size = self.size()
         new_file = File(f"{self}.gz")
         if new_file.exists():
-            self.logger.warning(f"Overwrite existing gz-file: {new_file}")
+            self._logger.warning(f"Overwrite existing gz-file: {new_file}")
         with open(self, "rb") as f_in:
             with gzip.open(str(new_file), "wb") as f_out:
                 shutil.copyfileobj(f_in, f_out)
         if delete_original:
             self.delete()
         compression_percent = 100 * (old_size - new_file.size()) / old_size
-        self.logger.debug(f"Compressed with compression {compression_percent:.2f} %")
+        self._logger.debug(f"Compressed with compression {compression_percent:.2f} %")
         self._rename(str(new_file))
 
     def decompress(self, delete_original: bool = True, replace_if_exists: bool = True):
@@ -774,11 +774,11 @@ class File(Path):
             raise FileError(
                 f"Cannot decompress encrypted file: {self}. Decrypt file first."
             )
-        self.logger.debug(f"Decompress file: {self}")
+        self._logger.debug(f"Decompress file: {self}")
         new_file = File(str(self).replace("." + self.COMPRESSED_EXTENSION, ""))
         if new_file.exists():
             if replace_if_exists:
-                self.logger.debug(f"Overwrite existing file: {new_file}")
+                self._logger.debug(f"Overwrite existing file: {new_file}")
             else:
                 raise FileError(
                     f"File already exists: '{new_file}'. "
@@ -807,7 +807,7 @@ class File(Path):
         """
         if self.is_encrypted():
             raise FileError(f"File is already encrypted: {self}")
-        self.logger.debug(f"Encrypt file: {self}")
+        self._logger.debug(f"Encrypt file: {self}")
         encrypted_file = File(f"{self}.{self.ENCRYPTED_EXTENSION}")
         data = self._read(mode="rb")
         encrypted = Crypt.encrypt(data, crypt_key)
@@ -830,7 +830,7 @@ class File(Path):
         if not self.is_encrypted():
             raise FileError(f"File is not encrypted: {self}")
 
-        self.logger.debug(f"Decrypt file: {self}")
+        self._logger.debug(f"Decrypt file: {self}")
         decrypted_file = File(str(self).replace("." + self.ENCRYPTED_EXTENSION, ""))
         data = self._read(mode="rb")
         decrypted = Crypt.decrypt(data, crypt_key)

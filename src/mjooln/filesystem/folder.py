@@ -22,11 +22,10 @@ import glob
 import os
 import shutil
 import logging
+import tempfile
 
 from .path import Path
-from mjooln.environment import PIXIE
-from mjooln.exception import PixieInPipeline, FolderError, PathError, FileError
-from mjooln.utils import Math
+from mjooln.exception import FolderError, PathError, FileError
 from mjooln.primitives import Key
 
 
@@ -54,6 +53,26 @@ class Folder(Path):
         :rtype: Folder
         """
         return cls(os.getcwd())
+
+    @classmethod
+    def temp(cls, prefix: str = 'mjooln_', suffix: str = '') -> "Folder":
+        """Create a temporary folder
+
+        Note: Not automatically cleaned up. Use delete() when done.
+        """
+        tmpdir = tempfile.mkdtemp(prefix=prefix, suffix=suffix)
+        return cls(tmpdir)
+
+    @classmethod
+    def temp_context(cls, prefix: str = 'mjooln_', suffix: str = ''):
+        """Create a temporary folder with context manager (auto-cleanup)
+
+        Usage:
+            with Folder.temp_context() as tmp:
+                # use tmp folder
+                # automatically deleted after
+        """
+        return tempfile.TemporaryDirectory(prefix=prefix, suffix=suffix)
 
     def __repr__(self):
         return f"Folder('{self}')"
