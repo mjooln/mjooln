@@ -10,6 +10,8 @@ class Compressor:
     BZ2 = "bz2"
     XZ = "xz"
 
+    COMPRESSIONS = [GZ, BZ2, XZ]
+
     COMPRESSION_TOOL = {
         GZ: gzip,  # Fastest, Low
         BZ2: bz2,  # Medium, Medium

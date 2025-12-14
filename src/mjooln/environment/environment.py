@@ -46,6 +46,9 @@ _DEFAULT = {
         "default_encryption": "aes",
     },
     "file": {
+        # TODO: Add list of extensions, with possibility for semicolon separated in env vars
+        "json_extension": "json",
+        "yaml_extension": "yaml",
         "compressor_memory_limit": 100 * 1024 * 1024,  # 100 MB
         "crypt_memory_limit": 100 * 1024 * 1024, # 100 MB
     },
@@ -109,6 +112,8 @@ CRYPT__DEFAULT_ENCRYPTION: str = _get_value("crypt", "default_encryption")
 
 FILE__COMPRESSOR_MEMORY_LIMIT: int = int(_get_value("file", "compressor_memory_limit"))
 FILE__CRYPT_MEMORY_LIMIT: int = int(_get_value("file", "crypt_memory_limit"))
+FILE__JSON_EXTENSION: str = _get_value("file", "json_extension")
+FILE__YAML_EXTENSION: str = _get_value("file", "yaml_extension")
 
 # TODO: Make test on all defaults being variables and vice versa
 # TODO: Make tests for create default config and env files

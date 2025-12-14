@@ -24,11 +24,12 @@ import logging
 import os
 import shutil
 
-from pathlib import Path as Path_
+from mjooln.environment import (CRYPT__SALT, COMPRESSOR__DEFAULT_COMPRESSION, CRYPT__DEFAULT_ENCRYPTION,
+                                FILE__JSON_EXTENSION, FILE__YAML_EXTENSION)
 
-from mjooln.environment import CRYPT__SALT
 from mjooln.exception import FileError, PixieInPipeline
 from mjooln.encryption import Crypt
+from .compressor import Compressor
 
 from .serializer import Serializer
 from .path import Path
@@ -111,27 +112,6 @@ class File(Path):
 
     _logger = logging.getLogger(f"{__name__}.File")
 
-    #: Files with this extension will compress text before writing to file
-    #: and decompress after reading
-    COMPRESSED_EXTENSION = COMPRESSED_EXTENSION
-
-    #: Files with this extension will encrypt before writing to file, and
-    #: decrypt after reading. The read/write methods therefore require a
-    #: crypt_key
-    ENCRYPTED_EXTENSION = ENCRYPTED_EXTENSION
-
-    JSON_EXTENSION = "json"
-    YAML_EXTENSION = "yaml"
-
-    # #: Extensions reserved for compression and encryption
-    # RESERVED_EXTENSIONS = [COMPRESSED_EXTENSION,
-    #                        ENCRYPTED_EXTENSION]
-
-    #: File names starting with this character will be tagged as hidden
-    HIDDEN_STARTSWITH = "."
-
-    #: Extension separator. Period
-    EXTENSION_SEPARATOR = "."
 
     @classmethod
     def make(
@@ -172,12 +152,12 @@ class File(Path):
         if extension:
             names += [extension]
         if is_compressed:
-            names += [cls.COMPRESSED_EXTENSION]
+            names += [COMPRESSOR__DEFAULT_COMPRESSION]
         if is_encrypted:
-            names += [cls.ENCRYPTED_EXTENSION]
-        name = cls.EXTENSION_SEPARATOR.join(names)
+            names += [CRYPT__DEFAULT_ENCRYPTION]
+        name = ".".join(names)
         if is_hidden:
-            name = cls.HIDDEN_STARTSWITH + name
+            name = "." + name
 
         return folder.file(name)
 
@@ -202,7 +182,7 @@ class File(Path):
         else:
             raise FileError("FATAL: This should be unreachable")
 
-    def __new__(cls, *args, **kwargs):
+    def __new__(cls, *args, **kwargs) -> "File":
         """Create a new File instance (glass pattern)"""
         # Handle empty args - not typical for File but for consistency
         if not args:
@@ -220,23 +200,29 @@ class File(Path):
 
     @property
     def is_hidden(self):
-        return self.name.startswith(self.HIDDEN_STARTSWITH)
+        return self.name.startswith(".")
 
     @property
     def extensions(self) -> list[str]:
         return [x.removeprefix(".") for x in self.suffixes]
 
     @property
-    def extension(self) -> str:
-        return self.extensions[0]
+    def extension(self) -> str|None:
+        if self.extensions:
+            return self.extensions[0]
+        else:
+            return None
 
     @property
     def is_encrypted(self):
-        return self.ENCRYPTED_EXTENSION in self.extensions
+        return CRYPT__DEFAULT_ENCRYPTION in self.extensions
 
     @property
     def is_compressed(self):
-        return self.COMPRESSED_EXTENSION in self.extensions
+        for ext in self.extensions:
+            if ext in Compressor.COMPRESSIONS:
+                return True
+        return False
 
     @property
     def stub(self) -> str:
@@ -369,24 +355,17 @@ class File(Path):
         :param password: Password (will use class salt)
         :type password: str
         """
-        if PIXIE and (crypt_key or password) and not self.is_encrypted():
-            raise PixieInPipeline(
-                f"File does not have crypt extension "
-                f"({self.ENCRYPTED_EXTENSION}), "
-                f"but a crypt_key "
-                f"or password was sent as input to write."
-            )
 
-        if self.is_encrypted():
+        if self.is_encrypted:
             crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
 
-        self.folder().touch()
-        if self.is_compressed():
-            if self.is_encrypted():
+        self.folder.touch()
+        if self.is_compressed:
+            if self.is_encrypted:
                 self._write_compressed_and_encrypted(data, crypt_key=crypt_key)
             else:
                 self._write_compressed(data)
-        elif self.is_encrypted():
+        elif self.is_encrypted:
             self._write_encrypted(data, crypt_key=crypt_key)
         else:
             self._write(data, mode=mode)
@@ -454,6 +433,7 @@ class File(Path):
         with open(self, mode=mode) as f:
             f.write(data)
 
+    # TODO: Implement new compression methods, with memory limit not implemented
     def _write_compressed(self, content):
         if not isinstance(content, bytes):
             content = content.encode()
@@ -476,25 +456,7 @@ class File(Path):
     def _is_binary(mode):
         return "b" in mode
 
-    def readlines(self, num_lines=1):
-        """
-        Read lines in file
 
-        Does not work with encrypted files
-
-        Intended use is reading the header of a file
-
-        :param num_lines: Number of lines to read. Default is 1
-        :return: First line as a string if ``num_lines=1``, or a list of
-            strings for each line
-        :rtype: str or list
-        """
-        if self.is_encrypted:
-            raise PixieInPipeline("Cannot read lines in encrypted file")
-        if self.is_compressed:
-            return self._readlines_compressed(num_lines=num_lines)
-        else:
-            return self._readlines(num_lines=num_lines)
 
     def read(
             self,
@@ -523,13 +485,6 @@ class File(Path):
         """
         if not self.exists():
             raise FileError(f"Cannot read from file that does not exist: {self}")
-        elif PIXIE and (crypt_key or password) and not self.is_encrypted():
-            raise PixieInPipeline(
-                f"File does not have crypt extension "
-                f"({self.ENCRYPTED_EXTENSION}), "
-                f"but a crypt_key "
-                f"or password was sent as input to write."
-            )
         if self.is_encrypted:
             crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
 
@@ -598,35 +553,23 @@ class File(Path):
         with open(self, mode=mode) as f:
             return f.read()
 
-    def _readlines(self, num_lines=1):
+    def read_lines(self, num_lines:int|None=None, strip:bool=True):
+        count = -1 if num_lines is None else 0
         with open(self) as f:
-            content = []
-            for n in range(num_lines):
-                content.append(f.readline().strip())
-            if len(content) == 1:
-                return content[0]
-        return content
+            while ln := f.readline():
+                if strip:
+                    ln = ln.strip()
+                if not ln:
+                    break
+                yield ln
+                if count >= 0:
+                    count += 1
+                    if count >= num_lines:
+                        break
 
     def _read_compressed(self, mode="rb"):
         with gzip.open(self, mode=mode) as f:
             return f.read()
-
-    def _readlines_compressed(self, num_lines=1):
-        with gzip.open(self, mode="rt") as f:
-            content = []
-            for n in range(num_lines):
-                content.append(f.readline().strip())
-        if not isinstance(content, str):
-            if isinstance(content, list):
-                for n in range(len(content)):
-                    if isinstance(content[n], bytes):
-                        content[n] = content[n].decode()  # type: ignore
-            elif isinstance(content, bytes):
-                content = content.decode()
-
-        if len(content) == 1:
-            return content[0]
-        return content
 
     def _read_encrypted(self, crypt_key):
         data = self._read(mode="rb")
@@ -639,15 +582,7 @@ class File(Path):
         decrypted = Crypt.decrypt(data, crypt_key)
         return decrypted
 
-    # def make_new_name(self,
-    #                   stub,
-    #                   extension,
-    #                   is_hidden=False,
-    #                   is_compressed=False,
-    #                   is_encrypted=False):
-    #     pass
-
-    def rename(self, new_name: str):
+    def rename(self, new_name: str) -> "File":
         """
         Rename file
 
@@ -656,18 +591,22 @@ class File(Path):
         :return: A file path with the new file name
         :rtype: File
         """
-        new_path = str(self.join(self.folder(), new_name))
+        if "/" in new_name:
+            new_path = File(new_name)
+        else:
+            new_path = self.folder * new_name
         os.rename(self, new_path)
-        self._rename(new_path)
+        return new_path
 
-    def folder(self):
+    @property
+    def folder(self) -> Folder:
         """
         Get the folder containing the file
 
         :return: Folder containing the file
         :rtype: Folder
         """
-        return Folder(os.path.dirname(self))
+        return Folder(self.parent)
 
     def move(self, new_folder: Folder, new_name=None, overwrite: bool = False):
         """
@@ -682,23 +621,19 @@ class File(Path):
         """
         if not self.exists():
             raise FileError(f"Cannot move non existent file: {self}")
-        if PIXIE and not overwrite:
-            if self.folder() == new_folder:
-                if new_name and new_name == self.name():
-                    raise FileError(f"Cannot move a file to the same name: {self}")
         new_folder.touch()
         if new_name:
-            new_file = File.join(new_folder, new_name)
+            new_file = new_folder * new_name
         else:
-            new_file = File.join(new_folder, self.name())
+            new_file = new_folder * self.name
         if not overwrite and new_file.exists():
             raise FileError(
                 "Target file already exists. Use overwrite=True to allow overwrite"
             )
         shutil.move(self, new_file)
-        self._rename(str(new_file))
+        return new_file
 
-    def copy(self, new_folder, new_name: str | None = None, overwrite: bool = False):
+    def copy(self, new_folder: str|Folder, new_name: str | None = None, overwrite: bool = False):
         """
         Copy file to a new folder, and optionally give it a new name
 
@@ -712,14 +647,14 @@ class File(Path):
         :return: Copied file
         :rtype: File
         """
-        new_folder = Folder.glass(new_folder)
-        if self.folder() == new_folder:
+        new_folder = Folder(new_folder)
+        if self.folder == new_folder and new_name is None:
             raise FileError(f"Cannot copy a file to the same folder: {new_folder}")
         new_folder.touch()
         if new_name:
-            new_file = File.join(new_folder, new_name)
+            new_file = new_folder * new_name
         else:
-            new_file = File.join(new_folder, self.name())
+            new_file = new_folder * self.name
         if not overwrite and new_file.exists():
             raise FileError(
                 f"Target file exists: {new_file}; Use overwrite=True to allow overwrite"
@@ -754,7 +689,7 @@ class File(Path):
             self.delete()
         compression_percent = 100 * (old_size - new_file.size()) / old_size
         self._logger.debug(f"Compressed with compression {compression_percent:.2f} %")
-        self._rename(str(new_file))
+        return new_file
 
     def decompress(self, delete_original: bool = True, replace_if_exists: bool = True):
         """
@@ -767,9 +702,9 @@ class File(Path):
             any already existing file with the same name
         :type replace_if_exists: bool
         """
-        if not self.is_compressed():
+        if not self.is_compressed:
             raise FileError(f"File is not compressed: {self}")
-        if self.is_encrypted():
+        if self.is_encrypted:
             raise FileError(
                 f"Cannot decompress encrypted file: {self}. Decrypt file first."
             )
@@ -788,9 +723,7 @@ class File(Path):
                 shutil.copyfileobj(f_in, f_out)
         if delete_original:
             self.delete()
-        new_file = File.glass(new_file)
-        # new_file.compression_percent = None
-        self._rename(str(new_file))
+        return File(new_file)
 
     def encrypt(self, crypt_key: bytes, delete_original: bool = True):
         """
@@ -804,7 +737,7 @@ class File(Path):
             be deleted after encryption
         :type delete_original: bool
         """
-        if self.is_encrypted():
+        if self.is_encrypted:
             raise FileError(f"File is already encrypted: {self}")
         self._logger.debug(f"Encrypt file: {self}")
         encrypted_file = File(f"{self}.{self.ENCRYPTED_EXTENSION}")
@@ -826,14 +759,14 @@ class File(Path):
             be deleted after decryption
         :type delete_original: bool
         """
-        if not self.is_encrypted():
+        if not self.is_encrypted:
             raise FileError(f"File is not encrypted: {self}")
 
         self._logger.debug(f"Decrypt file: {self}")
-        decrypted_file = File(str(self).replace("." + self.ENCRYPTED_EXTENSION, ""))
+        decrypted_file: File = File(str(self).replace("." + self.ENCRYPTED_EXTENSION, ""))
         data = self._read(mode="rb")
         decrypted = Crypt.decrypt(data, crypt_key)
         decrypted_file._write(decrypted, mode="wb")
         if delete_original:
             self.delete()
-        self._rename(str(decrypted_file))
+        return decrypted_file

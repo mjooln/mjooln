@@ -27,6 +27,8 @@ from .environment import (
     COMPRESSOR__DEFAULT_COMPRESSION,
     CRYPT__SALT,
     CRYPT__DEFAULT_ENCRYPTION,
+    FILE__JSON_EXTENSION,
+    FILE__YAML_EXTENSION,
     FILE__CRYPT_MEMORY_LIMIT,
     FILE__COMPRESSOR_MEMORY_LIMIT,
     create_default_env_file,
@@ -44,6 +46,8 @@ __all__ = [
     "CRYPT__DEFAULT_ENCRYPTION",
     "FILE__COMPRESSOR_MEMORY_LIMIT",
     "FILE__CRYPT_MEMORY_LIMIT",
+    "FILE__JSON_EXTENSION",
+    "FILE__YAML_EXTENSION",
     "create_default_env_file",
     "create_default_config_file",
 ]

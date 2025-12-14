@@ -22,7 +22,6 @@ from mjooln.primitives.zulu import Zulu
 
 import os
 import sys
-from pathlib import PurePath
 
 # In Python 3.11, we need to subclass the concrete path class, not Path
 if os.name == 'nt':
