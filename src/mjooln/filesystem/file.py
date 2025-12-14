@@ -26,7 +26,7 @@ import shutil
 
 from pathlib import Path as Path_
 
-from mjooln.environment import COMPRESSED_EXTENSION, ENCRYPTED_EXTENSION, PIXIE
+from mjooln.environment import CRYPT__SALT
 from mjooln.exception import FileError, PixieInPipeline
 from mjooln.encryption import Crypt
 
@@ -107,8 +107,7 @@ class File(Path):
     .. warning:: \'123\' is not a real password
 
     """
-    _historical_builtin_salt = b"O89ogfFYLGUts3BM1dat4vcQ"
-    _salt = os.environ.get("MJOOLN__CRYPT__SALT", None)
+    _salt = CRYPT__SALT
 
     _logger = logging.getLogger(f"{__name__}.File")
 

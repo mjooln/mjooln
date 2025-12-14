@@ -25,6 +25,8 @@ import tomllib
 HOME = os.getenv("MJOOLN__HOME", "~/.mjooln").replace("\\", "/")
 _CONFIG_FILE = os.path.join(HOME, "config.toml")
 
+_DEFAULT_SALT = b"O89ogfFYLGUts3BM1dat4vcQ"
+
 _DEFAULT = {
     "word": {
         "minimum_length": 1,
@@ -40,6 +42,7 @@ _DEFAULT = {
         "default_compression": "gz",
     },
     "crypt": {
+        "salt": _DEFAULT_SALT,
         "default_encryption": "aes",
     },
     "file": {
@@ -96,6 +99,8 @@ COMPRESSOR__DEFAULT_COMPRESSION: str = _get_value("compressor", "default_compres
 # [crypt]
 ########################################################################################
 
+_salt: bytes|str = _get_value("crypt", "salt")
+CRYPT__SALT: bytes = _salt if isinstance(_salt, bytes) else _salt.encode()
 CRYPT__DEFAULT_ENCRYPTION: str = _get_value("crypt", "default_encryption")
 
 ########################################################################################
