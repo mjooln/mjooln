@@ -90,6 +90,8 @@ FILE__DEFAULT_COMPRESSION: str = _get_value("file", "default_compression")
 #: Encrypted (reserved) extension. Default is '.aes'
 FILE__DEFAULT_ENCRYPTION: str = _get_value("file", "default_encryption")
 
+# TODO: Make test on all defaults being variables and vice versa
+# TODO: Make tests for create default config and env files
 
 def create_default_config_file(overwrite:bool=False) -> None:
     if not overwrite and os.path.exists(_CONFIG_FILE):
