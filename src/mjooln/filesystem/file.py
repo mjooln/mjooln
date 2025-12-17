@@ -662,7 +662,7 @@ class File(Path):
                 f"Cannot decompress encrypted file: {self}. Decrypt file first."
             )
         self._logger.debug(f"Decompress file: {self}")
-        new_file = File(str(self).replace("." + self.COMPRESSED_EXTENSION, ""))
+        new_file = File(str(self).replace("." + CRYPT__DEFAULT_ENCRYPTION, ""))
         if new_file.exists():
             if replace_if_exists:
                 self._logger.debug(f"Overwrite existing file: {new_file}")
@@ -693,13 +693,13 @@ class File(Path):
         if self.is_encrypted:
             raise FileError(f"File is already encrypted: {self}")
         self._logger.debug(f"Encrypt file: {self}")
-        encrypted_file = File(f"{self}.{self.ENCRYPTED_EXTENSION}")
+        encrypted_file = File(f"{self}.{CRYPT__DEFAULT_ENCRYPTION}")
         data = self._read(mode="rb")
         encrypted = Crypt.encrypt(data, crypt_key)
         encrypted_file._write(encrypted, mode="wb")
         if delete_original:
             self.delete()
-        self._rename(str(encrypted_file))
+        return encrypted_file
 
     def decrypt(self, crypt_key: bytes, delete_original: bool = True):
         """
@@ -716,7 +716,7 @@ class File(Path):
             raise FileError(f"File is not encrypted: {self}")
 
         self._logger.debug(f"Decrypt file: {self}")
-        decrypted_file: File = File(str(self).replace("." + self.ENCRYPTED_EXTENSION, ""))
+        decrypted_file: File = File(str(self).replace("." + CRYPT__DEFAULT_ENCRYPTION, ""))
         data = self._read(mode="rb")
         decrypted = Crypt.decrypt(data, crypt_key)
         decrypted_file._write(decrypted, mode="wb")
