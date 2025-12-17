@@ -274,7 +274,7 @@ class File(Path):
         """
         if self.exists():
             self._logger.debug(f"Delete file: {self}")
-            os.unlink(self)
+            self.unlink()
         elif not missing_ok:
             raise FileError(f"Tried to delete file that doesn't exist: {self}")
 
@@ -629,19 +629,13 @@ class File(Path):
             raise FileError(
                 f"Cannot compress encrypted file: {self}. Decrypt file first"
             )
-
         self._logger.debug(f"Compress file: {self}")
-        old_size = self.size()
         new_file = File(f"{self}.gz")
         if new_file.exists():
             self._logger.warning(f"Overwrite existing gz-file: {new_file}")
-        with open(self, "rb") as f_in:
-            with gzip.open(str(new_file), "wb") as f_out:
-                shutil.copyfileobj(f_in, f_out)
+        Compressor.compress_file(self, new_file)
         if delete_original:
             self.delete()
-        compression_percent = 100 * (old_size - new_file.size()) / old_size
-        self._logger.debug(f"Compressed with compression {compression_percent:.2f} %")
         return new_file
 
     def decompress(self, delete_original: bool = True, replace_if_exists: bool = True):
@@ -662,7 +656,7 @@ class File(Path):
                 f"Cannot decompress encrypted file: {self}. Decrypt file first."
             )
         self._logger.debug(f"Decompress file: {self}")
-        new_file = File(str(self).replace("." + CRYPT__DEFAULT_ENCRYPTION, ""))
+        new_file = File(str(self).replace("." + COMPRESSOR__DEFAULT_COMPRESSION, ""))
         if new_file.exists():
             if replace_if_exists:
                 self._logger.debug(f"Overwrite existing file: {new_file}")
@@ -671,9 +665,7 @@ class File(Path):
                     f"File already exists: '{new_file}'. "
                     f"Use replace_if_exists=True to ignore."
                 )
-        with gzip.open(self, "rb") as f_in:
-            with open(new_file, "wb") as f_out:
-                shutil.copyfileobj(f_in, f_out)
+        Compressor.decompress_file(self, new_file)
         if delete_original:
             self.delete()
         return File(new_file)
