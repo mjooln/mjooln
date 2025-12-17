@@ -1,0 +1,104 @@
+# Copyright (c) 2020 Vemund Halmø Aarstrand
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+import re
+
+
+class Token(str):
+    """Immutable string containing only lowercase letters and digits
+    
+    Token is a stricter variant of Word - it only allows:
+    - Lowercase letters (a-z)
+    - Digits (0-9)
+    
+    No underscores, no uppercase, no special characters.
+    
+    Examples:
+        >>> token = Token("user123")
+        >>> token
+        Token('user123')
+        
+        >>> Token("valid_token")  # Raises ValueError - no underscores
+        >>> Token("Invalid")       # Raises ValueError - no uppercase
+        >>> Token("has-dash")      # Raises ValueError - no special chars
+    """
+    
+    # Pattern: only lowercase letters and digits
+    _PATTERN = re.compile(r'^[a-z0-9]+$')
+    
+    def __new__(cls, value):
+        """Create a new Token instance
+        
+        Args:
+            value: String to create Token from (must be lowercase alphanumeric)
+        
+        Raises:
+            ValueError: If value contains invalid characters
+        """
+        # Glass pattern - if already a Token, return it
+        if isinstance(value, cls):
+            return value
+        
+        # Convert to string
+        value = str(value)
+        
+        # Validate format
+        if not value:
+            raise ValueError("Token cannot be empty")
+        
+        if not cls._PATTERN.match(value):
+            raise ValueError(
+                f"Invalid token: '{value}'. "
+                f"Token must contain only lowercase letters (a-z) and digits (0-9)"
+            )
+        
+        return super().__new__(cls, value)
+    
+    def __repr__(self):
+        return f"Token('{self}')"
+    
+    @classmethod
+    def is_valid(cls, value: str) -> bool:
+        """Check if a string is a valid token format
+        
+        Args:
+            value: String to validate
+            
+        Returns:
+            True if valid token format, False otherwise
+        """
+        if not value:
+            return False
+        return bool(cls._PATTERN.match(value))
+    
+    @property
+    def is_numeric(self) -> bool:
+        """Check if token contains only digits"""
+        return self.isdigit()
+    
+    @property
+    def is_alpha(self) -> bool:
+        """Check if token contains only letters"""
+        return self.isalpha()
+    
+    @property
+    def length(self) -> int:
+        """Get token length"""
+        return len(self)
