@@ -27,9 +27,9 @@ from mjooln.exception import (
     BadWord,
 )
 from mjooln.environment import (
-    MINIMUM_WORD_LENGTH,
-    WORD_SEPARATOR,
-    CLASS_SEPARATOR,
+    WORD__MINIMUM_LENGTH,
+    WORD__TOKEN_SEPARATOR,
+    KEY__WORD_SEPARATOR,
 )
 
 
@@ -62,7 +62,7 @@ class Word(str):
 
     logger = logging.getLogger(__name__)
 
-    REGEX = r"(?!.*__.*)[a-z0-9][a-z_0-9]*[a-z0-9]"
+    REGEX = rf"(?!.*{KEY__WORD_SEPARATOR}.*)[a-z0-9][a-z_0-9]*[a-z0-9]"
     _REGEX = re.compile(REGEX)
 
     NONE = "n_o_n_e"

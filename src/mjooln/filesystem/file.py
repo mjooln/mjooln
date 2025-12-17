@@ -29,11 +29,11 @@ from mjooln.environment import (CRYPT__SALT, COMPRESSOR__DEFAULT_COMPRESSION, CR
 
 from mjooln.exception import FileError, PixieInPipeline
 from mjooln.encryption import Crypt
-from .compressor import Compressor
+from mjooln.filesystem.compressor import Compressor
 
-from .serializer import Serializer
-from .path import Path
-from .folder import Folder
+from mjooln.filesystem.serializer import Serializer
+from mjooln.filesystem.path import Path
+from mjooln.filesystem.folder import Folder
 
 
 class File(Path):
@@ -112,61 +112,11 @@ class File(Path):
 
     _logger = logging.getLogger(f"{__name__}.File")
 
-
-    @classmethod
-    def make(
-            cls,
-            stub: str,
-            extension: str|None = None,
-            folder: str|Folder|None=None,
-            is_hidden: bool = False,
-            is_compressed: bool = False,
-            is_encrypted: bool = False,
-    ):
-        """
-        Create a file path following proper file name structure
-
-        :param folder: Containing folder
-        :type folder: Folder
-        :param stub: File stub
-        :type stub: str
-        :param extension: File extension added after file stub
-        :type extension: str
-        :param is_hidden: Whether file is hidden or not. True will add
-             :data:`HIDDEN_STARTSWITH` to beginning of filename
-        :type is_hidden: bool
-        :param is_compressed: True will add the :data:`COMPRESSED_EXTENSION`
-            after the regular extension
-        :type is_compressed: bool
-        :param is_encrypted: True will add the :data:`ENCRYPTED_EXTENSION`
-            after the regular extension and possible compressed extension
-        :type is_encrypted: bool
-        :rtype: File
-        """
-        if folder:
-            folder = Folder(folder)
-        else:
-            folder = Folder()
-
-        names = [stub]
-        if extension:
-            names += [extension]
-        if is_compressed:
-            names += [COMPRESSOR__DEFAULT_COMPRESSION]
-        if is_encrypted:
-            names += [CRYPT__DEFAULT_ENCRYPTION]
-        name = ".".join(names)
-        if is_hidden:
-            name = "." + name
-
-        return folder.file(name)
-
     @classmethod
     def at_home(cls, name: str):
         """
         Create a file path in home folder
         """
-
         return Folder.home().file(name)
 
     @classmethod
@@ -186,14 +136,15 @@ class File(Path):
         """Create a new File instance (glass pattern)"""
         # Handle empty args - not typical for File but for consistency
         if not args:
-            raise FileError("File requires a path argument")
+            raise FileError("File requires a name or path argument")
 
         # Glass pattern - if already a File instance, return it
         if len(args) == 1 and isinstance(args[0], cls):
-            return args[0]
+            return args[0]  # type: ignore[return-value]
 
         # Let the parent Path class handle the rest
-        return super().__new__(cls, *args, **kwargs)
+        self = super().__new__(cls, *args, **kwargs)
+        return self  # type: ignore[return-value]
 
     def __repr__(self):
         return f"File('{self}')"
@@ -207,8 +158,8 @@ class File(Path):
         return [x.removeprefix(".") for x in self.suffixes]
 
     @property
-    def extension(self) -> str|None:
-        if self.extensions:
+    def extension(self) -> str | None:
+        if self.suffix:
             return self.extensions[0]
         else:
             return None
@@ -236,7 +187,7 @@ class File(Path):
 
     @property
     def name_parts(self) -> list[str]:
-        """Get filename parts split by dots"""
+        """Get filename parts split by dots, ignoring the first dot if exists"""
         name = self.name
         if self.is_hidden:
             name = name[1:]
@@ -246,8 +197,8 @@ class File(Path):
         """
         Create empty file if it does not exist already
         """
-        self.folder().touch()
-        super(self).touch(exist_ok=True)
+        self.folder.touch()
+        super().touch(exist_ok=True)
 
     def untouch(self, ignore_if_not_empty=False):
         """
@@ -296,8 +247,12 @@ class File(Path):
         return self.checksum('sha512')
 
     def siblings(self):
-        fis = self.folder().list_files()
-        return [x for x in fis if not x == self]
+        for fi in self.folder.list_files():
+            if fi != self:
+                yield fi
+
+    def list_siblings(self):
+        return list(self.siblings())
 
     def new_sibling(self, name):
         """
@@ -306,7 +261,7 @@ class File(Path):
         :param name: New file name
         :rtype: File
         """
-        return self.folder().file(name)
+        return self.folder.file(name)
 
     def delete(self, missing_ok: bool = False):
         """
@@ -456,8 +411,6 @@ class File(Path):
     def _is_binary(mode):
         return "b" in mode
 
-
-
     def read(
             self,
             mode="r",
@@ -553,7 +506,7 @@ class File(Path):
         with open(self, mode=mode) as f:
             return f.read()
 
-    def read_lines(self, num_lines:int|None=None, strip:bool=True):
+    def read_lines(self, num_lines: int | None = None, strip: bool = True):
         count = -1 if num_lines is None else 0
         with open(self) as f:
             while ln := f.readline():
@@ -633,7 +586,7 @@ class File(Path):
         shutil.move(self, new_file)
         return new_file
 
-    def copy(self, new_folder: str|Folder, new_name: str | None = None, overwrite: bool = False):
+    def copy(self, new_folder: str | Folder, new_name: str | None = None, overwrite: bool = False):
         """
         Copy file to a new folder, and optionally give it a new name
 

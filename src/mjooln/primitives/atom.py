@@ -20,7 +20,7 @@
 from typing import  Self
 import re
 
-from mjooln.environment import CLASS_SEPARATOR, WORD_SEPARATOR
+from mjooln.environment import ATOM__CLASS_SEPARATOR, KEY__WORD_SEPARATOR
 from mjooln.core import Seed, Glass, Serializable
 from mjooln.exception import AtomError
 
@@ -113,7 +113,7 @@ class Atom:
         """
         if not cls.is_seed(seed):
             raise AtomError(f"Invalid atom seed: {seed}")
-        zulu, key, identity = seed.split(CLASS_SEPARATOR)
+        zulu, key, identity = seed.split(ATOM__CLASS_SEPARATOR)
         return cls(key=Key(key), zulu=Zulu.from_seed(zulu), identity=Identity(identity))
 
     @classmethod

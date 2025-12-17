@@ -22,7 +22,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Dict, Any
 
-from mjooln.environment import WORD_SEPARATOR
+from mjooln.environment import KEY__WORD_SEPARATOR
 
 
 class Serializable(ABC):
@@ -36,7 +36,7 @@ class Serializable(ABC):
         """Serialize this object to a dictionary."""
         pass
 
-    def to_flat(self, sep: str = WORD_SEPARATOR) -> dict[str, Any]:
+    def to_flat(self, sep: str = KEY__WORD_SEPARATOR) -> dict[str, Any]:
         """
         Serialize object to a flat dict, joining nested keys with `sep`.
 
@@ -65,7 +65,7 @@ class Serializable(ABC):
         pass
 
     @classmethod
-    def from_flat(cls, data: Dict[str, Any], sep: str = "__") -> Serializable:
+    def from_flat(cls, data: Dict[str, Any], sep: str = KEY__WORD_SEPARATOR) -> Serializable:
         nested: Dict[str, Any] = {}
 
         for flat_key, value in data.items():

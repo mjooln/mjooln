@@ -23,10 +23,9 @@ import re
 from typing import Self
 
 from mjooln.environment import (
-    MINIMUM_WORD_LENGTH,
-    WORD_SEPARATOR,
-    CLASS_SEPARATOR,
-    PIXIE,
+    WORD__MINIMUM_LENGTH,
+    KEY__WORD_SEPARATOR,
+    ATOM__CLASS_SEPARATOR,
 )
 from mjooln.exception import InvalidKey, AngryElf, BadWord, PixieInPipeline
 from mjooln.core import Seed, Glass
@@ -66,7 +65,7 @@ class Key(str):
 
     """
 
-    REGEX = rf"(?!.*{CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]"
+    REGEX = rf"(?!.*{ATOM__CLASS_SEPARATOR}.*)[a-z][a-z_0-9]*[a-z0-9]"
     _REGEX = re.compile(REGEX)
 
     @classmethod
@@ -93,11 +92,11 @@ class Key(str):
             key = [key] + list(args)
         # Handle different input types
         if isinstance(key, Words):
-            key_str = WORD_SEPARATOR.join(str(w) for w in key)
+            key_str = KEY__WORD_SEPARATOR.join(str(w) for w in key)
         elif isinstance(key, (list, tuple)):
             # Convert to Words first to validate each word
             words = Words(key)
-            key_str = WORD_SEPARATOR.join(str(w) for w in words)
+            key_str = KEY__WORD_SEPARATOR.join(str(w) for w in words)
         else:
             key_str = key
 
@@ -113,7 +112,7 @@ class Key(str):
     @property
     def words(self):
         """Return Words collection - creates new instance each time"""
-        return Words([Word(w) for w in self.split(WORD_SEPARATOR)])
+        return Words([Word(w) for w in self.split(KEY__WORD_SEPARATOR)])
 
     @property
     def first(self):
@@ -163,7 +162,7 @@ class Key(str):
         else:
             parts = self.words[parts]
         if join:
-            return str(WORD_SEPARATOR.join(parts))
+            return str(KEY__WORD_SEPARATOR.join(parts))
         else:
             return [str(x) for x in parts]
 

@@ -85,7 +85,8 @@ class Folder(Path):
         return NotImplemented
 
     def __mul__(self, other):
-        if isinstance(other, str):
+        from mjooln.filesystem import File
+        if isinstance(other, str) or isinstance(other, File):
             return self.file(other)
         return NotImplemented
 
@@ -161,7 +162,7 @@ class Folder(Path):
         """
         from mjooln import File
 
-        return File(str(self), name)
+        return File(str(self).removesuffix("/") + "/" + name)
 
     def is_empty(self):
         """Check if folder is empty
