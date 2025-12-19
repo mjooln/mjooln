@@ -152,8 +152,8 @@ class Word(str):
             Tuple of Tok objects
             
         Examples:
-            # >>> word = Word("user_profile")
-            # >>> word.toks()
+            >>> word = Word("user_profile")
+            >>> word.toks()
             (Tok('user'), Tok('profile'))
         """
         return tuple(Tok(part) for part in self.split(WORD__TOKEN_SEPARATOR))
@@ -168,8 +168,8 @@ class Word(str):
             New Word with filtered toks
             
         Examples:
-            # >>> word = Word("a1_b2_c3")
-            # >>> word.filter_toks(lambda t: t.is_alpha)
+            >>> word = Word("a1_b2_c3")
+            >>> word.filter_toks(lambda t: t.is_alpha)
             Word('a1_c3')
         """
         filtered = tuple(t for t in self.toks() if predicate(t))
@@ -187,8 +187,8 @@ class Word(str):
             New Word with mapped toks
             
         Examples:
-            # >>> word = Word("user_profile")
-            # >>> word.map_toks(lambda t: t[:3])  # First 3 chars
+            >>> word = Word("user_profile")
+            >>> word.map_toks(lambda t: t[:3])  # First 3 chars
             Word('use_pro')
         """
         mapped = tuple(func(t) for t in self.toks())
