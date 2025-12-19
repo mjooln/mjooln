@@ -21,38 +21,38 @@
 import re
 
 
-class Token(str):
+class Tok(str):
     """Immutable string containing only lowercase letters and digits
     
-    Token is a stricter variant of Word - it only allows:
+    Tok is a stricter variant of Word - it only allows:
     - Lowercase letters (a-z)
     - Digits (0-9)
     
     No underscores, no uppercase, no special characters.
     
     Examples:
-        >>> token = Token("user123")
-        >>> token
-        Token('user123')
+        >>> tok = Tok("user123")
+        >>> tok
+        Tok('user123')
         
-        >>> Token("valid_token")  # Raises ValueError - no underscores
-        >>> Token("Invalid")       # Raises ValueError - no uppercase
-        >>> Token("has-dash")      # Raises ValueError - no special chars
+        >>> Tok("valid_token")  # Raises ValueError - no underscores
+        >>> Tok("Invalid")       # Raises ValueError - no uppercase
+        >>> Tok("has-dash")      # Raises ValueError - no special chars
     """
     
     # Pattern: only lowercase letters and digits
     _PATTERN = re.compile(r'^[a-z0-9]+$')
     
     def __new__(cls, value):
-        """Create a new Token instance
+        """Create a new Tok instance
         
         Args:
-            value: String to create Token from (must be lowercase alphanumeric)
+            value: String to create Tok from (must be lowercase alphanumeric)
         
         Raises:
             ValueError: If value contains invalid characters
         """
-        # Glass pattern - if already a Token, return it
+        # Glass pattern - if already a Tok, return it
         if isinstance(value, cls):
             return value
         
@@ -61,28 +61,28 @@ class Token(str):
         
         # Validate format
         if not value:
-            raise ValueError("Token cannot be empty")
+            raise ValueError("Tok cannot be empty")
         
         if not cls._PATTERN.match(value):
             raise ValueError(
-                f"Invalid token: '{value}'. "
-                f"Token must contain only lowercase letters (a-z) and digits (0-9)"
+                f"Invalid tok: '{value}'. "
+                f"Tok must contain only lowercase letters (a-z) and digits (0-9)"
             )
         
         return super().__new__(cls, value)
     
     def __repr__(self):
-        return f"Token('{self}')"
+        return f"Tok('{self}')"
     
     @classmethod
     def is_valid(cls, value: str) -> bool:
-        """Check if a string is a valid token format
+        """Check if a string is a valid tok format
         
         Args:
             value: String to validate
             
         Returns:
-            True if valid token format, False otherwise
+            True if valid tok format, False otherwise
         """
         if not value:
             return False
@@ -90,15 +90,16 @@ class Token(str):
     
     @property
     def is_numeric(self) -> bool:
-        """Check if token contains only digits"""
+        """Check if tok contains only digits"""
         return self.isdigit()
     
     @property
     def is_alpha(self) -> bool:
-        """Check if token contains only letters"""
+        """Check if tok contains only letters"""
         return self.isalpha()
     
     @property
     def length(self) -> int:
-        """Get token length"""
+        """Get tok length"""
         return len(self)
+

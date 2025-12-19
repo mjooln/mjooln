@@ -81,6 +81,7 @@ class Word(str):
         """
         return cls(cls.NONE)
 
+
     def __new__(cls, word: str) -> Self:
         if not cls.is_seed(word):
             raise BadWord(f"Invalid word: '{word}'; "
