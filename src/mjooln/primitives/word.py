@@ -31,6 +31,7 @@ from mjooln.environment import (
     WORD__TOKEN_SEPARATOR,
     KEY__WORD_SEPARATOR,
 )
+from mjooln.primitives.tok import Tok
 
 
 class Word(str):
@@ -113,4 +114,70 @@ class Word(str):
         :rtype: bool
         """
         return self == self.NONE
+
+    # Tok-level operations
+    
+    def toks(self) -> tuple[Tok, ...]:
+        """Split word into tuple of Toks (underscore-separated)
+        
+        Returns:
+            Tuple of Tok objects
+            
+        Examples:
+            >>> word = Word("user_profile")
+            >>> word.toks()
+            (Tok('user'), Tok('profile'))
+        """
+        return tuple(Tok(part) for part in self.split(WORD__TOKEN_SEPARATOR))
+    
+    def filter_toks(self, predicate) -> 'Word':
+        """Filter toks by predicate and return new Word
+        
+        Args:
+            predicate: Function that takes a Tok and returns bool
+            
+        Returns:
+            New Word with filtered toks
+            
+        Examples:
+            >>> word = Word("a1_b2_c3")
+            >>> word.filter_toks(lambda t: t.is_alpha)
+            Word('a1_c3')
+        """
+        filtered = tuple(t for t in self.toks() if predicate(t))
+        if not filtered:
+            raise BadWord("Filter resulted in empty word")
+        return Word(WORD__TOKEN_SEPARATOR.join(filtered))
+    
+    def map_toks(self, func) -> 'Word':
+        """Apply function to each tok and return new Word
+        
+        Args:
+            func: Function that takes a Tok and returns a Tok or str
+            
+        Returns:
+            New Word with mapped toks
+            
+        Examples:
+            >>> word = Word("user_profile")
+            >>> word.map_toks(lambda t: t[:3])  # First 3 chars
+            Word('use_pro')
+        """
+        mapped = tuple(func(t) for t in self.toks())
+        return Word(WORD__TOKEN_SEPARATOR.join(str(t) for t in mapped))
+    
+    @property
+    def first_tok(self) -> Tok:
+        """Get the first tok in the word"""
+        return self.toks()[0]
+    
+    @property
+    def last_tok(self) -> Tok:
+        """Get the last tok in the word"""
+        return self.toks()[-1]
+    
+    @property
+    def tok_count(self) -> int:
+        """Get the number of toks in the word"""
+        return len(self.toks())
 

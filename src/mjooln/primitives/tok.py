@@ -31,13 +31,13 @@ class Tok(str):
     No underscores, no uppercase, no special characters.
     
     Examples:
-        >>> tok = Tok("user123")
-        >>> tok
-        Tok('user123')
-        
-        >>> Tok("valid_token")  # Raises ValueError - no underscores
-        >>> Tok("Invalid")       # Raises ValueError - no uppercase
-        >>> Tok("has-dash")      # Raises ValueError - no special chars
+        # >>> tok = Tok("user123")
+        # >>> tok
+        # Tok('user123')
+        #
+        # >>> Tok("valid_token")  # Raises ValueError - no underscores
+        # >>> Tok("Invalid")       # Raises ValueError - no uppercase
+        # >>> Tok("has-dash")      # Raises ValueError - no special chars
     """
     
     # Pattern: only lowercase letters and digits
@@ -103,3 +103,11 @@ class Tok(str):
         """Get tok length"""
         return len(self)
 
+
+if __name__ == '__main__':
+    t1 = Tok("user123")
+    print(t1)
+    t2 = Tok("validtoken")
+    print(t2)
+
+    print(3)

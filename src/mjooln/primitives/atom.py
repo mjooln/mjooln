@@ -26,7 +26,6 @@ from mjooln.exception import AtomError
 
 from mjooln.primitives.key import Key
 from mjooln.primitives.identity import Identity
-from mjooln.primitives.words import Words
 from mjooln.primitives.zulu import Zulu
 
 
@@ -130,10 +129,10 @@ class Atom:
             identity=Identity(di["identity"]),
         )
 
-    def __init__(self, key: Key | str | Words, zulu: Zulu | None = None, identity: Identity | None = None):
+    def __init__(self, key: Key | str, zulu: Zulu | None = None, identity: Identity | None = None):
         """Atom constructor
 
-        :param key: Valid Key
+        :param key: Valid Key or string
         :param zulu: Valid Zulu or None
         :param identity: Valid Identity or None
         :raise AtomError: If key is missing or any arguments are invalid

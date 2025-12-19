@@ -30,7 +30,6 @@ from mjooln.environment import (
 from mjooln.exception import InvalidKey, AngryElf, BadWord, PixieInPipeline
 from mjooln.core import Seed, Glass
 from mjooln.primitives.word import Word
-from mjooln.primitives.words import Words
 
 
 class Key(str):
@@ -82,20 +81,20 @@ class Key(str):
         """Create Key from words: Key.from_words('word1', 'word2') or Key.from_words(['word1', 'word2'])"""
         if len(args) == 1:
             arg = args[0]
-            if isinstance(arg, (tuple, list, Words)):
-                return cls(arg)
+            if isinstance(arg, (tuple, list)):
+                words = tuple(Word(w) if not isinstance(w, Word) else w for w in arg)
+                return cls(KEY__WORD_SEPARATOR.join(str(w) for w in words))
             return cls(arg)
-        return cls(list(args))
+        words = tuple(Word(w) if not isinstance(w, Word) else w for w in args)
+        return cls(KEY__WORD_SEPARATOR.join(str(w) for w in words))
 
-    def __new__(cls, key: str|Words| list | tuple, *args) -> Self:
+    def __new__(cls, key: str | list | tuple, *args) -> Self:
         if args:
             key = [key] + list(args)
         # Handle different input types
-        if isinstance(key, Words):
-            key_str = KEY__WORD_SEPARATOR.join(str(w) for w in key)
-        elif isinstance(key, (list, tuple)):
-            # Convert to Words first to validate each word
-            words = Words(key)
+        if isinstance(key, (list, tuple)):
+            # Convert each element to Word and join
+            words = tuple(Word(w) if not isinstance(w, Word) else w for w in key)
             key_str = KEY__WORD_SEPARATOR.join(str(w) for w in words)
         else:
             key_str = key
@@ -109,62 +108,126 @@ class Key(str):
     def __repr__(self):
         return f"Key('{self}')"
 
+    # Word-level operations
+    
+    def words(self) -> tuple[Word, ...]:
+        """Split key into tuple of Words (double-underscore separated)
+        
+        Returns:
+            Tuple of Word objects
+            
+        Examples:
+            >>> key = Key("user__profile__data")
+            >>> key.words()
+            (Word('user'), Word('profile'), Word('data'))
+        """
+        return tuple(Word(w) for w in self.split(KEY__WORD_SEPARATOR))
+    
+    def filter_words(self, predicate) -> 'Key':
+        """Filter words by predicate and return new Key
+        
+        Args:
+            predicate: Function that takes a Word and returns bool
+            
+        Returns:
+            New Key with filtered words
+            
+        Examples:
+            >>> key = Key("a__bb__ccc")
+            >>> key.filter_words(lambda w: len(w) > 1)
+            Key('bb__ccc')
+        """
+        filtered = tuple(w for w in self.words() if predicate(w))
+        if not filtered:
+            raise InvalidKey("Filter resulted in empty key")
+        return Key(KEY__WORD_SEPARATOR.join(filtered))
+    
+    def map_words(self, func) -> 'Key':
+        """Apply function to each word and return new Key
+        
+        Args:
+            func: Function that takes a Word and returns a Word or str
+            
+        Returns:
+            New Key with mapped words
+            
+        Examples:
+            >>> key = Key("user__profile")
+            >>> key.map_words(lambda w: w[:3])  # First 3 chars
+            Key('use__pro')
+        """
+        mapped = tuple(func(w) for w in self.words())
+        return Key(KEY__WORD_SEPARATOR.join(str(w) for w in mapped))
+
     @property
-    def words(self):
-        """Return Words collection - creates new instance each time"""
-        return Words([Word(w) for w in self.split(KEY__WORD_SEPARATOR)])
+    def first_word(self):
+        """Return first word"""
+        return self.words()[0]
+
+    @property
+    def last_word(self):
+        """Return last word"""
+        return self.words()[-1]
+    
+    @property
+    def word_count(self) -> int:
+        """Return number of words in key"""
+        return len(self.words())
 
     @property
     def first(self):
-        """Return first word"""
-        return self.words.first
+        """Return first word (alias for first_word)"""
+        return self.first_word
 
     @property
     def last(self):
-        """Return last word"""
-        return self.words.last
+        """Return last word (alias for last_word)"""
+        return self.last_word
 
     def __add__(self, other):
         """Add words or keys together"""
         if isinstance(other, Key):
-            return Key(self.words._words + other.words._words)
+            return Key(self.words() + other.words())
         elif isinstance(other, Word):
-            words = self.words
-            words.append(other)
-            return Key(words)
+            return Key(self.words() + (other,))
         elif isinstance(other, str):
-            words = self.words
-            words.append(Word(other))
-            return Key(words)
+            return Key(self.words() + (Word(other),))
         return NotImplemented
 
     def __radd__(self, other):
         """Support Word + Key"""
         if isinstance(other, Word):
-            words = Words([other])
-            words._words += self.words._words
-            return Key(words)
+            return Key((other,) + self.words())
         elif isinstance(other, str):
-            words = Words([Word(other)])
-            words._words += self.words._words
-            return Key(words)
+            return Key((Word(other),) + self.words())
         return NotImplemented
 
     @classmethod
     def from_branch(cls, branch: str):
         """Create Key from path-like string: 'some/key/path'"""
-        words = Words([Word(x) for x in branch.split("/")])
-        return cls(words)
+        words = tuple(Word(x) for x in branch.split("/"))
+        return cls(KEY__WORD_SEPARATOR.join(words))
 
     def parts(self, parts: int|slice|None=None, join:bool=False):
+        """Get parts of the key (words)
+        
+        Args:
+            parts: Index, slice, or None for all words
+            join: If True, join with KEY__WORD_SEPARATOR
+            
+        Returns:
+            List of strings or joined string
+        """
+        words = self.words()
         if parts is None:
-            parts = self.words
+            selected = words
         else:
-            parts = self.words[parts]
+            selected = words[parts] if isinstance(parts, slice) else (words[parts],)
+        
         if join:
-            return str(KEY__WORD_SEPARATOR.join(parts))
+            return KEY__WORD_SEPARATOR.join(str(w) for w in selected)
         else:
-            return [str(x) for x in parts]
+            return [str(w) for w in (selected if isinstance(selected, tuple) else (selected,))]
 
 
     def branch(self):
@@ -173,7 +236,7 @@ class Key(str):
 
     def with_separator(self, separator: str):
         """Replace __ separator with custom separator"""
-        return separator.join(str(w) for w in self.words)
+        return separator.join(str(w) for w in self.words())
 
 
 if __name__ == '__main__':
