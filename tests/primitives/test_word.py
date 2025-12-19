@@ -1,7 +1,7 @@
 import pytest
 
-from mjooln.environment import MINIMUM_WORD_LENGTH, PIXIE
-from mjooln.exception import AngryElf, NotAnInteger, PixieInPipeline, BadWord
+from mjooln.environment import WORD__MINIMUM_LENGTH
+from mjooln.exception import AngryElf, NotAnInteger, BadWord
 from mjooln import (
     Key,
     Word,
@@ -11,28 +11,17 @@ from mjooln import (
 def test_word():
     word = Word("some_word")
     assert word == "some_word"
-    if PIXIE:
-        with pytest.raises(PixieInPipeline):
-            Word("Invalidword")
-        with pytest.raises(PixieInPipeline):
-            Word("invalid word")
-        with pytest.raises(PixieInPipeline):
-            Word("3 invalidword")
-        with pytest.raises(PixieInPipeline):
-            Word("_invalidword")
-        with pytest.raises(PixieInPipeline):
-            Word("invalid__separator")
-    else:
-        with pytest.raises(BadWord):
-            Word.check("Invalidword")
-        with pytest.raises(BadWord):
-            Word.check("invalid word")
-        with pytest.raises(BadWord):
-            Word.check("3 invalidword")
-        with pytest.raises(BadWord):
-            Word.check("_invalidword")
-        with pytest.raises(BadWord):
-            Word.check("invalid__separator")
+    
+    with pytest.raises(BadWord):
+        Word("Invalidword")
+    with pytest.raises(BadWord):
+        Word("invalid word")
+    with pytest.raises(BadWord):
+        Word("3invalidword")
+    with pytest.raises(BadWord):
+        Word("_invalidword")
+    with pytest.raises(BadWord):
+        Word("invalid__separator")
 
 
 def test_is_seed():
@@ -51,13 +40,13 @@ def test_is_seed():
     assert Word.is_seed("2_valid")
     assert Word.is_seed("2valid")
     # Handle lower word lenghts specifically. Should never be more than 3
-    if MINIMUM_WORD_LENGTH == 1:
+    if WORD__MINIMUM_LENGTH == 1:
         assert Word.is_seed("a")
     else:
         assert not Word.is_seed("a")
-    if MINIMUM_WORD_LENGTH <= 2:
+    if WORD__MINIMUM_LENGTH <= 2:
         assert Word.is_seed("ab")
-    elif MINIMUM_WORD_LENGTH < 2:
+    elif WORD__MINIMUM_LENGTH < 2:
         assert not Word.is_seed("ab")
     assert Word.is_seed("abc")
     assert not Word.is_seed("_ab")
@@ -147,6 +136,48 @@ def test_add():
     assert Word("a") + "b" == Word("a_b")
     assert "b" + Word("a") == Word("b_a")
     assert Word("a") + Word("b") == Key("a__b")
+
+
+def test_subtract():
+    """Test Word subtraction (removing toks)"""
+    # Basic subtraction
+    word = Word("user_profile_data")
+    result = word - "profile"
+    assert result == Word("user_data")
+    assert isinstance(result, Word)
+    
+    # Subtract first occurrence only
+    word2 = Word("admin_user_admin")
+    result2 = word2 - "admin"
+    assert result2 == Word("user_admin")
+    
+    # Subtract from beginning
+    word3 = Word("first_middle_last")
+    result3 = word3 - "first"
+    assert result3 == Word("middle_last")
+    
+    # Subtract from end
+    word4 = Word("first_middle_last")
+    result4 = word4 - "last"
+    assert result4 == Word("first_middle")
+    
+    # Chaining subtractions
+    word5 = Word("a_b_c_d")
+    result5 = word5 - "b" - "d"
+    assert result5 == Word("a_c")
+    
+    # Tok not found should raise error
+    with pytest.raises(BadWord, match="not found"):
+        Word("user_profile") - "data"
+    
+    # Empty word should raise error
+    with pytest.raises(BadWord, match="empty word"):
+        Word("single") - "single"
+    
+    # Two-tok word reduced to one tok
+    word6 = Word("user_profile")
+    result6 = word6 - "user"
+    assert result6 == Word("profile")
 
 
 def test_elf():

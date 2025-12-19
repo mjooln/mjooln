@@ -135,6 +135,50 @@ class Word(str):
             return Word(f"{other}_{self}")
         return NotImplemented
 
+    def __sub__(self, other):
+        """Subtract a Tok or string from Word
+        
+        Removes the first occurrence of the tok from the word.
+        
+        Args:
+            other: Tok or string to remove
+            
+        Returns:
+            New Word with tok removed
+            
+        Raises:
+            BadWord: If tok not found or result would be empty
+            
+        Examples:
+            >>> word = Word("user_profile_data")
+            >>> word - "profile"
+            Word('user_data')
+            >>> word = Word("admin_user_admin")
+            >>> word - "admin"  # Removes first occurrence
+            Word('user_admin')
+        """
+        # Convert to string for comparison
+        tok_str = str(other)
+        
+        # Get list of toks
+        toks_list = list(self.toks())
+        
+        # Find and remove first occurrence
+        found = False
+        for i, tok in enumerate(toks_list):
+            if str(tok) == tok_str:
+                toks_list.pop(i)
+                found = True
+                break
+        
+        if not found:
+            raise BadWord(f"Tok '{tok_str}' not found in word '{self}'")
+        
+        if not toks_list:
+            raise BadWord(f"Cannot remove '{tok_str}' from '{self}' - would result in empty word")
+        
+        return Word(WORD__TOKEN_SEPARATOR.join(str(t) for t in toks_list))
+
     def is_none(self):
         """
         Check if word is ``n_o_n_e``, i.e. word representation of ``None``
