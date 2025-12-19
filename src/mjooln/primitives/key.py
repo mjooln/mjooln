@@ -20,7 +20,7 @@
 
 import string
 import re
-from typing import Self
+from typing import Self, Callable
 
 from mjooln.environment import (
     WORD__MINIMUM_LENGTH,
@@ -123,7 +123,7 @@ class Key(str):
         """
         return tuple(Word(w) for w in self.split(KEY__WORD_SEPARATOR))
     
-    def filter_words(self, predicate) -> 'Key':
+    def filter_words(self, predicate: Callable[[Word], bool]) -> 'Key':
         """Filter words by predicate and return new Key
         
         Args:
@@ -142,7 +142,7 @@ class Key(str):
             raise InvalidKey("Filter resulted in empty key")
         return Key(KEY__WORD_SEPARATOR.join(filtered))
     
-    def map_words(self, func) -> 'Key':
+    def map_words(self, func: Callable[[Word], Word | str]) -> 'Key':
         """Apply function to each word and return new Key
         
         Args:

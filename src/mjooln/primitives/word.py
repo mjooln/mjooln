@@ -21,7 +21,7 @@
 import logging
 import re
 import string
-from typing import Self
+from typing import Self, Callable
 
 from mjooln.exception import (
     BadWord,
@@ -130,7 +130,7 @@ class Word(str):
         """
         return tuple(Tok(part) for part in self.split(WORD__TOKEN_SEPARATOR))
     
-    def filter_toks(self, predicate) -> 'Word':
+    def filter_toks(self, predicate: Callable[[Tok], bool]) -> 'Word':
         """Filter toks by predicate and return new Word
         
         Args:
@@ -149,7 +149,7 @@ class Word(str):
             raise BadWord("Filter resulted in empty word")
         return Word(WORD__TOKEN_SEPARATOR.join(filtered))
     
-    def map_toks(self, func) -> 'Word':
+    def map_toks(self, func: Callable[[Tok], Tok | str]) -> 'Word':
         """Apply function to each tok and return new Word
         
         Args:
