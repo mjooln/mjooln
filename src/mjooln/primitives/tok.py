@@ -112,6 +112,111 @@ class Tok(str):
             return Word(f"{other}_{self}")
         return NotImplemented
     
+    def __sub__(self, other):
+        """Subtraction is not supported for Tok
+        
+        Tok is an atomic unit and cannot be subdivided.
+        
+        Args:
+            other: Any value
+            
+        Raises:
+            TypeError: Always raised as Tok cannot be subdivided
+            
+        Examples:
+            >>> tok = Tok("user")
+            >>> tok - "u"  # Raises TypeError
+        """
+        raise TypeError(
+            f"Cannot subtract from Tok '{self}'. "
+            f"Tok is an atomic unit and cannot be subdivided. "
+            f"Consider using Word if you need to work with composite values."
+        )
+    
+    def __mul__(self, other):
+        """Multiply (concatenate) Tok with another Tok or string to create new Tok
+        
+        Joins two toks directly without separator to create a new atomic Tok.
+        
+        Args:
+            other: Tok or string to concatenate
+            
+        Returns:
+            New Tok with concatenated value
+            
+        Raises:
+            ValueError: If result is not a valid Tok
+            
+        Examples:
+            >>> tok1 = Tok("user")
+            >>> tok2 = Tok("123")
+            >>> tok1 * tok2
+            Tok('user123')
+            >>> tok1 * "data"
+            Tok('userdata')
+        """
+        concatenated = str(self) + str(other)
+        return Tok(concatenated)  # Will validate
+    
+    def __rmul__(self, other):
+        """Support string * Tok multiplication
+        
+        Args:
+            other: String or Tok to concatenate
+            
+        Returns:
+            New Tok with concatenated value
+        """
+        concatenated = str(other) + str(self)
+        return Tok(concatenated)  # Will validate
+    
+    def __truediv__(self, other):
+        """Divide (remove substring) from Tok to create new Tok
+        
+        Removes the first occurrence of the substring from the tok.
+        
+        Args:
+            other: Tok or string to remove
+            
+        Returns:
+            New Tok with substring removed
+            
+        Raises:
+            ValueError: If substring not found or result would be empty or invalid
+            
+        Examples:
+            >>> tok = Tok("user123")
+            >>> tok / "123"
+            Tok('user')
+            >>> tok = Tok("adminuser")
+            >>> tok / "admin"
+            Tok('user')
+            >>> tok = Tok("user123data")
+            >>> tok / "123"
+            Tok('userdata')
+        """
+        tok_str = str(self)
+        substr = str(other)
+        
+        # Check if substring exists
+        if substr not in tok_str:
+            raise ValueError(
+                f"Cannot divide Tok '{self}' by '{substr}'. "
+                f"Substring '{substr}' not found in tok."
+            )
+        
+        # Remove first occurrence
+        result = tok_str.replace(substr, '', 1)
+        
+        # Check if result would be empty
+        if not result:
+            raise ValueError(
+                f"Cannot divide Tok '{self}' by '{substr}'. "
+                f"Division would result in empty tok."
+            )
+        
+        return Tok(result)  # Will validate
+    
     @classmethod
     def is_valid(cls, value: str) -> bool:
         """Check if a string is a valid tok format

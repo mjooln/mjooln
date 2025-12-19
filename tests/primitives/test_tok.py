@@ -180,6 +180,225 @@ class TestTokAddition:
         assert isinstance(result, Word)
 
 
+class TestTokSubtraction:
+    """Test that Tok subtraction raises appropriate error"""
+    
+    def test_tok_minus_string_raises_error(self):
+        """Test that subtracting from Tok raises TypeError"""
+        tok = Tok("user")
+        
+        with pytest.raises(TypeError, match="Cannot subtract from Tok"):
+            tok - "u"
+    
+    def test_tok_minus_tok_raises_error(self):
+        """Test that subtracting Tok from Tok raises TypeError"""
+        tok1 = Tok("user")
+        tok2 = Tok("user")
+        
+        with pytest.raises(TypeError, match="atomic unit"):
+            tok1 - tok2
+    
+    def test_error_message_helpful(self):
+        """Test that error message is helpful"""
+        tok = Tok("admin")
+        
+        try:
+            tok - "a"
+        except TypeError as e:
+            assert "atomic unit" in str(e)
+            assert "cannot be subdivided" in str(e)
+            assert "Consider using Word" in str(e)
+
+
+class TestTokMultiplication:
+    """Test Tok multiplication (concatenation)"""
+    
+    def test_tok_times_tok(self):
+        """Test multiplying two Toks creates concatenated Tok"""
+        tok1 = Tok("user")
+        tok2 = Tok("123")
+        result = tok1 * tok2
+        
+        assert isinstance(result, Tok)
+        assert result == "user123"
+        assert str(result) == "user123"
+    
+    def test_tok_times_string(self):
+        """Test multiplying Tok and string creates Tok"""
+        tok = Tok("user")
+        result = tok * "data"
+        
+        assert isinstance(result, Tok)
+        assert result == "userdata"
+    
+    def test_string_times_tok(self):
+        """Test multiplying string and Tok creates Tok"""
+        tok = Tok("user")
+        result = "admin" * tok
+        
+        assert isinstance(result, Tok)
+        assert result == "adminuser"
+    
+    def test_chaining_multiplication(self):
+        """Test chaining multiple Tok multiplications"""
+        tok1 = Tok("a")
+        tok2 = Tok("b")
+        tok3 = Tok("c")
+        result = tok1 * tok2 * tok3
+        
+        assert isinstance(result, Tok)
+        assert result == "abc"
+    
+    def test_multiplication_validates_result(self):
+        """Test that multiplication validates the resulting Tok"""
+        tok = Tok("user")
+        
+        # This should fail - underscore not allowed in Tok
+        with pytest.raises(ValueError, match="Invalid tok"):
+            tok * "_invalid"
+        
+        # This should fail - uppercase not allowed
+        with pytest.raises(ValueError, match="Invalid tok"):
+            tok * "CAPS"
+    
+    def test_difference_between_add_and_mul(self):
+        """Test that + and * produce different results"""
+        tok1 = Tok("user")
+        tok2 = Tok("admin")
+        
+        # Addition creates Word with separator
+        add_result = tok1 + tok2
+        assert isinstance(add_result, Word)
+        assert add_result == "user_admin"
+        
+        # Multiplication creates Tok without separator
+        mul_result = tok1 * tok2
+        assert isinstance(mul_result, Tok)
+        assert mul_result == "useradmin"
+    
+    def test_numeric_multiplication(self):
+        """Test multiplying numeric toks"""
+        tok1 = Tok("123")
+        tok2 = Tok("456")
+        result = tok1 * tok2
+        
+        assert isinstance(result, Tok)
+        assert result == "123456"
+    
+    def test_alphanumeric_multiplication(self):
+        """Test multiplying alphanumeric toks"""
+        tok1 = Tok("user")
+        tok2 = Tok("123")
+        tok3 = Tok("data")
+        result = tok1 * tok2 * tok3
+        
+        assert isinstance(result, Tok)
+        assert result == "user123data"
+
+
+class TestTokDivision:
+    """Test Tok division (substring removal)"""
+    
+    def test_basic_division(self):
+        """Test basic division removes substring"""
+        tok = Tok("user123")
+        result = tok / "123"
+        
+        assert isinstance(result, Tok)
+        assert result == "user"
+    
+    def test_remove_from_beginning(self):
+        """Test removing substring from beginning"""
+        tok = Tok("adminuser")
+        result = tok / "admin"
+        
+        assert isinstance(result, Tok)
+        assert result == "user"
+    
+    def test_remove_from_middle(self):
+        """Test removing substring from middle"""
+        tok = Tok("user123data")
+        result = tok / "123"
+        
+        assert isinstance(result, Tok)
+        assert result == "userdata"
+    
+    def test_remove_from_end(self):
+        """Test removing substring from end"""
+        tok = Tok("userdata")
+        result = tok / "data"
+        
+        assert isinstance(result, Tok)
+        assert result == "user"
+    
+    def test_first_occurrence_only(self):
+        """Test that only first occurrence is removed"""
+        tok = Tok("abcabc")
+        result = tok / "abc"
+        
+        assert isinstance(result, Tok)
+        assert result == "abc"
+    
+    def test_substring_not_found(self):
+        """Test error when substring not found"""
+        tok = Tok("user")
+        
+        with pytest.raises(ValueError, match="not found"):
+            tok / "xyz"
+    
+    def test_empty_result(self):
+        """Test error when division would result in empty tok"""
+        tok = Tok("user")
+        
+        with pytest.raises(ValueError, match="empty tok"):
+            tok / "user"
+    
+    def test_division_with_tok(self):
+        """Test dividing by another Tok"""
+        tok1 = Tok("user123")
+        tok2 = Tok("123")
+        result = tok1 / tok2
+        
+        assert isinstance(result, Tok)
+        assert result == "user"
+    
+    def test_multiplication_division_inverse(self):
+        """Test that division is inverse of multiplication"""
+        tok1 = Tok("user")
+        tok2 = Tok("123")
+        
+        # Multiply then divide should return original
+        multiplied = tok1 * tok2
+        divided = multiplied / tok2
+        
+        assert divided == tok1
+        assert isinstance(divided, Tok)
+    
+    def test_chaining_division(self):
+        """Test chaining multiple divisions"""
+        tok = Tok("abc123def")
+        result = tok / "123" / "def"
+        
+        assert isinstance(result, Tok)
+        assert result == "abc"
+    
+    def test_numeric_division(self):
+        """Test dividing numeric toks"""
+        tok = Tok("123456")
+        result = tok / "456"
+        
+        assert isinstance(result, Tok)
+        assert result == "123"
+    
+    def test_partial_match(self):
+        """Test that partial matches work correctly"""
+        tok = Tok("username")
+        result = tok / "name"
+        
+        assert isinstance(result, Tok)
+        assert result == "user"
+
+
 class TestTokGlassPattern:
     """Test glass pattern (idempotent creation)"""
     
