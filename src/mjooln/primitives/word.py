@@ -94,16 +94,44 @@ class Word(str):
         return f"Word('{self}')"
 
     def __add__(self, other):
-        if isinstance(other, str):
-            return Word(f"{self}_{other}")
-        elif isinstance(other, Word):
-            from mjooln import Key
-
+        """Add Word to another Word, Tok, or string
+        
+        Args:
+            other: Word, Tok, or string to add
+            
+        Returns:
+            Key when adding Word + Word
+            Word when adding Word + Tok or Word + string
+            
+        Examples:
+            >>> word1 = Word("user")
+            >>> word2 = Word("profile")
+            >>> word1 + word2
+            Key('user__profile')
+            >>> word1 + "data"
+            Word('user_data')
+        """
+        if isinstance(other, Word):
+            from mjooln.primitives.key import Key
             return Key([self, other])
+        elif isinstance(other, str):
+            return Word(f"{self}_{other}")
         return NotImplemented
 
     def __radd__(self, other):
-        if isinstance(other, str) or isinstance(other, Word):
+        """Support string/Tok + Word
+        
+        Args:
+            other: String, Tok, or Word to add
+            
+        Returns:
+            Key when adding Word + Word
+            Word when adding string/Tok + Word
+        """
+        if isinstance(other, Word):
+            from mjooln.primitives.key import Key
+            return Key([other, self])
+        elif isinstance(other, str):
             return Word(f"{other}_{self}")
         return NotImplemented
 
