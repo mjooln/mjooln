@@ -74,6 +74,44 @@ class Tok(str):
     def __repr__(self):
         return f"Tok('{self}')"
     
+    def __add__(self, other):
+        """Add Tok to another Tok or string to create a Word
+        
+        Args:
+            other: Tok or string to add
+            
+        Returns:
+            Word with toks joined by underscore
+            
+        Examples:
+            >>> tok1 = Tok("user")
+            >>> tok2 = Tok("profile")
+            >>> tok1 + tok2
+            Word('user_profile')
+            >>> tok1 + "data"
+            Word('user_data')
+        """
+        from mjooln.primitives.word import Word
+        
+        if isinstance(other, (Tok, str)):
+            return Word(f"{self}_{other}")
+        return NotImplemented
+    
+    def __radd__(self, other):
+        """Support string + Tok to create a Word
+        
+        Args:
+            other: String or Tok to add
+            
+        Returns:
+            Word with toks joined by underscore
+        """
+        from mjooln.primitives.word import Word
+        
+        if isinstance(other, (Tok, str)):
+            return Word(f"{other}_{self}")
+        return NotImplemented
+    
     @classmethod
     def is_valid(cls, value: str) -> bool:
         """Check if a string is a valid tok format
