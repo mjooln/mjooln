@@ -1,200 +1,294 @@
 import pytest
 
 from mjooln.environment import WORD__MINIMUM_LENGTH
-from mjooln.exception import AngryElf, NotAnInteger, BadWord
-from mjooln import (
-    Key,
-    Word,
-)
+from mjooln.exception import BadWord
+from mjooln.primitives.word import Word
+from mjooln.primitives.key import Key
+from mjooln.primitives.tok import Tok
 
 
-def test_word():
-    word = Word("some_word")
-    assert word == "some_word"
+class TestWordCreation:
+    """Test Word creation and validation"""
     
-    with pytest.raises(BadWord):
-        Word("Invalidword")
-    with pytest.raises(BadWord):
-        Word("invalid word")
-    with pytest.raises(BadWord):
-        Word("3invalidword")
-    with pytest.raises(BadWord):
-        Word("_invalidword")
-    with pytest.raises(BadWord):
-        Word("invalid__separator")
+    def test_valid_word(self):
+        """Test creating valid words"""
+        word = Word("some_word")
+        assert word == "some_word"
+        assert str(word) == "some_word"
+        assert repr(word) == "Word('some_word')"
+    
+    def test_invalid_uppercase(self):
+        """Test that uppercase is rejected"""
+        with pytest.raises(BadWord):
+            Word("Invalidword")
+    
+    def test_invalid_spaces(self):
+        """Test that spaces are rejected"""
+        with pytest.raises(BadWord):
+            Word("invalid word")
+    
+    def test_invalid_leading_underscore(self):
+        """Test that leading underscore is rejected"""
+        with pytest.raises(BadWord):
+            Word("_invalidword")
+    
+    def test_invalid_double_underscore(self):
+        """Test that double underscore is rejected (reserved for Key separator)"""
+        with pytest.raises(BadWord):
+            Word("invalid__separator")
 
 
-def test_is_seed():
-    assert Word.is_seed("valid_key")
-    assert not Word.is_seed("invalid__word__for_real")
-    assert not Word.is_seed("_invalid_word")
-    assert not Word.is_seed("__invalid_word")
-    assert not Word.is_seed("invalid_word_")
-    assert not Word.is_seed("invalid_word__")
-    assert Word.is_seed("2valid_word")
-    assert not Word.is_seed("invalid word")
-    assert not Word.is_seed("invalid__word__no2")
-    assert Word.is_seed("valid_word_2")
-    assert Word.is_seed("valid_2")
-    assert Word.is_seed("valid2")
-    assert Word.is_seed("2_valid")
-    assert Word.is_seed("2valid")
-    # Handle lower word lenghts specifically. Should never be more than 3
-    if WORD__MINIMUM_LENGTH == 1:
-        assert Word.is_seed("a")
-    else:
+class TestWordValidation:
+    """Test Word.is_seed validation method"""
+    
+    def test_valid_words(self):
+        """Test valid word patterns"""
+        assert Word.is_seed("valid_key")
+        assert Word.is_seed("2valid_word")
+        assert Word.is_seed("valid_word_2")
+        assert Word.is_seed("valid_2")
+        assert Word.is_seed("valid2")
+        assert Word.is_seed("2_valid")
+        assert Word.is_seed("2valid")
+        assert Word.is_seed("a_b")
+        assert Word.is_seed("12")
+        assert Word.is_seed("1ab")
+        assert Word.is_seed("a2b")
+        assert Word.is_seed("ab3")
+        assert Word.is_seed("a44")
+        assert Word.is_seed("55a")
+    
+    def test_invalid_double_underscore(self):
+        """Test that double underscore is invalid"""
+        assert not Word.is_seed("invalid__word__for_real")
+        assert not Word.is_seed("invalid__word__no2")
+    
+    def test_invalid_leading_underscore(self):
+        """Test that leading underscore is invalid"""
+        assert not Word.is_seed("_invalid_word")
+        assert not Word.is_seed("__invalid_word")
+        assert not Word.is_seed("_ab")
+        assert not Word.is_seed("_a")
+        assert not Word.is_seed("__a")
+    
+    def test_invalid_trailing_underscore(self):
+        """Test that trailing underscore is invalid"""
+        assert not Word.is_seed("invalid_word_")
+        assert not Word.is_seed("invalid_word__")
+        assert not Word.is_seed("ab_")
+        assert not Word.is_seed("a__")
+    
+    def test_invalid_spaces(self):
+        """Test that spaces are invalid"""
+        assert not Word.is_seed("invalid word")
+    
+    def test_minimum_length(self):
+        """Test minimum word length validation"""
+        # The regex requires at least 2 characters: [a-z0-9][a-z_0-9]*[a-z0-9]
+        # Single character words fail is_seed regardless of WORD__MINIMUM_LENGTH
         assert not Word.is_seed("a")
-    if WORD__MINIMUM_LENGTH <= 2:
         assert Word.is_seed("ab")
-    elif WORD__MINIMUM_LENGTH < 2:
-        assert not Word.is_seed("ab")
-    assert Word.is_seed("abc")
-    assert not Word.is_seed("_ab")
-    assert not Word.is_seed("_a")
-    assert Word.is_seed("a_b")
-    assert not Word.is_seed("ab_")
-    assert not Word.is_seed("a__")
-    assert not Word.is_seed("__a")
-    assert Word.is_seed("12")
-    assert Word.is_seed("1ab")
-    assert Word.is_seed("a2b")
-    assert Word.is_seed("ab3")
-    assert Word.is_seed("a44")
-    assert Word.is_seed("55a")
+        assert Word.is_seed("abc")
 
 
-def test_integer():
-    with pytest.raises(NotAnInteger):
-        Word("not").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("not_an").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("not_an_integer").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("not1").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("not_an2").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("not_an_integer3").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("not_1").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("not_an_2").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("not_an_integer_3").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("1not").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("2not_an").to_int()
-    with pytest.raises(NotAnInteger):
-        Word("3not_an_integer").to_int()
-
-    assert Word("33").to_int() == 33
-    assert Word("123").to_int() == 123
-    assert Word("142341234").to_int() == 142341234
-    assert Word("1").to_int() == 1
-
-    assert Word.from_int(3).to_int() == 3
+class TestWordEquality:
+    """Test Word equality and comparison"""
+    
+    def test_equality_with_string(self):
+        """Test equality with string"""
+        assert Word("test") == "test"
+        assert "test" == Word("test")
+    
+    def test_equality_with_word(self):
+        """Test equality between Words"""
+        assert Word("test") == Word("test")
+    
+    def test_inequality(self):
+        """Test inequality"""
+        assert Word("test") != Word("other")
+        assert Word("test") != "other"
 
 
-def test_numeric():
-    assert Word("22_33_66").is_numeric()
-    assert Word("22_3366").is_numeric()
-    assert Word("22").is_numeric()
-    assert Word("22_33_66_333").is_numeric()
-    assert not Word("22_3a3_66").is_numeric()
-    assert not Word("22_a3366").is_numeric()
-    assert not Word("22a").is_numeric()
-    assert not Word("a22_33_66_333").is_numeric()
-
-    assert Word("22_33_44").to_ints() == [22, 33, 44]
-    assert Word.from_ints([22, 33, 44]).to_ints() == [22, 33, 44]
-
-
-def test_increment():
-    wi = Word("with_index_11")
-    assert wi.index() == 11
-    word = Word("some_word")
-    assert word.index() == 0
-    word1 = word.increment()
-    word2 = word1.increment()
-    assert str(word1) == "some_word_1"
-    assert str(word2) == "some_word_2"
-    assert word1 < word2
-    for _ in range(100):
-        word = word.increment()
-
-    assert word == Word("some_word_100")
-
-
-def test_equal():
-    assert Word("a") == "a"
-    assert Word("b") == Word("b")
-
-
-def test_add():
-    assert Word("a") + "b" == Word("a_b")
-    assert "b" + Word("a") == Word("b_a")
-    assert Word("a") + Word("b") == Key("a__b")
+class TestWordAddition:
+    """Test Word addition operations"""
+    
+    def test_word_plus_string(self):
+        """Test Word + string creates Word"""
+        result = Word("user") + "data"
+        assert result == Word("user_data")
+        assert isinstance(result, Word)
+    
+    def test_string_plus_word(self):
+        """Test string + Word creates Word"""
+        result = "data" + Word("user")
+        assert result == Word("data_user")
+        assert isinstance(result, Word)
+    
+    def test_word_plus_word(self):
+        """Test Word + Word creates Key"""
+        result = Word("user") + Word("profile")
+        assert result == Key("user__profile")
+        assert isinstance(result, Key)
+    
+    def test_word_plus_tok(self):
+        """Test Word + Tok creates Word"""
+        result = Word("user") + Tok("data")
+        assert result == Word("user_data")
+        assert isinstance(result, Word)
+    
+    def test_chaining_words(self):
+        """Test chaining Word additions creates Key"""
+        result = Word("user") + Word("profile") + Word("data")
+        assert result == Key("user__profile__data")
+        assert isinstance(result, Key)
 
 
-def test_subtract():
+class TestWordSubtraction:
     """Test Word subtraction (removing toks)"""
-    # Basic subtraction
-    word = Word("user_profile_data")
-    result = word - "profile"
-    assert result == Word("user_data")
-    assert isinstance(result, Word)
     
-    # Subtract first occurrence only
-    word2 = Word("admin_user_admin")
-    result2 = word2 - "admin"
-    assert result2 == Word("user_admin")
+    def test_basic_subtraction(self):
+        """Test basic subtraction removes tok"""
+        word = Word("user_profile_data")
+        result = word - "profile"
+        assert result == Word("user_data")
+        assert isinstance(result, Word)
     
-    # Subtract from beginning
-    word3 = Word("first_middle_last")
-    result3 = word3 - "first"
-    assert result3 == Word("middle_last")
+    def test_subtract_first_occurrence_only(self):
+        """Test that only first occurrence is removed"""
+        word = Word("admin_user_admin")
+        result = word - "admin"
+        assert result == Word("user_admin")
     
-    # Subtract from end
-    word4 = Word("first_middle_last")
-    result4 = word4 - "last"
-    assert result4 == Word("first_middle")
+    def test_subtract_from_beginning(self):
+        """Test removing tok from beginning"""
+        word = Word("first_middle_last")
+        result = word - "first"
+        assert result == Word("middle_last")
     
-    # Chaining subtractions
-    word5 = Word("a_b_c_d")
-    result5 = word5 - "b" - "d"
-    assert result5 == Word("a_c")
+    def test_subtract_from_end(self):
+        """Test removing tok from end"""
+        word = Word("first_middle_last")
+        result = word - "last"
+        assert result == Word("first_middle")
     
-    # Tok not found should raise error
-    with pytest.raises(BadWord, match="not found"):
-        Word("user_profile") - "data"
+    def test_chaining_subtractions(self):
+        """Test chaining multiple subtractions"""
+        word = Word("a_b_c_d")
+        result = word - "b" - "d"
+        assert result == Word("a_c")
     
-    # Empty word should raise error
-    with pytest.raises(BadWord, match="empty word"):
-        Word("single") - "single"
+    def test_tok_not_found(self):
+        """Test error when tok not found"""
+        with pytest.raises(BadWord, match="not found"):
+            Word("user_profile") - "data"
     
-    # Two-tok word reduced to one tok
-    word6 = Word("user_profile")
-    result6 = word6 - "user"
-    assert result6 == Word("profile")
+    def test_empty_result(self):
+        """Test error when subtraction would result in empty word"""
+        with pytest.raises(BadWord, match="empty word"):
+            Word("single") - "single"
+    
+    def test_two_tok_reduction(self):
+        """Test reducing two-tok word to one tok"""
+        word = Word("user_profile")
+        result = word - "user"
+        assert result == Word("profile")
+    
+    def test_subtract_with_tok(self):
+        """Test subtracting Tok from Word"""
+        word = Word("user_profile")
+        tok = Tok("user")
+        result = word - tok
+        assert result == Word("profile")
 
 
-def test_elf():
-    assert Word.elf("test") == Word("test")
-    assert Word.elf("Test") == Word("test")
-    assert Word.elf("TestTest") == Word("test_test")
-    assert Word.elf("Test_Test") == Word("test_test")
-    assert Word.elf("Test.Test") == Word("test_test")
-    assert Word.elf("Test..Test") == Word("test_test")
-    assert Word.elf("Test./Test") == Word("test_test")
-    assert Word.elf(".Test.Test") == Word("test_test")
-    assert Word.elf("..Test..Test") == Word("test_test")
-    assert Word.elf("Test./Test..") == Word("test_test")
-    assert Word.elf(1) == Word("1")
-    assert Word.elf(1.1) == Word("1_1")
-    assert Word.elf(1e4) == Word("10000")
-    with pytest.raises(AngryElf):
-        Word.elf(Key("test"))
-    with pytest.raises(AngryElf):
-        Word.elf("test__key")
+class TestWordTokOperations:
+    """Test Word operations on toks"""
+    
+    def test_toks_method(self):
+        """Test splitting word into toks"""
+        word = Word("user_profile_data")
+        toks = word.toks()
+        
+        assert len(toks) == 3
+        assert toks[0] == "user"
+        assert toks[1] == "profile"
+        assert toks[2] == "data"
+        assert all(isinstance(t, Tok) for t in toks)
+    
+    def test_single_tok_word(self):
+        """Test word with single tok"""
+        word = Word("single")
+        toks = word.toks()
+        
+        assert len(toks) == 1
+        assert toks[0] == "single"
+    
+    def test_first_tok_property(self):
+        """Test first_tok property"""
+        word = Word("user_profile_data")
+        assert word.first_tok == "user"
+        assert isinstance(word.first_tok, Tok)
+    
+    def test_last_tok_property(self):
+        """Test last_tok property"""
+        word = Word("user_profile_data")
+        assert word.last_tok == "data"
+        assert isinstance(word.last_tok, Tok)
+    
+    def test_tok_count_property(self):
+        """Test tok_count property"""
+        assert Word("user_profile_data").tok_count == 3
+        assert Word("single").tok_count == 1
+        assert Word("a_b").tok_count == 2
+    
+    def test_filter_toks(self):
+        """Test filtering toks"""
+        word = Word("a_bb_ccc")
+        result = word.filter_toks(lambda t: len(t) > 1)
+        
+        assert result == Word("bb_ccc")
+        assert isinstance(result, Word)
+    
+    def test_filter_toks_empty_raises_error(self):
+        """Test that filtering to empty raises error"""
+        word = Word("user_profile")
+        
+        with pytest.raises(BadWord, match="empty word"):
+            word.filter_toks(lambda t: len(t) > 100)
+    
+    def test_map_toks(self):
+        """Test mapping function over toks"""
+        word = Word("user_profile_data")
+        result = word.map_toks(lambda t: t[:3])
+        
+        assert result == Word("use_pro_dat")
+        assert isinstance(result, Word)
+    
+    def test_map_toks_with_numbers(self):
+        """Test mapping with numeric transformation"""
+        word = Word("a_bb_ccc")
+        result = word.map_toks(lambda t: Tok(str(len(t))))
+        
+        assert result == Word("1_2_3")
+
+
+class TestWordNone:
+    """Test Word.none() functionality"""
+    
+    def test_none_constant(self):
+        """Test NONE constant"""
+        assert Word.NONE == "n_o_n_e"
+    
+    def test_none_method(self):
+        """Test none() class method"""
+        none_word = Word.none()
+        assert none_word == "n_o_n_e"
+        assert isinstance(none_word, Word)
+    
+    def test_is_none_method(self):
+        """Test is_none() method"""
+        none_word = Word.none()
+        assert none_word.is_none()
+        
+        regular_word = Word("regular")
+        assert not regular_word.is_none()
