@@ -59,10 +59,11 @@ class Tok(str):
         # Convert to string
         value = str(value)
         
-        # Validate format
+        # Allow empty string for Tok.none()
         if not value:
-            raise ValueError("Tok cannot be empty")
+            return super().__new__(cls, value)
         
+        # Validate format
         if not cls._PATTERN.match(value):
             raise ValueError(
                 f"Invalid tok: '{value}'. "
@@ -113,25 +114,42 @@ class Tok(str):
         return NotImplemented
     
     def __sub__(self, other):
-        """Subtraction is not supported for Tok
+        """Subtraction behavior depends on PRIMITIVES__STRICT_OPERATORS
+        
+        In strict mode (default True): Always raises TypeError
+        In lenient mode (False): Returns the tok unchanged
         
         Tok is an atomic unit and cannot be subdivided.
         
         Args:
             other: Any value
             
+        Returns:
+            In lenient mode: Returns self unchanged
+            
         Raises:
-            TypeError: Always raised as Tok cannot be subdivided
+            TypeError: In strict mode, always raised
             
         Examples:
+            >>> # Strict mode
             >>> tok = Tok("user")
             >>> tok - "u"  # Raises TypeError
+            
+            >>> # Lenient mode
+            >>> tok = Tok("user")
+            >>> tok - "u"  # Returns Tok("user")
         """
-        raise TypeError(
-            f"Cannot subtract from Tok '{self}'. "
-            f"Tok is an atomic unit and cannot be subdivided. "
-            f"Consider using Word if you need to work with composite values."
-        )
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
+        if PRIMITIVES__STRICT_OPERATORS:
+            raise TypeError(
+                f"Cannot subtract from Tok '{self}'. "
+                f"Tok is an atomic unit and cannot be subdivided. "
+                f"Consider using Word if you need to work with composite values."
+            )
+        else:
+            # Lenient mode: return unchanged
+            return self
     
     def __mul__(self, other):
         """Multiply (concatenate) Tok with another Tok or string to create new Tok
@@ -173,49 +191,168 @@ class Tok(str):
     def __truediv__(self, other):
         """Divide (remove substring) from Tok to create new Tok
         
-        Removes the first occurrence of the substring from the tok.
+        Removes the LAST occurrence of the substring from the tok.
+        Behavior depends on PRIMITIVES__STRICT_OPERATORS:
+        - Strict mode (True): Raises ValueError if substring not found or result empty
+        - Lenient mode (False): Returns unchanged if not found, Tok.none() if empty
         
         Args:
             other: Tok or string to remove
             
         Returns:
-            New Tok with substring removed
+            New Tok with last occurrence of substring removed
             
         Raises:
-            ValueError: If substring not found or result would be empty or invalid
+            ValueError: In strict mode, if substring not found or result would be empty
             
         Examples:
             >>> tok = Tok("user123")
             >>> tok / "123"
             Tok('user')
-            >>> tok = Tok("adminuser")
-            >>> tok / "admin"
-            Tok('user')
+            >>> tok = Tok("abcdefabc")
+            >>> tok / "abc"  # Removes LAST occurrence
+            Tok('abcdef')
             >>> tok = Tok("user123data")
             >>> tok / "123"
             Tok('userdata')
+            
+            >>> # Lenient mode
+            >>> tok = Tok("user")
+            >>> tok / "notfound"  # Returns unchanged
+            Tok('user')
+            >>> tok / "user"  # Returns Tok.none()
+            Tok('')
         """
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
         tok_str = str(self)
         substr = str(other)
         
         # Check if substring exists
         if substr not in tok_str:
-            raise ValueError(
-                f"Cannot divide Tok '{self}' by '{substr}'. "
-                f"Substring '{substr}' not found in tok."
-            )
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise ValueError(
+                    f"Cannot divide Tok '{self}' by '{substr}'. "
+                    f"Substring '{substr}' not found in tok."
+                )
+            else:
+                # Lenient mode: return unchanged
+                return self
         
-        # Remove first occurrence
+        # Remove LAST occurrence using rsplit
+        parts = tok_str.rsplit(substr, 1)
+        result = ''.join(parts)
+        
+        # Check if result would be empty
+        if not result:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise ValueError(
+                    f"Cannot divide Tok '{self}' by '{substr}'. "
+                    f"Division would result in empty tok."
+                )
+            else:
+                # Lenient mode: return Tok.none()
+                return Tok.none()
+        
+        return Tok(result)  # Will validate
+    
+    def __floordiv__(self, other):
+        """Floor divide (remove first occurrence of substring) from Tok
+        
+        Removes the FIRST occurrence of the substring from the tok.
+        Behavior depends on PRIMITIVES__STRICT_OPERATORS:
+        - Strict mode (True): Raises ValueError if substring not found or result empty
+        - Lenient mode (False): Returns unchanged if not found, Tok.none() if empty
+        
+        Args:
+            other: Tok or string to remove
+            
+        Returns:
+            New Tok with first occurrence of substring removed
+            
+        Raises:
+            ValueError: In strict mode, if substring not found or result would be empty
+            
+        Examples:
+            >>> tok = Tok("adminuser")
+            >>> tok // "admin"
+            Tok('user')
+            >>> tok = Tok("abcdefabc")
+            >>> tok // "abc"  # Removes FIRST occurrence
+            Tok('defabc')
+            >>> tok = Tok("user123data")
+            >>> tok // "123"
+            Tok('userdata')
+            
+            >>> # Lenient mode
+            >>> tok = Tok("user")
+            >>> tok // "notfound"  # Returns unchanged
+            Tok('user')
+            >>> tok // "user"  # Returns Tok.none()
+            Tok('')
+        """
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
+        tok_str = str(self)
+        substr = str(other)
+        
+        # Check if substring exists
+        if substr not in tok_str:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise ValueError(
+                    f"Cannot floor divide Tok '{self}' by '{substr}'. "
+                    f"Substring '{substr}' not found in tok."
+                )
+            else:
+                # Lenient mode: return unchanged
+                return self
+        
+        # Remove FIRST occurrence
         result = tok_str.replace(substr, '', 1)
         
         # Check if result would be empty
         if not result:
-            raise ValueError(
-                f"Cannot divide Tok '{self}' by '{substr}'. "
-                f"Division would result in empty tok."
-            )
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise ValueError(
+                    f"Cannot floor divide Tok '{self}' by '{substr}'. "
+                    f"Division would result in empty tok."
+                )
+            else:
+                # Lenient mode: return Tok.none()
+                return Tok.none()
         
         return Tok(result)  # Will validate
+    
+    @classmethod
+    def none(cls):
+        """Return Tok representation of None (empty string)
+        
+        Returns:
+            Tok(''): Empty string Tok
+            
+        Examples:
+            >>> Tok.none()
+            Tok('')
+            >>> Tok.none().is_none()
+            True
+        """
+        return cls("")
+    
+    def is_none(self) -> bool:
+        """Check if this Tok is the none value (empty string)
+        
+        Returns:
+            bool: True if tok is empty string
+            
+        Examples:
+            >>> Tok("user").is_none()
+            False
+            >>> Tok.none().is_none()
+            True
+            >>> Tok("").is_none()
+            True
+        """
+        return len(self) == 0
     
     @classmethod
     def is_valid(cls, value: str) -> bool:

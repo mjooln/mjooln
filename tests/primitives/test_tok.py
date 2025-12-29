@@ -62,10 +62,11 @@ class TestTokCreation:
         with pytest.raises(ValueError, match="Invalid tok"):
             Tok("user@name")
     
-    def test_empty_tok(self):
-        """Test that empty string is rejected"""
-        with pytest.raises(ValueError, match="cannot be empty"):
-            Tok("")
+    def test_empty_tok_allowed(self):
+        """Test that empty string is allowed for Tok.none()"""
+        tok = Tok("")
+        assert tok == ""
+        assert tok.is_none()
     
     def test_spaces_rejected(self):
         """Test that spaces are rejected"""
@@ -181,33 +182,36 @@ class TestTokAddition:
 
 
 class TestTokSubtraction:
-    """Test that Tok subtraction raises appropriate error"""
+    """Test Tok subtraction behavior (lenient mode - default)"""
     
-    def test_tok_minus_string_raises_error(self):
-        """Test that subtracting from Tok raises TypeError"""
+    def test_tok_minus_string_lenient(self):
+        """Test that subtracting from Tok returns unchanged in lenient mode (default)"""
         tok = Tok("user")
+        result = tok - "u"
         
-        with pytest.raises(TypeError, match="Cannot subtract from Tok"):
-            tok - "u"
+        # Lenient mode (default): returns unchanged
+        assert result == tok
+        assert result == "user"
+        assert isinstance(result, Tok)
     
-    def test_tok_minus_tok_raises_error(self):
-        """Test that subtracting Tok from Tok raises TypeError"""
+    def test_tok_minus_tok_lenient(self):
+        """Test that subtracting Tok from Tok returns unchanged in lenient mode"""
         tok1 = Tok("user")
-        tok2 = Tok("user")
+        tok2 = Tok("admin")
+        result = tok1 - tok2
         
-        with pytest.raises(TypeError, match="atomic unit"):
-            tok1 - tok2
+        # Lenient mode (default): returns unchanged
+        assert result == tok1
+        assert result == "user"
     
-    def test_error_message_helpful(self):
-        """Test that error message is helpful"""
-        tok = Tok("admin")
+    def test_chaining_subtraction_lenient(self):
+        """Test chaining subtractions in lenient mode returns unchanged"""
+        tok = Tok("user")
+        result = tok - "u" - "s" - "e"
         
-        try:
-            tok - "a"
-        except TypeError as e:
-            assert "atomic unit" in str(e)
-            assert "cannot be subdivided" in str(e)
-            assert "Consider using Word" in str(e)
+        # All operations return unchanged
+        assert result == tok
+        assert result == "user"
 
 
 class TestTokMultiplication:
@@ -297,7 +301,7 @@ class TestTokMultiplication:
 
 
 class TestTokDivision:
-    """Test Tok division (substring removal)"""
+    """Test Tok division (remove LAST occurrence)"""
     
     def test_basic_division(self):
         """Test basic division removes substring"""
@@ -308,7 +312,7 @@ class TestTokDivision:
         assert result == "user"
     
     def test_remove_from_beginning(self):
-        """Test removing substring from beginning"""
+        """Test removing substring from beginning (when only one occurrence)"""
         tok = Tok("adminuser")
         result = tok / "admin"
         
@@ -331,27 +335,39 @@ class TestTokDivision:
         assert isinstance(result, Tok)
         assert result == "user"
     
-    def test_first_occurrence_only(self):
-        """Test that only first occurrence is removed"""
-        tok = Tok("abcabc")
+    def test_last_occurrence_removed(self):
+        """Test that LAST occurrence is removed (not first)"""
+        tok = Tok("abcdefabc")
         result = tok / "abc"
         
         assert isinstance(result, Tok)
-        assert result == "abc"
+        assert result == "abcdef"  # Removed last "abc"
     
-    def test_substring_not_found(self):
-        """Test error when substring not found"""
-        tok = Tok("user")
+    def test_multiple_occurrences(self):
+        """Test removing last occurrence when there are multiple"""
+        tok = Tok("adminuseradmin")
+        result = tok / "admin"
         
-        with pytest.raises(ValueError, match="not found"):
-            tok / "xyz"
+        assert isinstance(result, Tok)
+        assert result == "adminuser"  # Removed last "admin"
     
-    def test_empty_result(self):
-        """Test error when division would result in empty tok"""
+    def test_substring_not_found_lenient(self):
+        """Test returns unchanged when substring not found in lenient mode (default)"""
         tok = Tok("user")
+        result = tok / "xyz"
         
-        with pytest.raises(ValueError, match="empty tok"):
-            tok / "user"
+        # Lenient mode (default): returns unchanged
+        assert result == tok
+        assert result == "user"
+    
+    def test_empty_result_lenient(self):
+        """Test returns Tok.none() when division results in empty tok in lenient mode (default)"""
+        tok = Tok("user")
+        result = tok / "user"
+        
+        # Lenient mode (default): returns Tok.none()
+        assert result.is_none()
+        assert result == ""
     
     def test_division_with_tok(self):
         """Test dividing by another Tok"""
@@ -376,11 +392,11 @@ class TestTokDivision:
     
     def test_chaining_division(self):
         """Test chaining multiple divisions"""
-        tok = Tok("abc123def")
-        result = tok / "123" / "def"
+        tok = Tok("abc123def456")
+        result = tok / "456" / "123"  # Remove from right to left
         
         assert isinstance(result, Tok)
-        assert result == "abc"
+        assert result == "abcdef"
     
     def test_numeric_division(self):
         """Test dividing numeric toks"""
@@ -397,6 +413,169 @@ class TestTokDivision:
         
         assert isinstance(result, Tok)
         assert result == "user"
+
+
+class TestTokFloorDivision:
+    """Test Tok floor division (remove FIRST occurrence)"""
+    
+    def test_basic_floor_division(self):
+        """Test basic floor division removes substring"""
+        tok = Tok("user123")
+        result = tok // "user"
+        
+        assert isinstance(result, Tok)
+        assert result == "123"
+    
+    def test_remove_from_beginning(self):
+        """Test removing substring from beginning"""
+        tok = Tok("adminuser")
+        result = tok // "admin"
+        
+        assert isinstance(result, Tok)
+        assert result == "user"
+    
+    def test_remove_from_middle(self):
+        """Test removing substring from middle"""
+        tok = Tok("user123data")
+        result = tok // "123"
+        
+        assert isinstance(result, Tok)
+        assert result == "userdata"
+    
+    def test_remove_from_end(self):
+        """Test removing substring from end (when only one occurrence)"""
+        tok = Tok("userdata")
+        result = tok // "data"
+        
+        assert isinstance(result, Tok)
+        assert result == "user"
+    
+    def test_first_occurrence_removed(self):
+        """Test that FIRST occurrence is removed (not last)"""
+        tok = Tok("abcdefabc")
+        result = tok // "abc"
+        
+        assert isinstance(result, Tok)
+        assert result == "defabc"  # Removed first "abc"
+    
+    def test_multiple_occurrences(self):
+        """Test removing first occurrence when there are multiple"""
+        tok = Tok("adminuseradmin")
+        result = tok // "admin"
+        
+        assert isinstance(result, Tok)
+        assert result == "useradmin"  # Removed first "admin"
+    
+    def test_substring_not_found_lenient(self):
+        """Test returns unchanged when substring not found in lenient mode (default)"""
+        tok = Tok("user")
+        result = tok // "xyz"
+        
+        # Lenient mode (default): returns unchanged
+        assert result == tok
+        assert result == "user"
+    
+    def test_empty_result_lenient(self):
+        """Test returns Tok.none() when floor division results in empty tok in lenient mode (default)"""
+        tok = Tok("user")
+        result = tok // "user"
+        
+        # Lenient mode (default): returns Tok.none()
+        assert result.is_none()
+        assert result == ""
+    
+    def test_floor_division_with_tok(self):
+        """Test floor dividing by another Tok"""
+        tok1 = Tok("admin123")
+        tok2 = Tok("admin")
+        result = tok1 // tok2
+        
+        assert isinstance(result, Tok)
+        assert result == "123"
+    
+    def test_prepend_floor_division_inverse(self):
+        """Test that floor division is inverse of prepend multiplication"""
+        tok1 = Tok("user")
+        tok2 = Tok("admin")
+        
+        # Prepend then floor divide should return original
+        prepended = tok2 * tok1  # "adminuser"
+        divided = prepended // tok2
+        
+        assert divided == tok1
+        assert isinstance(divided, Tok)
+    
+    def test_chaining_floor_division(self):
+        """Test chaining multiple floor divisions"""
+        tok = Tok("abc123def456")
+        result = tok // "abc" // "123"  # Remove from left to right
+        
+        assert isinstance(result, Tok)
+        assert result == "def456"
+    
+    def test_numeric_floor_division(self):
+        """Test floor dividing numeric toks"""
+        tok = Tok("123456")
+        result = tok // "123"
+        
+        assert isinstance(result, Tok)
+        assert result == "456"
+    
+    def test_division_vs_floor_division(self):
+        """Test difference between / and // with multiple occurrences"""
+        tok = Tok("abcdefabc")
+        
+        # / removes LAST occurrence
+        result_div = tok / "abc"
+        assert result_div == "abcdef"
+        
+        # // removes FIRST occurrence
+        result_floordiv = tok // "abc"
+        assert result_floordiv == "defabc"
+
+
+class TestTokNone:
+    """Test Tok.none() and is_none() functionality"""
+    
+    def test_none_class_method(self):
+        """Test Tok.none() returns empty string Tok"""
+        none_tok = Tok.none()
+        
+        assert isinstance(none_tok, Tok)
+        assert none_tok == ""
+        assert len(none_tok) == 0
+    
+    def test_is_none_on_none_tok(self):
+        """Test is_none() returns True for Tok.none()"""
+        none_tok = Tok.none()
+        assert none_tok.is_none()
+    
+    def test_is_none_on_regular_tok(self):
+        """Test is_none() returns False for regular Tok"""
+        tok = Tok("user")
+        assert not tok.is_none()
+    
+    def test_is_none_on_empty_string_tok(self):
+        """Test is_none() returns True for Tok created from empty string"""
+        tok = Tok("")
+        assert tok.is_none()
+    
+    def test_none_tok_equality(self):
+        """Test Tok.none() equals empty string"""
+        assert Tok.none() == ""
+        assert Tok.none() == Tok("")
+    
+    def test_none_tok_in_operations(self):
+        """Test Tok.none() behavior in operations"""
+        none_tok = Tok.none()
+        regular_tok = Tok("user")
+        
+        # Multiplying with none
+        result = none_tok * regular_tok
+        assert result == "user"
+        
+        result2 = regular_tok * none_tok
+        assert result2 == "user"
 
 
 class TestTokGlassPattern:

@@ -28,6 +28,9 @@ _CONFIG_FILE = os.path.join(HOME, "config.toml")
 _DEFAULT_SALT = b"O89ogfFYLGUts3BM1dat4vcQ"
 
 _DEFAULT = {
+    "primitives": {
+        "strict_operators": False,
+    },
     "word": {
         "minimum_length": 1,
         "token_separator": "_",
@@ -68,6 +71,13 @@ def _get_value(group: str, name: str) -> str:
         return _config.get(group).get(name)
     else:
         return value
+
+########################################################################################
+# [primitives]
+########################################################################################
+
+#: Strict operator mode. Default is False (lenient)
+PRIMITIVES__STRICT_OPERATORS: bool = _get_value("primitives", "strict_operators") in [True, "True", "true", "1", 1]
 
 ########################################################################################
 # [word]

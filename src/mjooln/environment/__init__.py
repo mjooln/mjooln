@@ -20,6 +20,7 @@
 
 from .environment import (
     HOME,
+    PRIMITIVES__STRICT_OPERATORS,
     WORD__MINIMUM_LENGTH,
     WORD__TOKEN_SEPARATOR,
     KEY__WORD_SEPARATOR,
@@ -37,6 +38,7 @@ from .environment import (
 
 __all__ = [
     "HOME",
+    "PRIMITIVES__STRICT_OPERATORS",
     "WORD__MINIMUM_LENGTH",
     "WORD__TOKEN_SEPARATOR",
     "KEY__WORD_SEPARATOR",
