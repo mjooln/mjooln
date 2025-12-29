@@ -136,9 +136,12 @@ class Word(str):
         return NotImplemented
 
     def __sub__(self, other):
-        """Subtract a Tok or string from Word
+        """Subtract (remove) tok from Word
         
         Removes the first occurrence of the tok from the word.
+        Behavior depends on PRIMITIVES__STRICT_OPERATORS:
+        - Strict mode (True): Raises BadWord if tok not found or result empty
+        - Lenient mode (False): Returns unchanged if not found, Word.none() if empty
         
         Args:
             other: Tok or string to remove
@@ -147,7 +150,7 @@ class Word(str):
             New Word with tok removed
             
         Raises:
-            BadWord: If tok not found or result would be empty
+            BadWord: In strict mode, if tok not found or result would be empty
             
         Examples:
             >>> word = Word("user_profile_data")
@@ -156,7 +159,14 @@ class Word(str):
             >>> word = Word("admin_user_admin")
             >>> word - "admin"  # Removes first occurrence
             Word('user_admin')
+            
+            >>> # Lenient mode
+            >>> word = Word("user_profile")
+            >>> word - "notfound"  # Returns unchanged
+            Word('user_profile')
         """
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
         # Convert to string for comparison
         tok_str = str(other)
         
@@ -172,10 +182,143 @@ class Word(str):
                 break
         
         if not found:
-            raise BadWord(f"Tok '{tok_str}' not found in word '{self}'")
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise BadWord(f"Tok '{tok_str}' not found in word '{self}'")
+            else:
+                # Lenient mode: return unchanged
+                return self
         
         if not toks_list:
-            raise BadWord(f"Cannot remove '{tok_str}' from '{self}' - would result in empty word")
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise BadWord(f"Cannot remove '{tok_str}' from '{self}' - would result in empty word")
+            else:
+                # Lenient mode: return Word.none()
+                return Word.none()
+        
+        return Word(WORD__TOKEN_SEPARATOR.join(str(t) for t in toks_list))
+    
+    def __truediv__(self, other):
+        """Divide (remove last occurrence of tok) from Word
+        
+        Removes the LAST occurrence of the tok from the word.
+        Behavior depends on PRIMITIVES__STRICT_OPERATORS:
+        - Strict mode (True): Raises BadWord if tok not found or result empty
+        - Lenient mode (False): Returns unchanged if not found, Word.none() if empty
+        
+        Args:
+            other: Tok or string to remove
+            
+        Returns:
+            New Word with last occurrence of tok removed
+            
+        Raises:
+            BadWord: In strict mode, if tok not found or result would be empty
+            
+        Examples:
+            >>> word = Word("admin_user_admin")
+            >>> word / "admin"  # Removes LAST occurrence
+            Word('admin_user')
+            >>> word = Word("user_profile_data")
+            >>> word / "data"
+            Word('user_profile')
+            
+            >>> # Lenient mode
+            >>> word = Word("user_profile")
+            >>> word / "notfound"  # Returns unchanged
+            Word('user_profile')
+        """
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
+        # Convert to string for comparison
+        tok_str = str(other)
+        
+        # Get list of toks
+        toks_list = list(self.toks())
+        
+        # Find and remove last occurrence
+        found = False
+        for i in range(len(toks_list) - 1, -1, -1):
+            if str(toks_list[i]) == tok_str:
+                toks_list.pop(i)
+                found = True
+                break
+        
+        if not found:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise BadWord(f"Tok '{tok_str}' not found in word '{self}'")
+            else:
+                # Lenient mode: return unchanged
+                return self
+        
+        if not toks_list:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise BadWord(f"Cannot remove '{tok_str}' from '{self}' - would result in empty word")
+            else:
+                # Lenient mode: return Word.none()
+                return Word.none()
+        
+        return Word(WORD__TOKEN_SEPARATOR.join(str(t) for t in toks_list))
+    
+    def __floordiv__(self, other):
+        """Floor divide (remove first occurrence of tok) from Word
+        
+        Removes the FIRST occurrence of the tok from the word.
+        This is the same as __sub__ but using // operator for symmetry with Tok.
+        Behavior depends on PRIMITIVES__STRICT_OPERATORS:
+        - Strict mode (True): Raises BadWord if tok not found or result empty
+        - Lenient mode (False): Returns unchanged if not found, Word.none() if empty
+        
+        Args:
+            other: Tok or string to remove
+            
+        Returns:
+            New Word with first occurrence of tok removed
+            
+        Raises:
+            BadWord: In strict mode, if tok not found or result would be empty
+            
+        Examples:
+            >>> word = Word("admin_user_admin")
+            >>> word // "admin"  # Removes FIRST occurrence
+            Word('user_admin')
+            >>> word = Word("user_profile_data")
+            >>> word // "user"
+            Word('profile_data')
+            
+            >>> # Lenient mode
+            >>> word = Word("user_profile")
+            >>> word // "notfound"  # Returns unchanged
+            Word('user_profile')
+        """
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
+        # Convert to string for comparison
+        tok_str = str(other)
+        
+        # Get list of toks
+        toks_list = list(self.toks())
+        
+        # Find and remove first occurrence
+        found = False
+        for i, tok in enumerate(toks_list):
+            if str(tok) == tok_str:
+                toks_list.pop(i)
+                found = True
+                break
+        
+        if not found:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise BadWord(f"Tok '{tok_str}' not found in word '{self}'")
+            else:
+                # Lenient mode: return unchanged
+                return self
+        
+        if not toks_list:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise BadWord(f"Cannot remove '{tok_str}' from '{self}' - would result in empty word")
+            else:
+                # Lenient mode: return Word.none()
+                return Word.none()
         
         return Word(WORD__TOKEN_SEPARATOR.join(str(t) for t in toks_list))
 

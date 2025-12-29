@@ -177,15 +177,23 @@ class TestWordSubtraction:
         result = word - "b" - "d"
         assert result == Word("a_c")
     
-    def test_tok_not_found(self):
-        """Test error when tok not found"""
-        with pytest.raises(BadWord, match="not found"):
-            Word("user_profile") - "data"
+    def test_tok_not_found_lenient(self):
+        """Test returns unchanged when tok not found in lenient mode (default)"""
+        word = Word("user_profile")
+        result = word - "data"
+        
+        # Lenient mode (default): returns unchanged
+        assert result == word
+        assert result == "user_profile"
     
-    def test_empty_result(self):
-        """Test error when subtraction would result in empty word"""
-        with pytest.raises(BadWord, match="empty word"):
-            Word("single") - "single"
+    def test_empty_result_lenient(self):
+        """Test returns Word.none() when subtraction results in empty word in lenient mode (default)"""
+        word = Word("single")
+        result = word - "single"
+        
+        # Lenient mode (default): returns Word.none()
+        assert result.is_none()
+        assert result == "n_o_n_e"
     
     def test_two_tok_reduction(self):
         """Test reducing two-tok word to one tok"""
@@ -199,6 +207,149 @@ class TestWordSubtraction:
         tok = Tok("user")
         result = word - tok
         assert result == Word("profile")
+
+
+class TestWordDivision:
+    """Test Word division (remove LAST occurrence of tok)"""
+    
+    def test_basic_division(self):
+        """Test basic division removes last tok"""
+        word = Word("user_profile_data")
+        result = word / "data"
+        assert result == Word("user_profile")
+        assert isinstance(result, Word)
+    
+    def test_divide_last_occurrence(self):
+        """Test that LAST occurrence is removed (not first)"""
+        word = Word("admin_user_admin")
+        result = word / "admin"
+        assert result == Word("admin_user")
+    
+    def test_divide_from_beginning(self):
+        """Test removing tok from beginning (when only one occurrence)"""
+        word = Word("first_middle_last")
+        result = word / "first"
+        assert result == Word("middle_last")
+    
+    def test_divide_from_end(self):
+        """Test removing tok from end"""
+        word = Word("first_middle_last")
+        result = word / "last"
+        assert result == Word("first_middle")
+    
+    def test_chaining_divisions(self):
+        """Test chaining multiple divisions"""
+        word = Word("a_b_c_d")
+        result = word / "d" / "b"  # Remove from right to left
+        assert result == Word("a_c")
+    
+    def test_tok_not_found_lenient(self):
+        """Test returns unchanged when tok not found in lenient mode (default)"""
+        word = Word("user_profile")
+        result = word / "data"
+        
+        # Lenient mode (default): returns unchanged
+        assert result == word
+        assert result == "user_profile"
+    
+    def test_empty_result_lenient(self):
+        """Test returns Word.none() when division results in empty word in lenient mode (default)"""
+        word = Word("single")
+        result = word / "single"
+        
+        # Lenient mode (default): returns Word.none()
+        assert result.is_none()
+        assert result == "n_o_n_e"
+    
+    def test_divide_with_tok(self):
+        """Test dividing by a Tok"""
+        word = Word("user_profile_data")
+        tok = Tok("data")
+        result = word / tok
+        assert result == Word("user_profile")
+    
+    def test_multiply_divide_inverse(self):
+        """Test that division is inverse of multiplication"""
+        word1 = Word("user_profile")
+        tok = Tok("data")
+        
+        # Word + Tok, then divide should return original
+        extended = word1 + tok  # Word("user_profile_data")
+        divided = extended / tok
+        
+        assert divided == word1
+
+
+class TestWordFloorDivision:
+    """Test Word floor division (remove FIRST occurrence of tok)"""
+    
+    def test_basic_floor_division(self):
+        """Test basic floor division removes first tok"""
+        word = Word("user_profile_data")
+        result = word // "user"
+        assert result == Word("profile_data")
+        assert isinstance(result, Word)
+    
+    def test_floordiv_first_occurrence(self):
+        """Test that FIRST occurrence is removed (not last)"""
+        word = Word("admin_user_admin")
+        result = word // "admin"
+        assert result == Word("user_admin")
+    
+    def test_floordiv_from_beginning(self):
+        """Test removing tok from beginning"""
+        word = Word("first_middle_last")
+        result = word // "first"
+        assert result == Word("middle_last")
+    
+    def test_floordiv_from_end(self):
+        """Test removing tok from end (when only one occurrence)"""
+        word = Word("first_middle_last")
+        result = word // "last"
+        assert result == Word("first_middle")
+    
+    def test_chaining_floor_divisions(self):
+        """Test chaining multiple floor divisions"""
+        word = Word("a_b_c_d")
+        result = word // "a" // "c"  # Remove from left to right
+        assert result == Word("b_d")
+    
+    def test_tok_not_found_lenient(self):
+        """Test returns unchanged when tok not found in lenient mode (default)"""
+        word = Word("user_profile")
+        result = word // "data"
+        
+        # Lenient mode (default): returns unchanged
+        assert result == word
+        assert result == "user_profile"
+    
+    def test_empty_result_lenient(self):
+        """Test returns Word.none() when floor division results in empty word in lenient mode (default)"""
+        word = Word("single")
+        result = word // "single"
+        
+        # Lenient mode (default): returns Word.none()
+        assert result.is_none()
+        assert result == "n_o_n_e"
+    
+    def test_floordiv_with_tok(self):
+        """Test floor dividing by a Tok"""
+        word = Word("user_profile_data")
+        tok = Tok("user")
+        result = word // tok
+        assert result == Word("profile_data")
+    
+    def test_division_vs_floor_division(self):
+        """Test difference between / and // with multiple occurrences"""
+        word = Word("admin_user_admin")
+        
+        # / removes LAST occurrence
+        result_div = word / "admin"
+        assert result_div == Word("admin_user")
+        
+        # // removes FIRST occurrence
+        result_floordiv = word // "admin"
+        assert result_floordiv == Word("user_admin")
 
 
 class TestWordTokOperations:

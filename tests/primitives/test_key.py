@@ -331,3 +331,163 @@ class TestKeyEquality:
         assert Key("test_key") != Key("other_key")
         assert Key("test_key") != "other_key"
 
+
+class TestKeySubtraction:
+    """Test Key subtraction (remove first occurrence of word)"""
+    
+    def test_subtract_word_from_key(self):
+        """Test removing a word from a key"""
+        key = Key("user__profile__data")
+        result = key - "profile"
+        assert result == Key("user__data")
+        assert isinstance(result, Key)
+    
+    def test_subtract_first_word(self):
+        """Test removing the first word"""
+        key = Key("admin__user__profile")
+        result = key - "admin"
+        assert result == Key("user__profile")
+    
+    def test_subtract_last_word(self):
+        """Test removing the last word"""
+        key = Key("user__profile__data")
+        result = key - "data"
+        assert result == Key("user__profile")
+    
+    def test_subtract_returns_word_when_one_left(self):
+        """Test that subtracting returns Word when only one word remains"""
+        key = Key("user__profile")
+        result = key - "profile"
+        assert result == Word("user")
+        assert isinstance(result, Word)
+    
+    def test_subtract_with_word_object(self):
+        """Test subtracting with Word object"""
+        key = Key("user__profile__data")
+        result = key - Word("profile")
+        assert result == Key("user__data")
+    
+    def test_subtract_first_occurrence(self):
+        """Test that subtraction removes FIRST occurrence"""
+        key = Key("admin__user__admin")
+        result = key - "admin"
+        assert result == Key("user__admin")
+    
+    def test_subtract_not_found_lenient(self):
+        """Test lenient mode returns unchanged when word not found"""
+        key = Key("user__profile")
+        result = key - "notfound"
+        assert result == key
+        assert result is key
+
+
+class TestKeyDivision:
+    """Test Key division (remove last occurrence of word)"""
+    
+    def test_divide_word_from_key(self):
+        """Test dividing (removing last occurrence of) a word from a key"""
+        key = Key("admin__user__admin")
+        result = key / "admin"
+        assert result == Key("admin__user")
+        assert isinstance(result, Key)
+    
+    def test_divide_removes_last_occurrence(self):
+        """Test that division removes LAST occurrence"""
+        key = Key("data__user__profile__data")
+        result = key / "data"
+        assert result == Key("data__user__profile")
+    
+    def test_divide_single_occurrence(self):
+        """Test dividing when word appears once"""
+        key = Key("user__profile__data")
+        result = key / "profile"
+        assert result == Key("user__data")
+    
+    def test_divide_first_word(self):
+        """Test dividing the first word"""
+        key = Key("admin__user__profile")
+        result = key / "admin"
+        assert result == Key("user__profile")
+    
+    def test_divide_last_word(self):
+        """Test dividing the last word"""
+        key = Key("user__profile__data")
+        result = key / "data"
+        assert result == Key("user__profile")
+    
+    def test_divide_returns_word_when_one_left(self):
+        """Test that dividing returns Word when only one word remains"""
+        key = Key("user__profile")
+        result = key / "profile"
+        assert result == Word("user")
+        assert isinstance(result, Word)
+    
+    def test_divide_with_word_object(self):
+        """Test dividing with Word object"""
+        key = Key("admin__user__admin")
+        result = key / Word("admin")
+        assert result == Key("admin__user")
+    
+    def test_divide_not_found_lenient(self):
+        """Test lenient mode returns unchanged when word not found"""
+        key = Key("user__profile")
+        result = key / "notfound"
+        assert result == key
+        assert result is key
+
+
+class TestKeyFloorDivision:
+    """Test Key floor division (remove first occurrence of word)"""
+    
+    def test_floor_divide_word_from_key(self):
+        """Test floor dividing (removing first occurrence of) a word from a key"""
+        key = Key("admin__user__admin")
+        result = key // "admin"
+        assert result == Key("user__admin")
+        assert isinstance(result, Key)
+    
+    def test_floor_divide_removes_first_occurrence(self):
+        """Test that floor division removes FIRST occurrence"""
+        key = Key("data__user__profile__data")
+        result = key // "data"
+        assert result == Key("user__profile__data")
+    
+    def test_floor_divide_single_occurrence(self):
+        """Test floor dividing when word appears once"""
+        key = Key("user__profile__data")
+        result = key // "profile"
+        assert result == Key("user__data")
+    
+    def test_floor_divide_first_word(self):
+        """Test floor dividing the first word"""
+        key = Key("admin__user__profile")
+        result = key // "admin"
+        assert result == Key("user__profile")
+    
+    def test_floor_divide_last_word(self):
+        """Test floor dividing the last word"""
+        key = Key("user__profile__data")
+        result = key // "data"
+        assert result == Key("user__profile")
+    
+    def test_floor_divide_returns_word_when_one_left(self):
+        """Test that floor dividing returns Word when only one word remains"""
+        key = Key("user__profile")
+        result = key // "user"
+        assert result == Word("profile")
+        assert isinstance(result, Word)
+    
+    def test_floor_divide_with_word_object(self):
+        """Test floor dividing with Word object"""
+        key = Key("admin__user__admin")
+        result = key // Word("admin")
+        assert result == Key("user__admin")
+    
+    def test_floor_divide_not_found_lenient(self):
+        """Test lenient mode returns unchanged when word not found"""
+        key = Key("user__profile")
+        result = key // "notfound"
+        assert result == key
+        assert result is key
+
+

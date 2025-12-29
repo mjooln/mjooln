@@ -201,6 +201,206 @@ class Key(str):
         elif isinstance(other, str):
             return Key((Word(other),) + self.words())
         return NotImplemented
+    
+    def __sub__(self, other):
+        """Subtract (remove) word from Key
+        
+        Removes the first occurrence of the word from the key.
+        Behavior depends on PRIMITIVES__STRICT_OPERATORS:
+        - Strict mode (True): Raises InvalidKey if word not found or result empty
+        - Lenient mode (False): Returns unchanged if not found, returns single word if one remains
+        
+        Args:
+            other: Word or string to remove
+            
+        Returns:
+            New Key with word removed (or Word if only one word remains)
+            
+        Raises:
+            InvalidKey: In strict mode, if word not found or result would be empty
+            
+        Examples:
+            >>> key = Key("user__profile__data")
+            >>> key - "profile"
+            Key('user__data')
+            >>> key = Key("admin__user__admin")
+            >>> key - "admin"  # Removes first occurrence
+            Key('user__admin')
+            
+            >>> # Lenient mode
+            >>> key = Key("user__profile")
+            >>> key - "notfound"  # Returns unchanged
+            Key('user__profile')
+        """
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
+        # Convert to string for comparison
+        word_str = str(other)
+        
+        # Get list of words
+        words_list = list(self.words())
+        
+        # Find and remove first occurrence
+        found = False
+        for i, word in enumerate(words_list):
+            if str(word) == word_str:
+                words_list.pop(i)
+                found = True
+                break
+        
+        if not found:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise InvalidKey(f"Word '{word_str}' not found in key '{self}'")
+            else:
+                # Lenient mode: return unchanged
+                return self
+        
+        if not words_list:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise InvalidKey(f"Cannot remove '{word_str}' from '{self}' - would result in empty key")
+            else:
+                # Lenient mode: return single word (can't have empty key)
+                # This shouldn't happen normally but return unchanged for safety
+                return self
+        
+        # If only one word left, return as Word
+        if len(words_list) == 1:
+            return words_list[0]
+        
+        return Key(KEY__WORD_SEPARATOR.join(str(w) for w in words_list))
+    
+    def __truediv__(self, other):
+        """Divide (remove last occurrence of word) from Key
+        
+        Removes the LAST occurrence of the word from the key.
+        Behavior depends on PRIMITIVES__STRICT_OPERATORS:
+        - Strict mode (True): Raises InvalidKey if word not found or result empty
+        - Lenient mode (False): Returns unchanged if not found, returns single word if one remains
+        
+        Args:
+            other: Word or string to remove
+            
+        Returns:
+            New Key with last occurrence of word removed (or Word if only one word remains)
+            
+        Raises:
+            InvalidKey: In strict mode, if word not found or result would be empty
+            
+        Examples:
+            >>> key = Key("admin__user__admin")
+            >>> key / "admin"  # Removes LAST occurrence
+            Key('admin__user')
+            >>> key = Key("user__profile__data")
+            >>> key / "data"
+            Key('user__profile')
+            
+            >>> # Lenient mode
+            >>> key = Key("user__profile")
+            >>> key / "notfound"  # Returns unchanged
+            Key('user__profile')
+        """
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
+        # Convert to string for comparison
+        word_str = str(other)
+        
+        # Get list of words
+        words_list = list(self.words())
+        
+        # Find and remove last occurrence
+        found = False
+        for i in range(len(words_list) - 1, -1, -1):
+            if str(words_list[i]) == word_str:
+                words_list.pop(i)
+                found = True
+                break
+        
+        if not found:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise InvalidKey(f"Word '{word_str}' not found in key '{self}'")
+            else:
+                # Lenient mode: return unchanged
+                return self
+        
+        if not words_list:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise InvalidKey(f"Cannot remove '{word_str}' from '{self}' - would result in empty key")
+            else:
+                # Lenient mode: return unchanged
+                return self
+        
+        # If only one word left, return as Word
+        if len(words_list) == 1:
+            return words_list[0]
+        
+        return Key(KEY__WORD_SEPARATOR.join(str(w) for w in words_list))
+    
+    def __floordiv__(self, other):
+        """Floor divide (remove first occurrence of word) from Key
+        
+        Removes the FIRST occurrence of the word from the key.
+        This is the same as __sub__ but using // operator for symmetry.
+        Behavior depends on PRIMITIVES__STRICT_OPERATORS:
+        - Strict mode (True): Raises InvalidKey if word not found or result empty
+        - Lenient mode (False): Returns unchanged if not found, returns single word if one remains
+        
+        Args:
+            other: Word or string to remove
+            
+        Returns:
+            New Key with first occurrence of word removed (or Word if only one word remains)
+            
+        Raises:
+            InvalidKey: In strict mode, if word not found or result would be empty
+            
+        Examples:
+            >>> key = Key("admin__user__admin")
+            >>> key // "admin"  # Removes FIRST occurrence
+            Key('user__admin')
+            >>> key = Key("user__profile__data")
+            >>> key // "user"
+            Key('profile__data')
+            
+            >>> # Lenient mode
+            >>> key = Key("user__profile")
+            >>> key // "notfound"  # Returns unchanged
+            Key('user__profile')
+        """
+        from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+        
+        # Convert to string for comparison
+        word_str = str(other)
+        
+        # Get list of words
+        words_list = list(self.words())
+        
+        # Find and remove first occurrence
+        found = False
+        for i, word in enumerate(words_list):
+            if str(word) == word_str:
+                words_list.pop(i)
+                found = True
+                break
+        
+        if not found:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise InvalidKey(f"Word '{word_str}' not found in key '{self}'")
+            else:
+                # Lenient mode: return unchanged
+                return self
+        
+        if not words_list:
+            if PRIMITIVES__STRICT_OPERATORS:
+                raise InvalidKey(f"Cannot remove '{word_str}' from '{self}' - would result in empty key")
+            else:
+                # Lenient mode: return unchanged
+                return self
+        
+        # If only one word left, return as Word
+        if len(words_list) == 1:
+            return words_list[0]
+        
+        return Key(KEY__WORD_SEPARATOR.join(str(w) for w in words_list))
 
     @classmethod
     def from_branch(cls, branch: str):
