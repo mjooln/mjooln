@@ -18,6 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from .tok import Tok
 from .word import Word
 from .key import Key
 from .keys import Keys
@@ -27,6 +28,7 @@ from .atom import Atom
 from .atoms import Atoms
 
 __all__ = [
+    "Tok",
     "Word",
     "Key",
     "Keys",
