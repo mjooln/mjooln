@@ -37,3 +37,11 @@ __all__ = [
     "Atom",
     "Atoms",
 ]
+
+# PLAN
+# 1. Slice for rotation, and also separate method
+# 2. Plus adds, minus takes away last. Also levels up. If not level up, look at last element if first are same
+# 3. / takes away last, but also inside. // takes all
+# 4. * adds to last. But on lower level. ???
+# 5. ~ inverts
+# 6. List operators, in and len?
