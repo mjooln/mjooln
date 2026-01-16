@@ -18,20 +18,20 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from .tok import Tok
 from .word import Word
-from .key import Key
-from .keys import Keys
+from .sentence import Sentence
+from .strand import Strand
+# from .keys import Keys  # TODO: Define Keys collection class
 from .identity import Identity
 from .zulu import Zulu
 from .atom import Atom
 from .atoms import Atoms
 
 __all__ = [
-    "Tok",
     "Word",
-    "Key",
-    "Keys",
+    "Sentence",
+    "Strand",
+    # "Keys",  # TODO: Define Keys collection class
     "Identity",
     "Zulu",
     "Atom",

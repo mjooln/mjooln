@@ -24,7 +24,7 @@ from mjooln.environment import ATOM__CLASS_SEPARATOR, KEY__WORD_SEPARATOR
 from mjooln.core import Seed, Glass, Serializable
 from mjooln.exception import AtomError
 
-from mjooln.primitives.key import Key
+from mjooln.primitives.strand import Strand
 from mjooln.primitives.identity import Identity
 from mjooln.primitives.zulu import Zulu
 
@@ -37,11 +37,11 @@ class Atom:
     """
     Triplet identifier intended for objects and data sets alike
 
-    Format: ``<zulu>___<key>___<identity>``
+    Format: ``<zulu>___<strand>___<identity>``
 
     :class:`.Zulu` represents t0 or creation time
 
-    :class:`.Key` defines grouping of the contents
+    :class:`.Strand` defines grouping of the contents
 
     :class:`.Identity` is a unique identifier for the contents
 
@@ -113,7 +113,7 @@ class Atom:
         if not cls.is_seed(seed):
             raise AtomError(f"Invalid atom seed: {seed}")
         zulu, key, identity = seed.split(ATOM__CLASS_SEPARATOR)
-        return cls(key=Key(key), zulu=Zulu.from_seed(zulu), identity=Identity(identity))
+        return cls(key=Strand(key), zulu=Zulu.from_seed(zulu), identity=Identity(identity))
 
     @classmethod
     def from_dict(cls, di: dict):
@@ -124,21 +124,21 @@ class Atom:
         :rtype: Atom
         """
         return cls(
-            key=Key(di["key"]),
+            key=Strand(di["key"]),
             zulu=Zulu(di["zulu"]),
             identity=Identity(di["identity"]),
         )
 
-    def __init__(self, key: Key | str, zulu: Zulu | None = None, identity: Identity | None = None):
+    def __init__(self, key: Strand | str, zulu: Zulu | None = None, identity: Identity | None = None):
         """Atom constructor
 
-        :param key: Valid Key or string
+        :param key: Valid Strand or string
         :param zulu: Valid Zulu or None
         :param identity: Valid Identity or None
         :raise AtomError: If key is missing or any arguments are invalid
         :rtype: Atom
         """
-        self._key = Key(key)
+        self._key = Strand(key)
         self._zulu = Zulu(zulu)
         self._identity = Identity(identity)
 

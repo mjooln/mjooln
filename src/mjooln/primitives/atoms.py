@@ -1,4 +1,4 @@
-from .keys import Key, Keys, Word
+from .strand import Strand
 from .atom import Atom
 
 
@@ -36,21 +36,16 @@ class Atoms:
     def unique(self):
         return Atoms(list(set(self._atoms)))
 
-    def keys(self) -> Keys:
-        return Keys([x.key() for x in self._atoms])
+    def keys(self) -> list:
+        return [x.key() for x in self._atoms]
 
     def filter(
         self,
-        key: Key | str | None = None,
-        first: Word | str | None = None,
+        key: Strand | str | None = None,
     ):
         res = self._atoms.copy()
         if key:
-            key = Key.glass(key)
+            key = Strand(key) if isinstance(key, str) else key
             res = [x for x in self._atoms if x.key() == key]
-
-        if first:
-            first = Word.glass(first)
-            res = [x for x in self._atoms if x.key().words()[0] == first]
 
         return Atoms(res)
