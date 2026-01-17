@@ -99,6 +99,10 @@ class Strand(str):
         else:
             strand_str = strand
 
+        # Allow empty string for Strand.none()
+        if not strand_str:
+            return super().__new__(cls, strand_str)
+        
         # Validate the complete strand
         if not cls.is_seed(strand_str):
             raise InvalidKey(f"Invalid strand: '{strand_str}'")
@@ -107,6 +111,37 @@ class Strand(str):
 
     def __repr__(self):
         return f"Strand('{self}')"
+    
+    @classmethod
+    def none(cls):
+        """Return Strand representation of None (empty string)
+        
+        Returns:
+            Strand(''): Empty string Strand
+            
+        Examples:
+            >>> Strand.none()
+            Strand('')
+            >>> Strand.none().is_none()
+            True
+        """
+        return cls("")
+    
+    def is_none(self) -> bool:
+        """Check if this Strand is the none value (empty string)
+        
+        Returns:
+            bool: True if strand is empty string
+            
+        Examples:
+            >>> Strand("user__profile").is_none()
+            False
+            >>> Strand.none().is_none()
+            True
+            >>> Strand("").is_none()
+            True
+        """
+        return len(self) == 0
 
     # Sentence-level operations
     
