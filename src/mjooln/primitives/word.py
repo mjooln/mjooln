@@ -20,6 +20,8 @@
 
 import re
 
+from mjooln.environment import PRIMITIVES__STRICT_OPERATORS
+
 
 class Word(str):
     """Immutable string containing only lowercase letters and digits
@@ -42,7 +44,16 @@ class Word(str):
     
     # Pattern: only lowercase letters and digits
     _PATTERN = re.compile(r'^[a-z0-9]+$')
-    
+
+    @classmethod
+    def is_seed(cls, value):
+        if isinstance(value, int):
+            value = str(value)
+        elif not isinstance(value, str):
+            return False
+
+        return cls._PATTERN.match(value)
+
     def __new__(cls, value):
         """Create a new Word instance
         
@@ -61,10 +72,10 @@ class Word(str):
         
         # Allow empty string for Word.none()
         if not value:
-            return super().__new__(cls, value)
+            return super().__new__(cls, "")
         
         # Validate format
-        if not cls._PATTERN.match(value):
+        if not cls.is_seed(value):
             raise ValueError(
                 f"Invalid word: '{value}'. "
                 f"Word must contain only lowercase letters (a-z) and digits (0-9)"
@@ -173,7 +184,10 @@ class Word(str):
             >>> word1 * "data"
             Word('userdata')
         """
-        concatenated = str(self) + str(other)
+        if isinstance(other, (Word, str)):
+            return Word(str(self) + str(other))
+        else:
+
         return Word(concatenated)  # Will validate
     
     def __rmul__(self, other):
