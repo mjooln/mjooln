@@ -24,7 +24,7 @@ from mjooln.environment import ATOM__CLASS_SEPARATOR, KEY__WORD_SEPARATOR
 from mjooln.core import Seed, Glass, Serializable
 from mjooln.exception import AtomError
 
-from mjooln.primitives.strand import Strand
+from mjooln.primitives.way import Way
 from mjooln.primitives.identity import Identity
 from mjooln.primitives.zulu import Zulu
 
@@ -41,7 +41,7 @@ class Atom:
 
     :class:`.Zulu` represents t0 or creation time
 
-    :class:`.Strand` defines grouping of the contents
+    :class:`.Way` defines grouping of the contents
 
     :class:`.Identity` is a unique identifier for the contents
 
@@ -113,7 +113,7 @@ class Atom:
         if not cls.is_seed(seed):
             raise AtomError(f"Invalid atom seed: {seed}")
         zulu, key, identity = seed.split(ATOM__CLASS_SEPARATOR)
-        return cls(key=Strand(key), zulu=Zulu.from_seed(zulu), identity=Identity(identity))
+        return cls(key=Way(key), zulu=Zulu.from_seed(zulu), identity=Identity(identity))
 
     @classmethod
     def from_dict(cls, di: dict):
@@ -124,21 +124,21 @@ class Atom:
         :rtype: Atom
         """
         return cls(
-            key=Strand(di["key"]),
+            key=Way(di["key"]),
             zulu=Zulu(di["zulu"]),
             identity=Identity(di["identity"]),
         )
 
-    def __init__(self, key: Strand | str, zulu: Zulu | None = None, identity: Identity | None = None):
+    def __init__(self, key: Way | str, zulu: Zulu | None = None, identity: Identity | None = None):
         """Atom constructor
 
-        :param key: Valid Strand or string
+        :param key: Valid Way or string
         :param zulu: Valid Zulu or None
         :param identity: Valid Identity or None
         :raise AtomError: If key is missing or any arguments are invalid
         :rtype: Atom
         """
-        self._key = Strand(key)
+        self._key = Way(key)
         self._zulu = Zulu(zulu)
         self._identity = Identity(identity)
 

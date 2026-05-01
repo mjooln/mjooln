@@ -31,6 +31,9 @@ sync:
 	@echo "Syncing dependencies with uv..."
 	uv sync
 
+repl:
+	uv run ipython -i mj.py
+
 test: sync
 	@echo "Running tests..."
 	uv run pytest

@@ -1,4 +1,4 @@
-from .strand import Strand
+from .way import Way
 from .atom import Atom
 
 
@@ -41,11 +41,11 @@ class Atoms:
 
     def filter(
         self,
-        key: Strand | str | None = None,
+        key: Way | str | None = None,
     ):
         res = self._atoms.copy()
         if key:
-            key = Strand(key) if isinstance(key, str) else key
+            key = Way(key) if isinstance(key, str) else key
             res = [x for x in self._atoms if x.key() == key]
 
         return Atoms(res)

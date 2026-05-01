@@ -153,14 +153,14 @@ class TestKeyWords:
     def test_first_word(self):
         """Test first_word property"""
         key = Key("one_word__two_word__three_word")
-        assert key.first_word == "one_word"
-        assert isinstance(key.first_word, Word)
+        assert key.first == "one_word"
+        assert isinstance(key.first, Word)
     
     def test_last_word(self):
         """Test last_word property"""
         key = Key("one_word__two_word__three_word")
-        assert key.last_word == "three_word"
-        assert isinstance(key.last_word, Word)
+        assert key.last == "three_word"
+        assert isinstance(key.last, Word)
     
     def test_word_count(self):
         """Test word_count property"""
@@ -171,7 +171,7 @@ class TestKeyWords:
     def test_filter_words(self):
         """Test filtering words"""
         key = Key("aa__bb__ccc")
-        result = key.filter_words(lambda w: len(w) > 2)
+        result = key.filter(lambda w: len(w) > 2)
         
         assert result == Key("ccc")
         assert isinstance(result, Key)
@@ -179,7 +179,7 @@ class TestKeyWords:
     def test_map_words(self):
         """Test mapping function over words"""
         key = Key("user__profile__data")
-        result = key.map_words(lambda w: w[:3])
+        result = key.map(lambda w: w[:3])
         
         assert result == Key("use__pro__dat")
         assert isinstance(result, Key)
