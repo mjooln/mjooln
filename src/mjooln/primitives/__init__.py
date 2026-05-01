@@ -19,9 +19,8 @@
 # SOFTWARE.
 
 from .word import Word
-from .sentence import Sentence
 from .strand import Strand
-# from .keys import Keys  # TODO: Define Keys collection class
+from .way import Way
 from .identity import Identity
 from .zulu import Zulu
 from .atom import Atom
@@ -29,19 +28,10 @@ from .atoms import Atoms
 
 __all__ = [
     "Word",
-    "Sentence",
     "Strand",
-    # "Keys",  # TODO: Define Keys collection class
+    "Way",
     "Identity",
     "Zulu",
     "Atom",
     "Atoms",
 ]
-
-# PLAN
-# 1. Slice for rotation, and also separate method
-# 2. Plus adds, minus takes away last. Also levels up. If not level up, look at last element if first are same
-# 3. / takes away last, but also inside. // takes all
-# 4. * adds to last. But on lower level. ???
-# 5. ~ inverts
-# 6. List operators, in and len?
