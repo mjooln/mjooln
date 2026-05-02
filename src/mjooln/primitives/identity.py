@@ -59,6 +59,25 @@ class Identity(str):
         return cls._REGEX.fullmatch(str_) is not None
 
     @classmethod
+    def seed_in(cls, text: str) -> bool:
+        return cls._REGEX.search(text) is not None
+
+    @classmethod
+    def find_seeds(cls, text: str) -> list["Identity"]:
+        return [cls(m) for m in cls._REGEX.findall(text)]
+
+    @classmethod
+    def find_seed(cls, text: str) -> "Identity":
+        matches = cls._REGEX.findall(text)
+        if len(matches) == 1:
+            return cls(matches[0])
+        if not matches:
+            raise IdentityError(f"No Identity found in: {text!r}")
+        raise IdentityError(
+            f"Found {len(matches)} Identities in: {text!r}; use find_seeds() instead"
+        )
+
+    @classmethod
     def from_seed(cls, seed: str):
         """
         Create Identity from seed string

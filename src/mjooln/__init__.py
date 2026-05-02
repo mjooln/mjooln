@@ -28,7 +28,7 @@ except md.PackageNotFoundError:
 
 from mjooln.environment import HOME
 
-from mjooln.core import Glass, Seed, Serializable
+from mjooln.core import Serializable
 from mjooln.utils import Math, Text, Tic, Waiter
 from mjooln.primitives import Word, Strand, Strands, Identity, Zulu, Atom, Atoms
 from mjooln.encryption import Crypt
@@ -38,8 +38,6 @@ HOME = Folder(HOME)
 
 __all__ = [
     "HOME",
-    "Glass",
-    "Seed",
     "Serializable",
     "Math",
     "Text",
