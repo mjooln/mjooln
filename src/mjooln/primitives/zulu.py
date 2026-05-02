@@ -22,10 +22,9 @@ import datetime
 import re
 
 from mjooln.exception import ZuluError
-from mjooln.core import Seed
 
 
-class Zulu(datetime.datetime, Seed):
+class Zulu(datetime.datetime):
     # TODO: Round to millisecond etc. And floor. Check Arrow how its done
 
     """
@@ -144,6 +143,25 @@ class Zulu(datetime.datetime, Seed):
         :return: True if input string is seed, False if not
         """
         return cls._SEED_REGEX.fullmatch(str_) is not None
+
+    @classmethod
+    def seed_in(cls, text: str) -> bool:
+        return cls._SEED_REGEX.search(text) is not None
+
+    @classmethod
+    def find_seeds(cls, text: str) -> list["Zulu"]:
+        return [cls.from_seed(m) for m in cls._SEED_REGEX.findall(text)]
+
+    @classmethod
+    def find_seed(cls, text: str) -> "Zulu":
+        matches = cls._SEED_REGEX.findall(text)
+        if len(matches) == 1:
+            return cls.from_seed(matches[0])
+        if not matches:
+            raise ZuluError(f"No Zulu found in: {text!r}")
+        raise ZuluError(
+            f"Found {len(matches)} Zulus in: {text!r}; use find_seeds() instead"
+        )
 
     @classmethod
     def is_iso(cls, str_: str) -> bool:

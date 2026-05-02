@@ -41,6 +41,25 @@ class Atom:
         return isinstance(value, str) and cls._REGEX.fullmatch(value) is not None
 
     @classmethod
+    def seed_in(cls, text: str) -> bool:
+        return cls._REGEX.search(text) is not None
+
+    @classmethod
+    def find_seeds(cls, text: str) -> list["Atom"]:
+        return [cls.from_seed(m) for m in cls._REGEX.findall(text)]
+
+    @classmethod
+    def find_seed(cls, text: str) -> "Atom":
+        matches = cls._REGEX.findall(text)
+        if len(matches) == 1:
+            return cls.from_seed(matches[0])
+        if not matches:
+            raise AtomError(f"No Atom found in: {text!r}")
+        raise AtomError(
+            f"Found {len(matches)} Atoms in: {text!r}; use find_seeds() instead"
+        )
+
+    @classmethod
     def from_seed(cls, seed: str):
         if not cls.is_seed(seed):
             raise AtomError(f"Invalid atom seed: {seed}")

@@ -61,6 +61,26 @@ class _Composite(str):
         return cls(seed)
 
     @classmethod
+    def seed_in(cls, text: str) -> bool:
+        return cls._REGEX.search(text) is not None
+
+    @classmethod
+    def find_seeds(cls, text: str) -> list[Self]:
+        return [cls(m) for m in cls._REGEX.findall(text)]
+
+    @classmethod
+    def find_seed(cls, text: str) -> Self:
+        matches = cls._REGEX.findall(text)
+        if len(matches) == 1:
+            return cls(matches[0])
+        if not matches:
+            raise ValueError(f"No {cls.__name__} found in: {text!r}")
+        raise ValueError(
+            f"Found {len(matches)} instances of {cls.__name__} in: {text!r}; "
+            f"use find_seeds() instead"
+        )
+
+    @classmethod
     def none(cls) -> Self:
         return str.__new__(cls, "")
 
