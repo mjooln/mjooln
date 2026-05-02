@@ -31,6 +31,6 @@ class Strand(_Composite):
 
     SEPARATOR = WORD__TOKEN_SEPARATOR
     PART_TYPE = Word
-    REGEX = rf"(?!.*{KEY__WORD_SEPARATOR}.*)[a-z0-9][a-z_0-9]*[a-z0-9]"
+    REGEX = rf"(?!.*{KEY__WORD_SEPARATOR}.*)[a-z0-9](?:[a-z_0-9]*[a-z0-9])?"
     _ERROR = BadStrand
     # PROMOTES_TO is assigned in strands.py to avoid a circular import

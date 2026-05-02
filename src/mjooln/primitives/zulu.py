@@ -21,8 +21,6 @@
 import datetime
 import re
 
-from collections import namedtuple
-
 from mjooln.exception import ZuluError
 from mjooln.core import Seed
 

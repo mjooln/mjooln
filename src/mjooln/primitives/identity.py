@@ -22,7 +22,6 @@ import re
 import uuid
 
 from mjooln.exception import IdentityError
-from mjooln.core import Seed, Glass
 
 
 class Identity(str):
