@@ -118,6 +118,22 @@ class InvalidKey(MjoolnException):
     pass
 
 
+class BadStrand(MjoolnException):
+    """
+    Raised by :class:`.Strand`
+    """
+
+    pass
+
+
+class BadStrands(MjoolnException):
+    """
+    Raised by :class:`.Strands`
+    """
+
+    pass
+
+
 class ZuluError(MjoolnException):
     """
     Raised by :class:`.Zulu`

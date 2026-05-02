@@ -26,7 +26,7 @@ import tempfile
 
 from .path import Path
 from mjooln.exception import FolderError, PathError, FileError
-from mjooln.primitives import Way
+from mjooln.primitives import Strands
 
 
 class Folder(Path):
@@ -80,7 +80,7 @@ class Folder(Path):
     def __truediv__(self, other):
         from mjooln import Word
 
-        if isinstance(other, str) or isinstance(other, Word) or isinstance(other, Way):
+        if isinstance(other, str) or isinstance(other, Word) or isinstance(other, Strands):
             return self.append(other)
         return NotImplemented
 
@@ -140,8 +140,8 @@ class Folder(Path):
             arg = args[0]
             if isinstance(arg, list):
                 return Folder(self.joinpath(*[str(x) for x in arg]))
-            elif isinstance(arg, Way):
-                return Folder(self.joinpath(*[str(s) for s in arg.strands()]))
+            elif isinstance(arg, Strands):
+                return Folder(self.joinpath(*[str(s) for s in arg.parts()]))
             else:
                 return Folder(self.joinpath(str(arg)))
         else:

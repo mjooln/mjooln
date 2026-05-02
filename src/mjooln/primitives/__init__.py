@@ -20,7 +20,7 @@
 
 from .word import Word
 from .strand import Strand
-from .way import Way
+from .strands import Strands
 from .identity import Identity
 from .zulu import Zulu
 from .atom import Atom
@@ -29,7 +29,7 @@ from .atoms import Atoms
 __all__ = [
     "Word",
     "Strand",
-    "Way",
+    "Strands",
     "Identity",
     "Zulu",
     "Atom",

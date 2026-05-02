@@ -1,4 +1,4 @@
-from .way import Way
+from .strands import Strands
 from .atom import Atom
 
 
@@ -37,15 +37,15 @@ class Atoms:
         return Atoms(list(set(self._atoms)))
 
     def keys(self) -> list:
-        return [x.key() for x in self._atoms]
+        return [x.strands for x in self._atoms]
 
     def filter(
         self,
-        key: Way | str | None = None,
+        strands: Strands | str | None = None,
     ):
         res = self._atoms.copy()
-        if key:
-            key = Way(key) if isinstance(key, str) else key
-            res = [x for x in self._atoms if x.key() == key]
+        if strands:
+            strands = Strands(strands) if isinstance(strands, str) else strands
+            res = [x for x in self._atoms if x.strands == strands]
 
         return Atoms(res)

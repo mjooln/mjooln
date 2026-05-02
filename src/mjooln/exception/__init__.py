@@ -31,6 +31,8 @@ from .exception import (
     BadWord,
     NotAnInteger,
     InvalidKey,
+    BadStrand,
+    BadStrands,
     ZuluError,
     AtomError,
     PathError,
@@ -59,4 +61,6 @@ __all__ = [
     "BadWord",
     "NotAnInteger",
     "InvalidKey",
+    "BadStrand",
+    "BadStrands",
 ]
