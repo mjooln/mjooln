@@ -20,9 +20,14 @@
 
 import os
 import tomllib
+import logging
+
+_logger = logging.getLogger(__name__)
 
 #: Home folder. Default is '~/.mjooln'. Override by setting environment variable MJOOLN__HOME
 HOME = os.getenv("MJOOLN__HOME", "~/.mjooln").replace("\\", "/")
+_logger.debug(f"Home folder set to: {HOME}; Override by setting env var MJOOLN__HOME")
+
 _CONFIG_FILE = os.path.join(HOME, "config.toml")
 
 _DEFAULT_SALT = b"O89ogfFYLGUts3BM1dat4vcQ"
@@ -66,6 +71,7 @@ def _get_value(group: str, name: str) -> str:
     value = _DEFAULT[group][name]
     env_var = os.getenv(f"MJOOLN__{group}__{name}")
     if env_var is not None:
+        _logger.debug(f"Setting {group}/{name} from environment variable: {env_var}")
         return env_var
     elif _config is not None and group in _config and name in _config.get(group):
         return _config.get(group).get(name)

@@ -28,8 +28,7 @@ except md.PackageNotFoundError:
 
 from mjooln.environment import HOME
 
-from mjooln.core import Serializable
-from mjooln.utils import Math, Text, Tic, Waiter
+from mjooln.utils import Math, Text, Tic, Waiter, to_flat, from_flat
 from mjooln.primitives import Word, Strand, Strands, Identity, Zulu, Atom, Atoms
 from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Archive, Serializer
@@ -38,11 +37,12 @@ HOME = Folder(HOME)
 
 __all__ = [
     "HOME",
-    "Serializable",
     "Math",
     "Text",
     "Tic",
     "Waiter",
+    "to_flat",
+    "from_flat",
     "Word",
     "Strand",
     "Strands",

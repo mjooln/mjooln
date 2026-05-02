@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from .environment import (
+from mjooln.core.settings import (
     HOME,
     PRIMITIVES__STRICT_OPERATORS,
     WORD__MINIMUM_LENGTH,

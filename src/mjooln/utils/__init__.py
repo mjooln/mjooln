@@ -22,10 +22,13 @@ from .math import Math
 from .text import Text
 from .tic import Tic
 from .waiter import Waiter
+from .serialize import to_flat, from_flat
 
 __all__ = [
     "Math",
     "Text",
     "Tic",
     "Waiter",
+    "to_flat",
+    "from_flat",
 ]
