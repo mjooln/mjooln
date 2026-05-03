@@ -37,11 +37,12 @@ _DEFAULT = {
         "strict_operators": False,
     },
     "word": {
-        "minimum_length": 1,
-        "token_separator": "_",
+        "minimum_length": 0,
     },
-    "key": {
-        "word_separator": "__",
+    "strand": {
+        "minimum_length": 0,
+        "word_separator": "_",
+        "strand_separator": "__",
     },
     "atom": {
         "class_separator": "___",
@@ -92,14 +93,16 @@ PRIMITIVES__STRICT_OPERATORS: bool = _get_value("primitives", "strict_operators"
 #: Minimum word length. Default is 1
 WORD__MINIMUM_LENGTH: int = int(_get_value("word", "minimum_length"))
 
-#: Word separator. Default is double underscore
-WORD__TOKEN_SEPARATOR: str = _get_value("word", "token_separator")
-
 ########################################################################################
-# [key]
+# [strand]
 ########################################################################################
 
-KEY__WORD_SEPARATOR: str = _get_value("key", "word_separator")
+STRAND__MINIMUM_LENGTH: int = int(_get_value("strand", "minimum_length"))
+
+#: Word separator. Default is underscore
+STRAND__WORD_SEPARATOR: str = _get_value("strand", "word_separator")
+
+STRAND__STRAND_SEPARATOR: str = "__"
 
 ########################################################################################
 # [atom]

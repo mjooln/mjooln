@@ -1,8 +1,8 @@
 from typing import Dict, Any
-from mjooln.environment import KEY__WORD_SEPARATOR
+from mjooln.core import STRAND__STRAND_SEPARATOR
 
 
-def to_flat(data: Dict[str, Any], sep: str = KEY__WORD_SEPARATOR) -> Dict[str, Any]:
+def to_flat(data: Dict[str, Any], sep: str = STRAND__STRAND_SEPARATOR) -> Dict[str, Any]:
     """
     Flatten a nested dictionary, joining keys with `sep`.
 
@@ -24,7 +24,7 @@ def to_flat(data: Dict[str, Any], sep: str = KEY__WORD_SEPARATOR) -> Dict[str, A
     return flat
 
 
-def from_flat(data: Dict[str, Any], sep: str = KEY__WORD_SEPARATOR) -> Dict[str, Any]:
+def from_flat(data: Dict[str, Any], sep: str = STRAND__STRAND_SEPARATOR) -> Dict[str, Any]:
     """
     Unflatten a dictionary, splitting keys by `sep`.
 
