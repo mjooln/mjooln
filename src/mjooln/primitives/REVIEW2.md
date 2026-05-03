@@ -4,32 +4,7 @@ Deferred design changes from REVIEW.md that require architectural decisions.
 
 ---
 
-## 1. Operator Overloading Semantics
-
-### Current Issues
-
-**`__sub__` inconsistency across levels:**
-- `Word - same_word` → `Word("")` (cancel to empty)
-- `Strand - trailing_word` → removes trailing word from sequence
-- `Strands - trailing_strand` → removes trailing strand from sequence
-
-The operation means different things at each level, making the semantics unclear. Reading `a - b` gives no hint which behavior applies.
-
-### Recommended Solution
-
-Either:
-1. **Standardize the semantics** — define `__sub__` uniformly across all levels (e.g., always "remove trailing part" or always "cancel if equal")
-2. **Remove operator entirely** — use explicit methods instead (`remove_last()`, `without_suffix()`, etc.)
-3. **Document explicitly** — clarify the intent in docstrings and accept the asymmetry as intentional
-
-### Impact
-- Affects `Word`, `Strand`, `Strands` classes
-- Current tests depend on existing behavior
-- Would be a breaking change if behavior changes
-
----
-
-## 2. Atom.parts() Method Signature
+## 1. Atom.parts() Method Signature
 
 ### Current Issue
 
