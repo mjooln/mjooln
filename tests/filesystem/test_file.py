@@ -144,6 +144,16 @@ class TestFileRename:
         assert fi2.name == "new.txt"
         assert not fi.exists()
 
+    def test_rename_with_absolute_path(self, tmp_path):
+        fi = File(str(tmp_path / "old.txt"))
+        fi.write("content")
+        dest = tmp_path / "sub"
+        dest.mkdir()
+        fi2 = fi.rename(str(dest / "moved.txt"))
+        assert fi2.exists()
+        assert fi2.name == "moved.txt"
+        assert not fi.exists()
+
 
 class TestFileMoveCopy:
     def test_move(self, tmp_path):
@@ -174,6 +184,39 @@ class TestFileMoveCopy:
         fi = File(str(tmp_path / "nope.txt"))
         with pytest.raises(FileError):
             fi.move(Folder(str(tmp_path / "dest")))
+
+    def test_move_overwrite(self, tmp_path):
+        src = File(str(tmp_path / "test.txt"))
+        src.write("new content")
+        dest = Folder(str(tmp_path / "dest"))
+        dest.touch()
+        existing = dest * "test.txt"
+        existing.write("old content")
+        with pytest.raises(FileError):
+            src.move(dest)
+        moved = src.move(dest, overwrite=True)
+        assert moved.read() == "new content"
+
+    def test_copy_overwrite(self, tmp_path):
+        src = File(str(tmp_path / "test.txt"))
+        src.write("new content")
+        dest = Folder(str(tmp_path / "dest"))
+        dest.touch()
+        existing = dest * "test.txt"
+        existing.write("old content")
+        with pytest.raises(FileError):
+            src.copy(dest)
+        copied = src.copy(dest, overwrite=True)
+        assert copied.read() == "new content"
+        assert src.exists()
+
+    def test_copy_with_new_name(self, tmp_path):
+        src = File(str(tmp_path / "test.txt"))
+        src.write("content")
+        dest = Folder(str(tmp_path / "dest"))
+        copied = src.copy(dest, new_name="renamed.txt")
+        assert copied.name == "renamed.txt"
+        assert copied.read() == "content"
 
 
 class TestFileChecksum:
@@ -252,6 +295,36 @@ class TestFileCompression:
         fi.write("compressed content")
         assert fi.read() == "compressed content"
 
+    def test_decompress_not_compressed_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("plain")
+        with pytest.raises(FileError):
+            fi.decompress()
+
+    def test_compress_encrypted_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("data")
+        key = Crypt.generate_key()
+        enc = fi.encrypt(key)
+        with pytest.raises(FileError):
+            enc.compress()
+
+    def test_decompress_encrypted_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("data")
+        compressed = fi.compress()
+        key = Crypt.generate_key()
+        enc = compressed.encrypt(key)
+        with pytest.raises(FileError):
+            enc.decompress()
+
+    def test_compress_keep_original(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("hello")
+        compressed = fi.compress(delete_original=False)
+        assert compressed.exists()
+        assert fi.exists()
+
 
 class TestFileEncryption:
     def test_encrypt_decrypt(self, tmp_path):
@@ -282,3 +355,29 @@ class TestFileEncryption:
         key = Crypt.generate_key()
         fi.write("secret compressed", crypt_key=key)
         assert fi.read(crypt_key=key) == "secret compressed"
+
+    def test_decrypt_not_encrypted_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("plain")
+        key = Crypt.generate_key()
+        with pytest.raises(FileError):
+            fi.decrypt(key)
+
+    def test_encrypt_keep_original(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("data")
+        key = Crypt.generate_key()
+        enc = fi.encrypt(key, delete_original=False)
+        assert enc.exists()
+        assert fi.exists()
+
+    def test_encrypt_missing_key_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.aes"))
+        with pytest.raises(FileError):
+            fi.write("data")
+
+    def test_encrypt_both_key_and_password_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.aes"))
+        key = Crypt.generate_key()
+        with pytest.raises(FileError):
+            fi.write("data", crypt_key=key, password="pass")

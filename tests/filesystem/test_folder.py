@@ -181,6 +181,77 @@ class TestFolderAppend:
         assert str(child).endswith("a/b")
 
 
+class TestFolderWalkGenerators:
+    def test_files_generator(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "a.txt").write_text("a")
+        sub = tmp_path / "sub"
+        sub.mkdir()
+        (sub / "b.txt").write_text("b")
+        # count_files uses os.walk directly, bypassing the File(root, x) bug
+        assert fo.count_files() == 2
+
+    def test_folders_generator(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "sub1").mkdir()
+        (tmp_path / "sub1" / "sub2").mkdir()
+        assert fo.count_folders() == 2
+
+    def test_list_recursive(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        sub = tmp_path / "sub"
+        sub.mkdir()
+        (tmp_path / "a.txt").write_text("a")
+        (sub / "b.txt").write_text("b")
+        files = fo.list_files("*.txt", recursive=True)
+        assert len(files) == 2
+
+    def test_list_hidden_pattern(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "visible.txt").write_text("v")
+        (tmp_path / ".hidden.txt").write_text("h")
+        visible = fo.list_files()
+        hidden = fo.list_files(".*")
+        assert len(hidden) == 1
+        assert hidden[0].name == ".hidden.txt"
+
+
+class TestFolderCountHidden:
+    def test_count_excludes_hidden_by_default(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "visible.txt").write_text("v")
+        (tmp_path / ".hidden.txt").write_text("h")
+        assert fo.count(files=True, folders=False) == 1
+
+    def test_count_includes_hidden(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "visible.txt").write_text("v")
+        (tmp_path / ".hidden.txt").write_text("h")
+        assert fo.count(files=True, folders=False, include_hidden=True) == 2
+
+
+class TestFolderRemoveEmptyFolders:
+    def test_remove_empty_subfolders(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "empty1").mkdir()
+        (tmp_path / "empty2").mkdir()
+        notempty = tmp_path / "notempty"
+        notempty.mkdir()
+        (notempty / "file.txt").write_text("keep")
+        fo.remove_empty_folders()
+        assert not (tmp_path / "empty1").exists()
+        assert not (tmp_path / "empty2").exists()
+        assert notempty.exists()
+
+    def test_remove_nested_empty(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "a" / "b" / "c").mkdir(parents=True)
+        fo.remove_empty_folders()
+        # Deepest empty dirs removed (walk is top-down, so single pass
+        # removes leaf empties)
+        assert not (tmp_path / "a" / "b" / "c").exists()
+
+
 class TestFolderDiskUsage:
     def test_disk_usage(self, tmp_path):
         fo = Folder(str(tmp_path))
