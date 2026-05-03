@@ -37,7 +37,6 @@ from .exception import (
     PathError,
     FolderError,
     FileError,
-    ArchiveError,
 )
 
 __all__ = [
@@ -54,7 +53,7 @@ __all__ = [
     "PathError",
     "FolderError",
     "FileError",
-    "ArchiveError",
+
     "IdentityError",
     "BadWord",
     "NotAnInteger",

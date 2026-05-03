@@ -31,7 +31,7 @@ from mjooln.core import HOME
 from mjooln.utils import Math, Text, Tic, Waiter, to_flat, from_flat
 from mjooln.primitives import Word, Strand, Strands, Identity, Zulu, Atom, Atoms
 from mjooln.encryption import Crypt
-from mjooln.filesystem import Path, Folder, File, Archive, Serializer
+from mjooln.filesystem import Path, Folder, File, Serializer
 
 HOME = Folder(HOME)
 
@@ -52,7 +52,6 @@ __all__ = [
     "Path",
     "Folder",
     "File",
-    "Archive",
     "Serializer",
     "Atom",
     "Atoms",

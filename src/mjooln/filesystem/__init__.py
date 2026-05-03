@@ -18,7 +18,6 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from .archive import Archive
 from .serializer import Serializer
 from .path import Path
 from .folder import Folder
@@ -30,5 +29,4 @@ __all__ = [
     "Path",
     "Folder",
     "File",
-    "Archive",
 ]

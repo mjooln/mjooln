@@ -164,11 +164,3 @@ class FileError(MjoolnException):
     """
 
     pass
-
-
-class ArchiveError(MjoolnException):
-    """
-    Raised by :class:`.Archive`
-    """
-
-    pass
