@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.environment import CLASS_SEPARATOR
+from mjooln.core import ATOM__CLASS_SEPARATOR as CLASS_SEPARATOR
 from mjooln.exception import AtomError
 from mjooln import Atom, Identity, Key, Zulu
 

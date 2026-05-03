@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from mjooln.environment import PIXIE
+from mjooln.core import PRIMITIVES__STRICT_OPERATORS as PIXIE
 from mjooln.exception import FileError, CryptError, PixieInPipeline
 from mjooln import (
     Crypt,

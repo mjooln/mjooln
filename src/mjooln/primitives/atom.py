@@ -83,12 +83,19 @@ class Atom:
             identity=Identity(di["identity"]),
         )
 
+    def __new__(cls, strands, zulu=None, identity=None):
+        if isinstance(strands, cls):
+            return strands
+        return object.__new__(cls)
+
     def __init__(
         self,
         strands: Strands | str,
         zulu: Zulu | None = None,
         identity: Identity | None = None,
     ):
+        if isinstance(strands, Atom):
+            return
         self._strands = Strands(strands)
         self._zulu = Zulu(zulu)
         self._identity = identity if identity is not None else Identity.generate()

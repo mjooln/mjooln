@@ -81,11 +81,22 @@ class _Composite(str):
         )
 
     @classmethod
-    def none(cls) -> Self:
+    def empty(cls) -> Self:
+        """Return empty instance."""
         return str.__new__(cls, "")
 
-    def is_none(self) -> bool:
+    def is_empty(self) -> bool:
+        """True if this instance is empty."""
         return len(self) == 0
+
+    @classmethod
+    def none(cls) -> Self:
+        """Deprecated: use empty() instead."""
+        return cls.empty()
+
+    def is_none(self) -> bool:
+        """Deprecated: use is_empty() instead."""
+        return self.is_empty()
 
     def __new__(cls, value="", *more) -> Self:
         if more:
@@ -135,7 +146,7 @@ class _Composite(str):
     def filter(self, predicate: Callable) -> Self:
         kept = tuple(p for p in self.parts() if predicate(p))
         if not kept:
-            return type(self).none()
+            return type(self).empty()
         return type(self)(kept)
 
     def map(self, func: Callable) -> Self:

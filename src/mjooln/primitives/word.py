@@ -40,7 +40,8 @@ class Word(str):
       ~word        ->  Word      (reverse the string)
     """
 
-    _PATTERN = re.compile(r'^[a-z0-9]+$')
+    REGEX = r'^[a-z0-9]+$'
+    _REGEX = re.compile(REGEX)
 
     @classmethod
     def is_seed(cls, value):
@@ -48,7 +49,7 @@ class Word(str):
             value = str(value)
         elif not isinstance(value, str):
             return False
-        return bool(cls._PATTERN.match(value))
+        return bool(cls._REGEX.match(value))
 
     @classmethod
     def from_seed(cls, seed: str) -> "Word":
@@ -88,23 +89,32 @@ class Word(str):
     def __sub__(self, other):
         """word - same -> Word("") (empty); word - other -> self (no effect)"""
         if str(other) == str(self):
-            return Word.none()
+            return Word.empty()
         return self
 
     @classmethod
-    def none(cls):
-        """Return Word representation of None (empty string, falsy)"""
+    def empty(cls):
+        """Return empty Word (falsy)."""
         return cls("")
 
-    def is_none(self) -> bool:
-        """True if this Word is empty (the none value)"""
+    def is_empty(self) -> bool:
+        """True if this Word is empty."""
         return len(self) == 0
+
+    @classmethod
+    def none(cls):
+        """Deprecated: use empty() instead."""
+        return cls.empty()
+
+    def is_none(self) -> bool:
+        """Deprecated: use is_empty() instead."""
+        return self.is_empty()
 
     @classmethod
     def is_valid(cls, value: str) -> bool:
         if not value:
             return False
-        return bool(cls._PATTERN.match(value))
+        return bool(cls._REGEX.match(value))
 
     @property
     def is_numeric(self) -> bool:
