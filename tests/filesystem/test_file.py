@@ -1,0 +1,284 @@
+import pytest
+
+from mjooln import File, Folder, Crypt
+from mjooln.exception import FileError
+
+
+class TestFileCreation:
+    def test_from_path_string(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        assert isinstance(fi, File)
+
+    def test_glass_pattern(self, tmp_path):
+        fi1 = File(str(tmp_path / "test.txt"))
+        fi2 = File(fi1)
+        assert fi1 is fi2
+
+    def test_no_args_raises(self):
+        with pytest.raises(FileError):
+            File()
+
+    def test_repr(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        assert repr(fi) == f"File('{fi}')"
+
+    def test_at_home(self):
+        fi = File.at_home("test.txt")
+        assert isinstance(fi, File)
+        assert fi.name == "test.txt"
+
+
+class TestFileProperties:
+    def test_extension(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        assert fi.extension == "txt"
+
+    def test_extension_none(self, tmp_path):
+        fi = File(str(tmp_path / "noext"))
+        assert fi.extension is None
+
+    def test_extensions_multiple(self, tmp_path):
+        fi = File(str(tmp_path / "test.json.gz.aes"))
+        assert fi.extensions == ["json", "gz", "aes"]
+
+    def test_is_compressed(self, tmp_path):
+        assert File(str(tmp_path / "test.txt.gz")).is_compressed
+        assert not File(str(tmp_path / "test.txt")).is_compressed
+
+    def test_is_encrypted(self, tmp_path):
+        assert File(str(tmp_path / "test.txt.aes")).is_encrypted
+        assert not File(str(tmp_path / "test.txt")).is_encrypted
+
+    def test_stub(self, tmp_path):
+        fi = File(str(tmp_path / "myfile.json.gz.aes"))
+        assert fi.stub == "myfile"
+
+    def test_stub_hidden(self, tmp_path):
+        fi = File(str(tmp_path / ".hidden.json"))
+        assert fi.stub == "hidden"
+
+    def test_is_hidden(self, tmp_path):
+        assert File(str(tmp_path / ".secret")).is_hidden
+        assert not File(str(tmp_path / "visible.txt")).is_hidden
+
+    def test_folder_property(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        assert isinstance(fi.folder, Folder)
+        assert str(fi.folder) == str(tmp_path)
+
+
+class TestFileWriteRead:
+    def test_write_read_text(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("hello world")
+        assert fi.read() == "hello world"
+
+    def test_write_read_binary(self, tmp_path):
+        fi = File(str(tmp_path / "test.bin"))
+        fi.write(b"\x00\x01\x02", mode="wb")
+        assert fi.read(mode="rb") == b"\x00\x01\x02"
+
+    def test_write_creates_parent_dirs(self, tmp_path):
+        fi = File(str(tmp_path / "a" / "b" / "test.txt"))
+        fi.write("nested")
+        assert fi.read() == "nested"
+
+
+class TestFileJson:
+    def test_write_read_json(self, tmp_path):
+        fi = File(str(tmp_path / "data.json"))
+        data = {"key": "value", "number": 42}
+        fi.write_json(data)
+        result = fi.read_json()
+        assert result == data
+
+    def test_write_read_yaml(self, tmp_path):
+        fi = File(str(tmp_path / "data.yaml"))
+        data = {"key": "value", "items": [1, 2, 3]}
+        fi.write_yaml(data)
+        result = fi.read_yaml()
+        assert result == data
+
+
+class TestFileOperations:
+    def test_touch_untouch(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.touch()
+        assert fi.exists()
+        fi.untouch()
+        assert not fi.exists()
+
+    def test_untouch_nonempty_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("content")
+        with pytest.raises(FileError):
+            fi.untouch()
+
+    def test_delete(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("content")
+        fi.delete()
+        assert not fi.exists()
+
+    def test_delete_missing_raises(self, tmp_path):
+        fi = File(str(tmp_path / "nope.txt"))
+        with pytest.raises(FileError):
+            fi.delete()
+
+    def test_delete_missing_ok(self, tmp_path):
+        fi = File(str(tmp_path / "nope.txt"))
+        fi.delete(missing_ok=True)  # should not raise
+
+    def test_read_nonexistent_raises(self, tmp_path):
+        fi = File(str(tmp_path / "nope.txt"))
+        with pytest.raises(FileError):
+            fi.read()
+
+
+class TestFileRename:
+    def test_rename(self, tmp_path):
+        fi = File(str(tmp_path / "old.txt"))
+        fi.write("content")
+        fi2 = fi.rename("new.txt")
+        assert fi2.exists()
+        assert fi2.name == "new.txt"
+        assert not fi.exists()
+
+
+class TestFileMoveCopy:
+    def test_move(self, tmp_path):
+        src = File(str(tmp_path / "test.txt"))
+        src.write("content")
+        dest = Folder(str(tmp_path / "dest"))
+        moved = src.move(dest)
+        assert moved.exists()
+        assert not src.exists()
+        assert moved.read() == "content"
+
+    def test_copy(self, tmp_path):
+        src = File(str(tmp_path / "test.txt"))
+        src.write("content")
+        dest = Folder(str(tmp_path / "dest"))
+        copied = src.copy(dest)
+        assert copied.exists()
+        assert src.exists()
+        assert copied.read() == "content"
+
+    def test_copy_same_folder_raises(self, tmp_path):
+        src = File(str(tmp_path / "test.txt"))
+        src.write("content")
+        with pytest.raises(FileError):
+            src.copy(Folder(str(tmp_path)))
+
+    def test_move_nonexistent_raises(self, tmp_path):
+        fi = File(str(tmp_path / "nope.txt"))
+        with pytest.raises(FileError):
+            fi.move(Folder(str(tmp_path / "dest")))
+
+
+class TestFileChecksum:
+    def test_sha256(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("hello")
+        assert isinstance(fi.sha256, str)
+        assert len(fi.sha256) == 64
+
+    def test_checksum_deterministic(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("hello")
+        assert fi.sha256 == fi.sha256
+
+    def test_checksum_nonexistent_raises(self, tmp_path):
+        fi = File(str(tmp_path / "nope.txt"))
+        with pytest.raises(FileError):
+            fi.checksum()
+
+
+class TestFileSiblings:
+    def test_siblings(self, tmp_path):
+        for name in ("a.txt", "b.txt", "c.txt"):
+            File(str(tmp_path / name)).write("x")
+        fi = File(str(tmp_path / "a.txt"))
+        sibs = fi.list_siblings()
+        names = {s.name for s in sibs}
+        assert "b.txt" in names
+        assert "c.txt" in names
+        assert "a.txt" not in names
+
+    def test_new_sibling(self, tmp_path):
+        fi = File(str(tmp_path / "a.txt"))
+        sib = fi.new_sibling("b.txt")
+        assert isinstance(sib, File)
+        assert sib.name == "b.txt"
+        assert sib.folder == fi.folder
+
+
+class TestFileReadLines:
+    def test_read_lines(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("line1\nline2\nline3\n")
+        lines = list(fi.read_lines())
+        assert lines == ["line1", "line2", "line3"]
+
+    def test_read_lines_limit(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("a\nb\nc\nd\n")
+        lines = list(fi.read_lines(num_lines=2))
+        assert len(lines) == 2
+
+
+class TestFileCompression:
+    def test_compress_decompress(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("hello world " * 100)
+        original_content = fi.read()
+        compressed = fi.compress()
+        assert compressed.is_compressed
+        assert compressed.exists()
+        assert not fi.exists()
+        decompressed = compressed.decompress()
+        assert decompressed.read() == original_content
+        assert not compressed.exists()
+
+    def test_compress_already_compressed_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("hello")
+        compressed = fi.compress()
+        with pytest.raises(FileError):
+            compressed.compress()
+
+    def test_write_read_compressed(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.gz"))
+        fi.write("compressed content")
+        assert fi.read() == "compressed content"
+
+
+class TestFileEncryption:
+    def test_encrypt_decrypt(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("secret data")
+        key = Crypt.generate_key()
+        encrypted = fi.encrypt(key)
+        assert encrypted.is_encrypted
+        assert not fi.exists()
+        decrypted = encrypted.decrypt(key)
+        assert decrypted.read() == "secret data"
+
+    def test_encrypt_already_encrypted_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("data")
+        key = Crypt.generate_key()
+        enc = fi.encrypt(key)
+        with pytest.raises(FileError):
+            enc.encrypt(key)
+
+    def test_write_read_encrypted_with_password(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.aes"))
+        fi.write("secret", password="mypass")
+        assert fi.read(password="mypass") == "secret"
+
+    def test_write_read_compressed_encrypted(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.gz.aes"))
+        key = Crypt.generate_key()
+        fi.write("secret compressed", crypt_key=key)
+        assert fi.read(crypt_key=key) == "secret compressed"
