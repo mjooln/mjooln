@@ -20,7 +20,7 @@
 
 import re
 
-from mjooln.environment import ATOM__CLASS_SEPARATOR
+from mjooln.core import ATOM__CLASS_SEPARATOR
 from mjooln.exception import AtomError
 
 from mjooln.primitives.strands import Strands

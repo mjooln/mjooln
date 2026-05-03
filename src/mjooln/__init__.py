@@ -26,7 +26,7 @@ except md.PackageNotFoundError:
     __version__ = "N/A"
 
 
-from mjooln.environment import HOME
+from mjooln.core import HOME
 
 from mjooln.utils import Math, Text, Tic, Waiter, to_flat, from_flat
 from mjooln.primitives import Word, Strand, Strands, Identity, Zulu, Atom, Atoms

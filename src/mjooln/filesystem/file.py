@@ -24,7 +24,7 @@ import logging
 import os
 import shutil
 
-from mjooln.environment import (CRYPT__SALT, COMPRESSOR__DEFAULT_COMPRESSION, CRYPT__DEFAULT_ENCRYPTION,
+from mjooln.core import (CRYPT__SALT, COMPRESSOR__DEFAULT_COMPRESSION, CRYPT__DEFAULT_ENCRYPTION,
                                 FILE__JSON_EXTENSION, FILE__YAML_EXTENSION)
 
 from mjooln.exception import FileError, PixieInPipeline

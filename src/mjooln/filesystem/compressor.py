@@ -1,7 +1,7 @@
 import gzip, lzma, bz2
 import shutil
 
-from mjooln.environment import COMPRESSOR__DEFAULT_COMPRESSION
+from mjooln.core import COMPRESSOR__DEFAULT_COMPRESSION
 
 class Compressor:
     """Handle compression with streaming support"""

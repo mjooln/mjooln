@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from mjooln.environment import (
+from mjooln.core import (
     ATOM__CLASS_SEPARATOR,
     STRAND__STRAND_SEPARATOR,
 )
