@@ -44,7 +44,7 @@ class Archive:
         :return: True if extension is 'zip', false if not
         :rtype: bool
         """
-        extensions = file.extensions()
+        extensions = file.extensions
         return len(extensions) > 0 and extensions[-1] == "zip"
 
     @classmethod
@@ -71,7 +71,7 @@ class Archive:
                 file_name = file_name.split("/")[-1]
             if "\\" in file_name:
                 file_name = file_name.split("\\")[-1]
-            gz_file = File.join(file.folder(), file_name + ".gz")
+            gz_file = file.folder.file(file_name + ".gz")
             with zr.open(file_info, "r") as zf:
                 with gzip.open(gz_file, "w") as gf:
                     shutil.copyfileobj(zf, gf)

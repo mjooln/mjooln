@@ -24,10 +24,9 @@ import logging
 import os
 import shutil
 
-from mjooln.core import (CRYPT__SALT, COMPRESSOR__DEFAULT_COMPRESSION, CRYPT__DEFAULT_ENCRYPTION,
-                                FILE__JSON_EXTENSION, FILE__YAML_EXTENSION)
+from mjooln.core import (CRYPT__SALT, CRYPT__DEFAULT_ENCRYPTION)
 
-from mjooln.exception import FileError, PixieInPipeline
+from mjooln.exception import FileError
 from mjooln.encryption import Crypt
 from mjooln.filesystem.compressor import Compressor
 
@@ -507,18 +506,15 @@ class File(Path):
             return f.read()
 
     def read_lines(self, num_lines: int | None = None, strip: bool = True):
-        count = -1 if num_lines is None else 0
+        count = 0
         with open(self) as f:
-            while ln := f.readline():
+            for ln in f:
                 if strip:
                     ln = ln.strip()
-                if not ln:
-                    break
                 yield ln
-                if count >= 0:
-                    count += 1
-                    if count >= num_lines:
-                        break
+                count += 1
+                if num_lines is not None and count >= num_lines:
+                    break
 
     def _read_compressed(self, mode="rb"):
         with gzip.open(self, mode=mode) as f:
@@ -656,7 +652,13 @@ class File(Path):
                 f"Cannot decompress encrypted file: {self}. Decrypt file first."
             )
         self._logger.debug(f"Decompress file: {self}")
-        new_file = File(str(self).replace("." + COMPRESSOR__DEFAULT_COMPRESSION, ""))
+        # Remove the actual compression extension from the filename
+        comp_ext = None
+        for ext in Compressor.COMPRESSIONS:
+            if ext in self.extensions:
+                comp_ext = ext
+                break
+        new_file = File(str(self).replace("." + comp_ext, ""))
         if new_file.exists():
             if replace_if_exists:
                 self._logger.debug(f"Overwrite existing file: {new_file}")

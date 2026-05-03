@@ -1,4 +1,6 @@
-import gzip, lzma, bz2
+import gzip
+import lzma
+import bz2
 import shutil
 
 from mjooln.core import COMPRESSOR__DEFAULT_COMPRESSION

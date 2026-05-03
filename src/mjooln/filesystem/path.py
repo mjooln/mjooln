@@ -33,9 +33,6 @@ else:
 class Path(_PathBase):
     """Extended pathlib.Path with mjooln conventions"""
 
-    FOLDER_SEPARATOR = "/"
-    PATH_CHARACTER_LIMIT = 256
-
     LINUX = "linux"
     WINDOWS = "windows"
     OSX = "osx"
@@ -104,10 +101,3 @@ class Path(_PathBase):
     def size(self) -> int:
         """Get size in bytes"""
         return self.stat().st_size
-
-
-if __name__ == '__main__':
-    p = Path()
-    print(p)
-    # print(p.as_file())
-    # print(p.as_folder())

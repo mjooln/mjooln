@@ -18,7 +18,6 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import glob
 import os
 import shutil
 import logging
@@ -72,7 +71,17 @@ class Folder(Path):
                 # use tmp folder
                 # automatically deleted after
         """
-        return tempfile.TemporaryDirectory(prefix=prefix, suffix=suffix)
+        import contextlib
+
+        @contextlib.contextmanager
+        def _ctx():
+            tmpdir = tempfile.TemporaryDirectory(prefix=prefix, suffix=suffix)
+            try:
+                yield cls(tmpdir.name)
+            finally:
+                tmpdir.cleanup()
+
+        return _ctx()
 
     def __repr__(self):
         return f"Folder('{self}')"
@@ -264,7 +273,7 @@ class Folder(Path):
                 elif os.path.isdir(path):
                     if folders:
                         fifo_paths.append(Folder(path))
-            except FileError or PathError or FolderError as e:  # type: ignore
+            except (FileError, PathError, FolderError) as e:
                 # TODO: Handle links and other exceptions
                 self._logger.warning(f"Skipping path {path} due to error: {e}")
         return fifo_paths
@@ -285,8 +294,6 @@ class Folder(Path):
         :return: List of :class:`.File` objects
         :rtype: list
         """
-        from mjooln import File
-
         return self.list(pattern=pattern, recursive=recursive, folders=False)
 
     def list_folders(self, pattern="*", recursive=False):
@@ -319,25 +326,25 @@ class Folder(Path):
 
         for root, fos, fis in os.walk(str(self)):
             if include_folders:
-                for fo in (Folder(root, x) for x in fos):
+                for x in fos:
                     try:
-                        fo = Folder(root, fo)
+                        fo = Folder(root, x)
                         if fo.is_hidden and include_hidden:
                             yield fo
                         elif not fo.is_hidden:
                             yield fo
                     except Exception as e:
-                        self._logger.warning(f"Skipping folder {fo}: {e}")
+                        self._logger.warning(f"Skipping folder {x}: {e}")
             if include_files:
-                for fi in (File(root, x) for x in fis):
+                for x in fis:
                     try:
-                        fi = File(root, fi)
+                        fi = File(root, x)
                         if fi.is_hidden and include_hidden:
                             yield fi
                         elif not fi.is_hidden:
                             yield fi
                     except Exception as e:
-                        self._logger.warning(f"Skipping file {fi}: {e}")
+                        self._logger.warning(f"Skipping file {x}: {e}")
 
     def files(self, include_hidden: bool = False):
         """
@@ -386,9 +393,15 @@ class Folder(Path):
         count = 0
         for root, fos, fis in os.walk(str(self)):
             if folders:
-                count += len(fos)
+                if include_hidden:
+                    count += len(fos)
+                else:
+                    count += sum(1 for f in fos if not f.startswith("."))
             if files:
-                count += len(fis)
+                if include_hidden:
+                    count += len(fis)
+                else:
+                    count += sum(1 for f in fis if not f.startswith("."))
         return count
 
     def count_files(self):
