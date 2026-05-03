@@ -50,6 +50,11 @@ class Word(str):
             return False
         return bool(cls._PATTERN.match(value))
 
+    @classmethod
+    def from_seed(cls, seed: str) -> "Word":
+        """Create Word from seed string."""
+        return cls(seed)
+
     def __new__(cls, value):
         if isinstance(value, cls):
             return value

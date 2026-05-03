@@ -29,6 +29,11 @@ from mjooln.primitives.zulu import Zulu
 
 
 class Atom:
+    """Composite identifier with strands (Strands), timestamp (Zulu), and UUID (Identity).
+
+    Supports Seed protocol (is_seed, from_seed, find_seed/find_seeds) and
+    dict serialization (to_dict, from_dict).
+    """
 
     REGEX = (
         r"\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_"
@@ -86,7 +91,7 @@ class Atom:
     ):
         self._strands = Strands(strands)
         self._zulu = Zulu(zulu)
-        self._identity = Identity(identity)
+        self._identity = identity if identity is not None else Identity.generate()
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):

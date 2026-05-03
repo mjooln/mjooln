@@ -126,11 +126,8 @@ class Identity(str):
         ).upper()
         return cls(compact)
 
-    def __new__(cls, identity: str | None = None):
-        if not identity:
-            identity = str(uuid.uuid4()).replace("-", "_").upper()
-            return super().__new__(cls, identity)
-        elif isinstance(identity, cls):
+    def __new__(cls, identity: str):
+        if isinstance(identity, cls):
             return identity
         elif cls.is_seed(identity):
             return super().__new__(cls, identity)
@@ -140,6 +137,12 @@ class Identity(str):
             return cls.from_classic(identity)
         else:
             raise IdentityError(f"String is not valid identity: {identity}")
+
+    @classmethod
+    def generate(cls) -> "Identity":
+        """Generate a new random Identity."""
+        identity = str(uuid.uuid4()).replace("-", "_").upper()
+        return super(Identity, cls).__new__(cls, identity)
 
     def __repr__(self):
         return f"Identity('{self}')"
@@ -167,11 +170,3 @@ class Identity(str):
         :rtype: str
         """
         return self.replace("_", "").lower()
-
-
-if __name__ == '__main__':
-    i = Identity()
-
-    print(i)
-    print(i.classic)
-    print(i.compact)

@@ -30,7 +30,6 @@ from .exception import (
     IdentityError,
     BadWord,
     NotAnInteger,
-    InvalidKey,
     BadStrand,
     BadStrands,
     ZuluError,
@@ -50,7 +49,6 @@ __all__ = [
     "DicError",
     "DocError",
     "DocumentError",
-    "InvalidKey",
     "ZuluError",
     "AtomError",
     "PathError",
@@ -60,7 +58,6 @@ __all__ = [
     "IdentityError",
     "BadWord",
     "NotAnInteger",
-    "InvalidKey",
     "BadStrand",
     "BadStrands",
 ]

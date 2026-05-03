@@ -110,14 +110,6 @@ class NotAnInteger(BadWord):
     pass
 
 
-class InvalidKey(MjoolnException):
-    """
-    Raised by :class:`.Key`
-    """
-
-    pass
-
-
 class BadStrand(MjoolnException):
     """
     Raised by :class:`.Strand`
