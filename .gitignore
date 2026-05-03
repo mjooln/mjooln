@@ -15,8 +15,8 @@ MANIFEST
 # Sphinx
 docs/_build/
 
-# Tmp
-mjooln/__pycache__/
+# Python cache
+__pycache__/
 *.pyc
 
 megalinter-reports/
