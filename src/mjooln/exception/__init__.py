@@ -20,16 +20,9 @@
 
 from .exception import (
     MjoolnException,
-    PixieInPipeline,
-    AngryElf,
     CryptError,
-    BadSeed,
-    DicError,
-    DocError,
-    DocumentError,
     IdentityError,
     BadWord,
-    NotAnInteger,
     BadStrand,
     BadStrands,
     ZuluError,
@@ -41,22 +34,14 @@ from .exception import (
 
 __all__ = [
     "MjoolnException",
-    "PixieInPipeline",
-    "AngryElf",
     "CryptError",
-    "BadSeed",
-    "DicError",
-    "DocError",
-    "DocumentError",
+    "IdentityError",
+    "BadWord",
+    "BadStrand",
+    "BadStrands",
     "ZuluError",
     "AtomError",
     "PathError",
     "FolderError",
     "FileError",
-
-    "IdentityError",
-    "BadWord",
-    "NotAnInteger",
-    "BadStrand",
-    "BadStrands",
 ]

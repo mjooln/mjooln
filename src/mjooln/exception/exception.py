@@ -27,59 +27,9 @@ class MjoolnException(Exception):
     pass
 
 
-class PixieInPipeline(MjoolnException):
-    """
-    Raised by code mistakes if environment variable
-    ``MJOOLN__PIXIE_IN_PIPELINE=true``
-    """
-
-    pass
-
-
-class AngryElf(MjoolnException):
-    """
-    Raised when ``elf()`` is unable to figure out what you are trying to do.
-    It usually does not take well to not being able to do magic
-    """
-
-    pass
-
-
 class CryptError(MjoolnException):
     """
     Rased by :class:`.Crypt`, mainly when password or crypt_key is invalid
-    """
-
-    pass
-
-
-class BadSeed(MjoolnException):
-    """
-    Raised by :class:`.Seed`
-    """
-
-    pass
-
-
-class DicError(MjoolnException):
-    """
-    Raised by :class:`.Dic`
-    """
-
-    pass
-
-
-class DocError(MjoolnException):
-    """
-    Raised by :class:`.Doc`
-    """
-
-    pass
-
-
-class DocumentError(DocError):
-    """
-    Raised by :class:`.Document`
     """
 
     pass
@@ -96,15 +46,6 @@ class IdentityError(MjoolnException):
 class BadWord(MjoolnException):
     """
     Raised by :class:`.Word`
-    """
-
-    pass
-
-
-class NotAnInteger(BadWord):
-    """
-    Raised by :class:`.Word` when trying to get an integer from a non-integer
-    word
     """
 
     pass
