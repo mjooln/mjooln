@@ -47,15 +47,15 @@ def dev_create_test_files(files, num_chars=1000):
 def tmp_folder():
     folder = mj.Folder.home().append(".mjooln_tmp_test_2SgTkk")
     folder.touch()
-    folder.empty(name=folder.name())
+    folder.empty()
     yield folder
-    folder.empty(name=folder.name())
+    folder.empty()
     folder.remove()
 
 
 @pytest.fixture()
 def tmp_files(tmp_folder):
-    files = [mj.File.join(tmp_folder, f"test_{i}.txt") for i in range(3)]
+    files = [tmp_folder.file(f"test_{i}.txt") for i in range(3)]
     dev_create_test_files(files)
     yield files
     for file in files:
@@ -64,7 +64,7 @@ def tmp_files(tmp_folder):
 
 @pytest.fixture()
 def several_tmp_files(tmp_folder):
-    files = [mj.File.join(tmp_folder, f"test_{i}.txt") for i in range(30)]
+    files = [tmp_folder.file(f"test_{i}.txt") for i in range(30)]
     dev_create_test_files(files)
     yield files
     for file in files:
@@ -73,41 +73,21 @@ def several_tmp_files(tmp_folder):
 
 @pytest.fixture()
 def several_atoms():
-    zulus = mj.Zulu.range(n=30)
-    return [mj.Atom(key="test_files__lots", zulu=x) for x in zulus]
+    base = mj.Zulu(2020, 1, 1)
+    zulus = [base.add(days=i) for i in range(30)]
+    return [mj.Atom("test_files__lots", zulu=x) for x in zulus]
 
 
 @pytest.fixture()
 def several_atom_files(tmp_folder):
-    zulus = mj.Zulu.range(n=30)
-    atom = [mj.Atom(key="test_files__lots", zulu=x) for x in zulus]
-    files = [mj.File.join(tmp_folder, f"{s}.txt") for s in atom]
+    base = mj.Zulu(2020, 1, 1)
+    zulus = [base.add(days=i) for i in range(30)]
+    atoms = [mj.Atom("test_files__lots", zulu=x) for x in zulus]
+    files = [tmp_folder.file(f"{s}.txt") for s in atoms]
     dev_create_test_files(files)
     yield files
     for file in files:
         file.delete(missing_ok=True)
-
-
-@pytest.fixture()
-def trunk_keys():
-    keys = ("test_zxw1cn4_trunk_1", "test_zxw1cn4_trunk_2", "test_zxw1cn4_trunk_3")
-    for key in keys:
-        mj.Cave.delete(key, ignore_missing=True)
-    yield keys
-    for key in keys:
-        mj.Cave.delete(key, ignore_missing=True)
-
-
-@pytest.fixture()
-def medium_tree(tmp_folder):
-    zulus = mj.Zulu.range(n=500)
-    atom = [mj.Atom(key="test_files__heaps", zulu=x) for x in zulus]
-    files = [mj.File.join(tmp_folder, f"{s}.txt") for s in atom]
-    for file in files:
-        file.touch()
-    # dev_create_test_files(files)
-    trunk = mj.Tree.Trunk(extension="txt", key_level=2, date_level=3)
-    tree = mj.Tree.plant(tmp_folder, mj.Key("file_heap"), trunk)
     for file in files:
         tree.grow(file)
     for file in files:

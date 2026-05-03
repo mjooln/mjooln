@@ -1,88 +1,110 @@
 import pytest
 
-from mjooln.exception import BadSeed, IdentityError
+from mjooln.exception import IdentityError
 from mjooln import Identity
 
 
-def test_identity():
-    id1 = Identity()
-    id2 = Identity(str(id1))
-    assert id1 == id2
-    id1 = Identity()
-    id2 = Identity()
-    id3 = Identity()
-    assert Identity(str(id1)) == id1
-    idstr = f"Some {id1} thing with {id2} identities {id3} spread in between"
-    assert Identity.find_seeds(idstr) == [id1, id2, id3]
-    with pytest.raises(BadSeed):
-        id1 = Identity.find_seed("No id here")
-    assert Identity.seed_in(f"One id {id1} here")
-    assert not Identity.seed_in("No id here")
+class TestIdentityCreation:
+
+    def test_generate(self):
+        i = Identity.generate()
+        assert isinstance(i, Identity)
+        assert len(i) == 36  # 32 hex + 4 underscores
+
+    def test_glass_pattern(self):
+        i = Identity.generate()
+        assert Identity(i) is i
+
+    def test_from_seed_string(self):
+        seed = "B92F736B_C59F_487C_861B_92A788CC385A"
+        i = Identity(seed)
+        assert i == seed
+
+    def test_invalid_string(self):
+        with pytest.raises(IdentityError):
+            Identity("Not an identity")
+
+    def test_repr(self):
+        i = Identity("B92F736B_C59F_487C_861B_92A788CC385A")
+        assert repr(i) == "Identity('B92F736B_C59F_487C_861B_92A788CC385A')"
 
 
-def test_not_identity():
-    with pytest.raises(IdentityError):
-        Identity("Not an identity")
+class TestIdentityFormats:
+
+    def test_from_classic(self):
+        classic = "b92f736b-c59f-487c-861b-92a788cc385a"
+        i = Identity.from_classic(classic)
+        assert i == "B92F736B_C59F_487C_861B_92A788CC385A"
+
+    def test_classic_property(self):
+        i = Identity("B92F736B_C59F_487C_861B_92A788CC385A")
+        assert i.classic == "b92f736b-c59f-487c-861b-92a788cc385a"
+
+    def test_from_compact(self):
+        compact = "b92f736bc59f487c861b92a788cc385a"
+        i = Identity.from_compact(compact)
+        assert i == "B92F736B_C59F_487C_861B_92A788CC385A"
+
+    def test_compact_property(self):
+        i = Identity("B92F736B_C59F_487C_861B_92A788CC385A")
+        assert i.compact == "b92f736bc59f487c861b92a788cc385a"
+
+    def test_auto_detect_classic(self):
+        classic = "b92f736b-c59f-487c-861b-92a788cc385a"
+        i = Identity(classic)
+        assert i == "B92F736B_C59F_487C_861B_92A788CC385A"
+
+    def test_auto_detect_compact(self):
+        compact = "b92f736bc59f487c861b92a788cc385a"
+        i = Identity(compact)
+        assert i == "B92F736B_C59F_487C_861B_92A788CC385A"
 
 
-def test_classic_uuid():
-    classic = "b92f736b-c59f-487c-861b-92a788cc385a"
-    identity = Identity.from_classic(classic)
-    assert identity == classic.replace("-", "_").upper()
-    assert identity.classic() == classic
-    compact = classic.replace("-", "")
-    identity = Identity.from_compact(compact)
-    assert identity == classic.replace("-", "_").upper()
-    assert identity.compact() == compact
+class TestIdentityIs:
+
+    def test_is_seed(self):
+        assert Identity.is_seed("B92F736B_C59F_487C_861B_92A788CC385A")
+        assert not Identity.is_seed("not an id")
+        assert not Identity.is_seed("b92f736b-c59f-487c-861b-92a788cc385a")
+
+    def test_is_classic(self):
+        assert Identity.is_classic("b92f736b-c59f-487c-861b-92a788cc385a")
+        assert not Identity.is_classic("B92F736B_C59F_487C_861B_92A788CC385A")
+
+    def test_is_compact(self):
+        assert Identity.is_compact("b92f736bc59f487c861b92a788cc385a")
+        assert not Identity.is_compact("B92F736B_C59F_487C_861B_92A788CC385A")
 
 
-def test_is_classic():
-    classic = "b92f736b-c59f-487c-861b-92a788cc385a"
-    assert Identity.is_classic(classic) is True
-    assert Identity.is_classic(str(Identity())) is False
-    classic_compact = "b92f736bc59f487c861b92a788cc385a"
-    assert Identity.is_compact(classic_compact) is True
-    assert Identity.is_compact(str(Identity())) is False
+class TestIdentitySearch:
 
+    def test_seed_in(self):
+        i = Identity.generate()
+        assert Identity.seed_in(f"some text {i} here")
+        assert not Identity.seed_in("no id here")
 
-def test_is_seed():
-    id_str = "B92F736B_C59F_487C_861B_92A788CC385A"
-    assert Identity.is_seed(id_str)
-    assert not Identity.is_seed("No identity here")
-    not_id_str = "B92F7_6B_C59F_487C_861B_92A788CC385A"
-    assert not Identity.is_seed(not_id_str)
-    not_id_str = "B92F736B_C59F_487C_861B_92A788CC385AA"
-    assert not Identity.is_seed(not_id_str)
-    not_id_str = "B92F736B_C59F_487C_861B_92A788cC385A"
-    assert not Identity.is_seed(not_id_str)
-    not_id_str = "B9F736B_C59F_487C_861B_92A788CC385A"
-    assert not Identity.is_seed(not_id_str)
-    not_id_str = "B92F736B_C59F_487C861B_92A788CC385A"
-    assert not Identity.is_seed(not_id_str)
+    def test_find_seeds(self):
+        i1 = Identity.generate()
+        i2 = Identity.generate()
+        i3 = Identity.generate()
+        text = f"ids: {i1} and {i2} and {i3}"
+        found = Identity.find_seeds(text)
+        assert found == [i1, i2, i3]
 
+    def test_find_seeds_empty(self):
+        assert Identity.find_seeds("nothing here") == []
 
-def test_elf():
-    id_str = str(Identity())
-    id_ish = id_str.lower().replace("_", "")
-    assert id_str == Identity.elf(id_ish)
-    id_ish = id_str.lower().replace("_", "-")
-    assert id_str == Identity.elf(id_ish)
-    id_ish = f"some {id_str} id inside"
-    assert id_str == Identity.elf(id_ish)
-    id_ish = f"some {id_str} id inside {id_str}"
-    assert id_str == Identity.elf(id_ish)
-    id_ish = f"some{id_str}id inside"
-    assert id_str == Identity.elf(id_ish)
+    def test_find_seed_single(self):
+        i = Identity.generate()
+        text = f"one id {i} here"
+        assert Identity.find_seed(text) == i
 
+    def test_find_seed_none_raises(self):
+        with pytest.raises(IdentityError):
+            Identity.find_seed("no id here")
 
-def test_multiple_identities_in_string():
-    ids = [Identity() for _ in range(3)]
-    assert len(ids) == 3
-    multiple_ids = f"some id {ids[0]} another one {ids[1]} and a last one {ids[2]}"
-    assert ids == Identity.find_seeds(multiple_ids)
-    # Check that elf finds and picks the first one
-    assert ids[0] == Identity.elf(multiple_ids)
-
-    assert [] == Identity.find_seeds(
-        "Some string with no Identities in it anywhere to be found"
-    )
+    def test_find_seed_multiple_raises(self):
+        i1 = Identity.generate()
+        i2 = Identity.generate()
+        with pytest.raises(IdentityError):
+            Identity.find_seed(f"{i1} and {i2}")

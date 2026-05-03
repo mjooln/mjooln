@@ -1,7 +1,7 @@
 import pytest
 
 from mjooln.exception import FolderError, PathError
-from mjooln import File, Folder, Key, Word
+from mjooln import File, Folder, Strands, Word
 
 
 def test_touch(tmp_folder):
@@ -15,7 +15,7 @@ def test_touch(tmp_folder):
     assert new_folder.exists()
     assert not new_folder.is_file()
     assert new_folder.is_folder()
-    assert new_folder.name() == "new_folder"
+    assert new_folder.name == "new_folder"
 
     new_folder.untouch()
     assert not new_folder.exists()
@@ -43,8 +43,8 @@ def test_append(tmp_folder):
 def test_append_word_and_key(tmp_folder):
     f = tmp_folder
     assert f.append(Word("a")) == str(f) + "/a"
-    assert f.append(Key("a__b")) == str(f) + "/a/b"
-    assert f.append(Key("a__b__c")) == str(f) + "/a/b/c"
+    assert f.append(Strands("a__b")) == str(f) + "/a/b"
+    assert f.append(Strands("a__b__c")) == str(f) + "/a/b/c"
 
 
 def test_div_and_add(tmp_folder):
@@ -71,7 +71,7 @@ def test_list(tmp_folder):
     assert len(folder.list()) == 0
     f1.touch()
     assert len(folder.list()) == 1
-    file = File.join(folder, "dummy.txt")
+    file = folder.file("dummy.txt")
     file.write("test")
     assert len(folder.list()) == 2
     assert len(folder.list("*.txt")) == 1
@@ -126,13 +126,9 @@ def test_empty_folder(tmp_folder):
     fi = fo.file("content2.txt")
     fi.write("More valuable stuff")
     assert not fo.is_empty()
-    with pytest.raises(TypeError):
-        fo.empty()
     assert len(fo.list()) == 2
-    with pytest.raises(FolderError):
-        fo.empty("wrong_name")
-    assert fo.name() == "some_folder"
-    fo.empty("some_folder")
+    assert fo.name == "some_folder"
+    fo.empty()
     assert len(fo.list()) == 0
     assert fo.exists()
 

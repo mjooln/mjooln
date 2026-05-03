@@ -1,7 +1,7 @@
 import pytest
 
 from mjooln.primitives.word import Word
-from mjooln.primitives.sentence import Sentence
+from mjooln.primitives.strand import Strand
 
 
 class TestWordCreation:
@@ -10,10 +10,17 @@ class TestWordCreation:
         assert Word("user") == "user"
         assert Word("user123") == "user123"
         assert Word("abc") == "abc"
+        assert Word("123") == "123"
 
     def test_glass_pattern(self):
         w = Word("user")
         assert Word(w) is w
+
+    def test_empty_word(self):
+        w = Word("")
+        assert w == ""
+        assert w.is_empty()
+        assert not w
 
     def test_invalid_uppercase(self):
         with pytest.raises(ValueError):
@@ -31,54 +38,80 @@ class TestWordCreation:
         with pytest.raises(ValueError):
             Word("user name")
 
+    def test_invalid_special_chars(self):
+        with pytest.raises(ValueError):
+            Word("user!")
+
     def test_repr(self):
         assert repr(Word("user")) == "Word('user')"
 
+    def test_is_seed(self):
+        assert Word.is_seed("abc")
+        assert Word.is_seed("123")
+        assert Word.is_seed("abc123")
+        assert not Word.is_seed("ABC")
+        assert not Word.is_seed("abc_def")
+        assert not Word.is_seed("")
 
-class TestWordNone:
+    def test_is_valid(self):
+        assert Word.is_valid("abc")
+        assert not Word.is_valid("")
+        assert not Word.is_valid("ABC")
 
-    def test_none_is_empty_string(self):
-        assert Word.none() == ""
+    def test_from_seed(self):
+        w = Word.from_seed("hello")
+        assert w == "hello"
+        assert isinstance(w, Word)
 
-    def test_none_is_falsy(self):
-        assert not Word.none()
 
-    def test_is_none_true(self):
-        assert Word.none().is_none()
+class TestWordEmpty:
+
+    def test_empty_is_empty_string(self):
+        assert Word.empty() == ""
+
+    def test_empty_is_falsy(self):
+        assert not Word.empty()
+
+    def test_is_empty_true(self):
+        assert Word.empty().is_empty()
+        assert Word("").is_empty()
+
+    def test_is_empty_false(self):
+        assert not Word("user").is_empty()
+
+    def test_none_alias(self):
+        assert Word.none() == Word.empty()
         assert Word("").is_none()
-
-    def test_is_none_false(self):
-        assert not Word("user").is_none()
 
 
 class TestWordAdd:
 
-    def test_word_plus_word_gives_sentence(self):
+    def test_word_plus_word_gives_strand(self):
         result = Word("user") + Word("profile")
-        assert isinstance(result, Sentence)
+        assert isinstance(result, Strand)
         assert result == "user_profile"
 
-    def test_word_plus_str_gives_sentence(self):
+    def test_word_plus_str_gives_strand(self):
         result = Word("user") + "profile"
-        assert isinstance(result, Sentence)
+        assert isinstance(result, Strand)
         assert result == "user_profile"
 
-    def test_str_plus_word_gives_sentence(self):
+    def test_str_plus_word_gives_strand(self):
         result = "user" + Word("profile")
-        assert isinstance(result, Sentence)
+        assert isinstance(result, Strand)
         assert result == "user_profile"
 
 
 class TestWordSub:
 
-    def test_subtract_same_gives_none(self):
+    def test_subtract_same_gives_empty(self):
         result = Word("user") - Word("user")
-        assert result.is_none()
+        assert result.is_empty()
         assert isinstance(result, Word)
 
-    def test_subtract_same_str_gives_none(self):
+    def test_subtract_same_str_gives_empty(self):
         result = Word("user") - "user"
-        assert result.is_none()
+        assert result.is_empty()
 
     def test_subtract_different_is_no_op(self):
         w = Word("user")
@@ -92,73 +125,18 @@ class TestWordSub:
         assert result is w
 
 
-class TestWordMul:
+class TestWordProperties:
 
-    def test_word_times_word_concatenates(self):
-        result = Word("user") * Word("123")
-        assert isinstance(result, Word)
-        assert result == "user123"
+    def test_is_numeric(self):
+        assert Word("123").is_numeric
+        assert not Word("abc").is_numeric
+        assert not Word("abc123").is_numeric
 
-    def test_word_times_str_concatenates(self):
-        result = Word("user") * "abc"
-        assert isinstance(result, Word)
-        assert result == "userabc"
+    def test_is_alpha(self):
+        assert Word("abc").is_alpha
+        assert not Word("123").is_alpha
+        assert not Word("abc123").is_alpha
 
-    def test_str_times_word_concatenates(self):
-        result = "abc" * Word("user")
-        assert isinstance(result, Word)
-        assert result == "abcuser"
-
-    def test_mul_invalid_raises(self):
-        with pytest.raises(ValueError):
-            Word("user") * "INVALID"
-
-
-class TestWordDiv:
-
-    def test_remove_last_occurrence(self):
-        result = Word("abcabc") / "abc"
-        assert result == "abc"
-
-    def test_remove_only_occurrence(self):
-        result = Word("user123") / "123"
-        assert isinstance(result, Word)
-        assert result == "user"
-
-    def test_remove_from_middle(self):
-        result = Word("user123data") / "123"
-        assert result == "userdata"
-
-    def test_not_found_lenient(self):
-        w = Word("user")
-        result = w / "xyz"
-        assert result is w
-
-    def test_full_removal_gives_none(self):
-        result = Word("abc") / "abc"
-        assert result.is_none()
-
-
-class TestWordInvert:
-
-    def test_reverse_string(self):
-        result = ~Word("abc")
-        assert isinstance(result, Word)
-        assert result == "cba"
-
-    def test_reverse_alphanumeric(self):
-        result = ~Word("user123")
-        assert result == "321resu"
-
-    def test_double_invert_is_identity(self):
-        w = Word("user123")
-        assert ~~w == w
-
-    def test_remove_first_via_invert(self):
-        # To remove first occurrence: ~(~word / ~Word(substr))
-        # Reversing the word means the first occurrence becomes the last,
-        # but the substring also needs to be reversed to match.
-        w = Word("abcxyzabc")
-        substr = Word("abc")
-        result = ~(~w / ~substr)
-        assert result == "xyzabc"
+    def test_length(self):
+        assert Word("abc").length == 3
+        assert Word("hello").length == 5

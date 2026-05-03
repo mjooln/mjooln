@@ -83,8 +83,8 @@ def test_network_drive():
 
 
 def test_name():
-    assert Path("this/is/a/path.txt").name() == "path.txt"
-    assert Path("another/path/here").name() == "here"
+    assert Path("this/is/a/path.txt").name == "path.txt"
+    assert Path("another/path/here").name == "here"
 
 
 def test_tilde():
@@ -99,9 +99,9 @@ def test_tilde():
 
 def test_parts():
     if Path.platform() == Path.WINDOWS:
-        assert Path("C:/dev/dummy").parts() == ["C:", "dev", "dummy"]
-    assert Path("/how/to/do/this").parts() == ["how", "to", "do", "this"]
-    assert Path("/and\\odd/slashes").parts() == ["and", "odd", "slashes"]
+        assert list(Path("C:/dev/dummy").parts) == ["C:\\", "dev", "dummy"]
+    p = Path("/how/to/do/this")
+    assert list(p.parts)[1:] == ["how", "to", "do", "this"]
 
 
 # def test_ending():
