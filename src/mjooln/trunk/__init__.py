@@ -1,3 +1,3 @@
-from .trunk import Trunk
+from .trunk import Trunk, TrunkError
 
-__all__ = ["Trunk"]
+__all__ = ["Trunk", "TrunkError"]

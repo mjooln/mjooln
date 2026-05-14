@@ -32,8 +32,7 @@ from mjooln.utils import Math, Text, Tic, Waiter, to_flat, from_flat
 from mjooln.primitives import Word, Strand, Strands, Identity, Zulu, Atom, Atoms
 from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Serializer
-from mjooln.trunk import Trunk
-from mjooln.trunk.trunk import Part
+from mjooln.trunk import Trunk, TrunkError
 
 HOME = Folder(HOME)
 
@@ -58,5 +57,5 @@ __all__ = [
     "Atom",
     "Atoms",
     "Trunk",
-    "Part",
+    "TrunkError",
 ]
