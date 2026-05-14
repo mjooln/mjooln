@@ -20,38 +20,20 @@
 
 import json
 
-import simplejson  # type: ignore[import-untyped]
 import yaml  # type: ignore[import-untyped]
 
 
 class Serializer:
     @classmethod
-    def json_dumps(cls, di, human=True, sort_keys=False, indent=4 * " "):
-        """Convert from dict to JSON string
-
-        :param di: Input dictionary
-        :type di: dict
-        :param human: Human readable flag
-        :param sort_keys: Sort key flag (human readable only)
-        :param indent: Indent to use (human readable only)
-        :return: JSON string
-        :rtype: str
-        """
+    def json_dumps(cls, di, human=True, sort_keys=False, indent=4 * " ", **kwargs):
         if human:
-            return simplejson.dumps(di, sort_keys=sort_keys, indent=indent)
+            return json.dumps(di, sort_keys=sort_keys, indent=indent, **kwargs)
         else:
-            return json.dumps(di)
+            return json.dumps(di, **kwargs)
 
     @classmethod
-    def json_loads(cls, json_string):
-        """Parse JSON string to dictionary
-
-        :param json_string: JSON string
-        :type json_string: str
-        :return: Dictionary
-        :rtype: dict
-        """
-        return simplejson.loads(json_string)
+    def json_loads(cls, json_string, **kwargs):
+        return json.loads(json_string, **kwargs)
 
     @classmethod
     def json_to_yaml(cls, json_string):
