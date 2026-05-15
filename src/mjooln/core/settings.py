@@ -25,8 +25,20 @@ import logging
 _logger = logging.getLogger(__name__)
 
 #: Home folder. Default is '~/.mjooln'. Override by setting environment variable MJOOLN__HOME
-HOME = os.getenv("MJOOLN__HOME", "~/.mjooln").replace("\\", "/")
-_logger.debug(f"Home folder set to: {HOME}; Override by setting env var MJOOLN__HOME")
+if os.getenv("MJOOLN__HOME") is not None:
+    HOME = os.getenv("MJOOLN__HOME").replace("\\", "/")
+    _logger.debug(f"Home folder set to: {HOME} from environment variable MJOOLN__HOME")
+else:
+    HOME = os.path.expanduser("~/.mjooln")
+    _logger.debug(f"Home folder set to default: {HOME}; Override by setting env var MJOOLN__HOME")
+
+if not os.path.exists(HOME):
+    os.makedirs(HOME)
+    _logger.debug(f"Created home folder: {HOME}")
+else:
+    if not os.path.isdir(HOME):
+        raise NotADirectoryError(f"Home path exists but is not a directory: {HOME}")
+
 
 _CONFIG_FILE = os.path.join(HOME, "config.toml")
 
@@ -35,36 +47,28 @@ _DEFAULT_SALT = b"O89ogfFYLGUts3BM1dat4vcQ"
 _DEFAULT = {
     "primitives": {
         "strict_operators": False,
-    },
-    "word": {
-        "minimum_length": 0,
-    },
-    "strand": {
-        "minimum_length": 0,
+        "minimum_word_length": 1,
+        "minimum_strand_length": 1,
         "word_separator": "_",
         "strand_separator": "__",
-    },
-    "atom": {
         "class_separator": "___",
     },
-    "compressor": {
-        "default_compression": "gz",
-    },
-    "crypt": {
-        "salt": _DEFAULT_SALT,
-        "default_encryption": "aes",
-    },
-    "file": {
-        # TODO: Add list of extensions, with possibility for semicolon separated in env vars
+    "filesystem": {
         "json_extension": "json",
         "yaml_extension": "yaml",
+        "default_compression": "gz",
         "compressor_memory_limit": 100 * 1024 * 1024,  # 100 MB
-        "crypt_memory_limit": 100 * 1024 * 1024, # 100 MB
+    },
+    "encryption": {
+        "salt": _DEFAULT_SALT,
+        "default": "aes",
+        "memory_limit": 100 * 1024 * 1024,  # 100 MB
     },
 }
 
 _config = None
 if os.path.exists(_CONFIG_FILE):
+    _logger.debug(f"Loading settings from file: {_CONFIG_FILE}")
     with open(_CONFIG_FILE, "r") as f:
         _config = tomllib.loads(f.read())
 
@@ -87,55 +91,51 @@ def _get_value(group: str, name: str) -> str:
 PRIMITIVES__STRICT_OPERATORS: bool = _get_value("primitives", "strict_operators") in [True, "True", "true", "1", 1]
 
 ########################################################################################
-# [word]
+# [primitives]
 ########################################################################################
 
 #: Minimum word length. Default is 1
-WORD__MINIMUM_LENGTH: int = int(_get_value("word", "minimum_length"))
-
-########################################################################################
-# [strand]
-########################################################################################
-
-STRAND__MINIMUM_LENGTH: int = int(_get_value("strand", "minimum_length"))
+PRIMITIVES__MINIMUM_WORD_LENGTH: int = int(_get_value("primitives", "minimum_word_length"))
 
 #: Word separator. Default is underscore
-STRAND__WORD_SEPARATOR: str = _get_value("strand", "word_separator")
+PRIMITIVES__WORD_SEPARATOR: str = _get_value("primitives", "word_separator")
 
-STRAND__STRAND_SEPARATOR: str = "__"
+PRIMITIVES__STRAND_SEPARATOR: str = _get_value("primitives", "strand_separator")
 
-########################################################################################
-# [atom]
-########################################################################################
-
-#: Class separator. Default is triple underscore
-ATOM__CLASS_SEPARATOR: str = _get_value("atom", "class_separator")
+PRIMITIVES__CLASS_SEPARATOR: str = _get_value("primitives", "class_separator")
 
 ########################################################################################
-# [compressor]
+# [filesystem]
 ########################################################################################
 
-COMPRESSOR__DEFAULT_COMPRESSION: str = _get_value("compressor", "default_compression")
+FILESYSTEM__DEFAULT_COMPRESSION: str = _get_value("filesystem", "default_compression")
+
+FILESYSTEM__COMPRESSOR_MEMORY_LIMIT: int = int(_get_value("filesystem", "compressor_memory_limit"))
+FILESYSTEM__JSON_EXTENSION: str = _get_value("filesystem", "json_extension")
+FILESYSTEM__YAML_EXTENSION: str = _get_value("filesystem", "yaml_extension")
 
 ########################################################################################
-# [crypt]
+# [encryption]
 ########################################################################################
 
-_salt: bytes|str = _get_value("crypt", "salt")
-CRYPT__SALT: bytes = _salt if isinstance(_salt, bytes) else _salt.encode()
-CRYPT__DEFAULT_ENCRYPTION: str = _get_value("crypt", "default_encryption")
-
-########################################################################################
-# [file]
-########################################################################################
-
-FILE__COMPRESSOR_MEMORY_LIMIT: int = int(_get_value("file", "compressor_memory_limit"))
-FILE__CRYPT_MEMORY_LIMIT: int = int(_get_value("file", "crypt_memory_limit"))
-FILE__JSON_EXTENSION: str = _get_value("file", "json_extension")
-FILE__YAML_EXTENSION: str = _get_value("file", "yaml_extension")
+_salt: bytes|str = _get_value("encryption", "salt")
+ENCRYPTION__SALT: bytes = _salt if isinstance(_salt, bytes) else _salt.encode()
+ENCRYPTION__DEFAULT: str = _get_value("encryption", "default")
+ENCRYPTION__MEMORY_LIMIT: int = int(_get_value("encryption", "memory_limit"))
 
 # TODO: Make test on all defaults being variables and vice versa
 # TODO: Make tests for create default config and env files
+
+def _toml_value(value) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    elif isinstance(value, bytes):
+        return f'"{value.decode()}"'
+    elif isinstance(value, str):
+        return f'"{value}"'
+    else:
+        return str(value)
+
 
 def create_default_config_file(overwrite:bool=False) -> None:
     if not overwrite and os.path.exists(_CONFIG_FILE):
@@ -144,26 +144,36 @@ def create_default_config_file(overwrite:bool=False) -> None:
     with open(_CONFIG_FILE, "w") as f:
         for group in _DEFAULT:
             f.write(f"[{group}]\n")
-            for name in _DEFAULT.get(group):
-                value = globals()[f"{group}__{name}".upper()]
-                f.write(f"{name} = {value}\n")
+            for name, value in _DEFAULT[group].items():
+                f.write(f"{name} = {_toml_value(value)}\n")
             f.write("\n")
+    _logger.debug(f"Created default config file: {_CONFIG_FILE}")
 
-def create_default_env_file(folder:str, overwrite:bool=False) -> None:
-    if not os.path.exists(folder):
-        raise FileNotFoundError(f"Folder {folder} does not exist")
-    path = os.path.join(folder, ".env")
+def create_default_env_file(path:str = ".env.example", overwrite:bool=False) -> None:
+    path = os.path.abspath(path)
+    if not os.path.exists(os.path.dirname(path)):
+        raise FileNotFoundError(f"Folder {os.path.dirname(path)} does not exist")
     if not overwrite and os.path.exists(path):
-        raise FileExistsError(f".env file already exists: {path}; "
+        raise FileExistsError(f"Env file already exists: {path}; "
                               f"Delete it or set overwrite=True")
     with open(path, "w") as f:
         for group in _DEFAULT:
             f.write(f"#[{group}]\n")
-            for name in _DEFAULT.get(group):
-                varname = f"{group}__{name}".upper()
-                envname = f"MJOOLN__{varname}"
-                value = globals()[varname].upper()
-                f.write(f"{envname}={value}\n")
+            for name, value in _DEFAULT[group].items():
+                envname = f"MJOOLN__{group}__{name}".upper()
+                f.write(f"export {envname}={_toml_value(value)}\n")
             f.write("\n")
+    _logger.debug(f"Created default env file: {path}")
+
+if __name__ == '__main__':
+    logging.basicConfig(level=logging.DEBUG)
+    import mjooln as mj
+    from mjooln.core import create_default_config_file, create_default_env_file
+    if os.path.exists(_CONFIG_FILE):
+        os.remove(_CONFIG_FILE)
+    create_default_config_file()
+    if os.path.exists(".env.example"):
+        os.remove(".env.example")
+    create_default_env_file(".env.example")
 
 

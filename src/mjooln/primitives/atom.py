@@ -20,7 +20,7 @@
 
 import re
 
-from mjooln.core import ATOM__CLASS_SEPARATOR
+from mjooln.core import PRIMITIVES__CLASS_SEPARATOR
 from mjooln.exception import AtomError
 
 from mjooln.primitives.strands import Strands
@@ -109,7 +109,7 @@ class Atom:
         return not self.__eq__(other)
 
     def __str__(self):
-        return ATOM__CLASS_SEPARATOR.join(
+        return PRIMITIVES__CLASS_SEPARATOR.join(
             [str(self._zulu), str(self._strands), str(self._identity)]
         )
 

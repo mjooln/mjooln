@@ -19,8 +19,8 @@
 # SOFTWARE.
 
 from mjooln.core import (
-    ATOM__CLASS_SEPARATOR,
-    STRAND__STRAND_SEPARATOR,
+    PRIMITIVES__CLASS_SEPARATOR,
+    PRIMITIVES__STRAND_SEPARATOR,
 )
 from mjooln.exception import BadStrands
 from mjooln.primitives._composite import _Composite
@@ -29,9 +29,9 @@ from mjooln.primitives.strand import Strand
 
 class Strands(_Composite):
 
-    SEPARATOR = STRAND__STRAND_SEPARATOR
+    SEPARATOR = PRIMITIVES__STRAND_SEPARATOR
     PART_TYPE = Strand
-    REGEX = rf"(?!.*{ATOM__CLASS_SEPARATOR}.*)[a-z](?:[a-z_0-9]*[a-z0-9])?"
+    REGEX = rf"(?!.*{PRIMITIVES__CLASS_SEPARATOR}.*)[a-z](?:[a-z_0-9]*[a-z0-9])?"
     _ERROR = BadStrands
 
 

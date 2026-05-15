@@ -3,7 +3,7 @@ import lzma
 import bz2
 import shutil
 
-from mjooln.core import COMPRESSOR__DEFAULT_COMPRESSION
+from mjooln.core import FILESYSTEM__DEFAULT_COMPRESSION
 
 class Compressor:
     """Handle compression with streaming support"""
@@ -22,7 +22,7 @@ class Compressor:
 
 
     @classmethod
-    def compress_file(cls, input_path, output_path, tool: str = COMPRESSOR__DEFAULT_COMPRESSION, chunk_size: int = 8192):
+    def compress_file(cls, input_path, output_path, tool: str = FILESYSTEM__DEFAULT_COMPRESSION, chunk_size: int = 8192):
         """Compress file using streaming (memory efficient)"""
         tool_ = cls.COMPRESSION_TOOL[tool]
 
@@ -31,7 +31,7 @@ class Compressor:
                 shutil.copyfileobj(f_in, f_out, length=chunk_size)
 
     @classmethod
-    def decompress_file(cls, input_path, output_path, tool: str = COMPRESSOR__DEFAULT_COMPRESSION, chunk_size: int = 8192):
+    def decompress_file(cls, input_path, output_path, tool: str = FILESYSTEM__DEFAULT_COMPRESSION, chunk_size: int = 8192):
         """Decompress file using streaming"""
         tool_ = cls.COMPRESSION_TOOL[tool]
 
@@ -41,13 +41,13 @@ class Compressor:
 
     # Keep in-memory methods for small data
     @classmethod
-    def compress_bytes(cls, data: bytes, tool: str = COMPRESSOR__DEFAULT_COMPRESSION) -> bytes:
+    def compress_bytes(cls, data: bytes, tool: str = FILESYSTEM__DEFAULT_COMPRESSION) -> bytes:
         """Compress bytes in memory (for small data)"""
         tool_ = cls.COMPRESSION_TOOL[tool]
         return tool_.compress(data)
 
     @classmethod
-    def decompress_bytes(cls, data: bytes, tool: str = COMPRESSOR__DEFAULT_COMPRESSION) -> bytes:
+    def decompress_bytes(cls, data: bytes, tool: str = FILESYSTEM__DEFAULT_COMPRESSION) -> bytes:
         """Decompress bytes in memory (for small data)"""
         tool_ = cls.COMPRESSION_TOOL[tool]
         return tool_.decompress(data)

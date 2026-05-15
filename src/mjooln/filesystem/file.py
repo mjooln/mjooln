@@ -24,7 +24,7 @@ import logging
 import os
 import shutil
 
-from mjooln.core import (CRYPT__SALT, CRYPT__DEFAULT_ENCRYPTION)
+from mjooln.core import (ENCRYPTION__SALT, ENCRYPTION__DEFAULT)
 
 from mjooln.exception import FileError
 from mjooln.encryption import Crypt
@@ -107,7 +107,7 @@ class File(Path):
     .. warning:: \'123\' is not a real password
 
     """
-    _salt = CRYPT__SALT
+    _salt = ENCRYPTION__SALT
 
     _logger = logging.getLogger(f"{__name__}.File")
 
@@ -165,7 +165,7 @@ class File(Path):
 
     @property
     def is_encrypted(self):
-        return CRYPT__DEFAULT_ENCRYPTION in self.extensions
+        return ENCRYPTION__DEFAULT in self.extensions
 
     @property
     def is_compressed(self):

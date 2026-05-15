@@ -19,8 +19,8 @@
 # SOFTWARE.
 
 from mjooln.core import (
-    STRAND__STRAND_SEPARATOR,
-    STRAND__WORD_SEPARATOR,
+    PRIMITIVES__STRAND_SEPARATOR,
+    PRIMITIVES__WORD_SEPARATOR,
 )
 from mjooln.exception import BadStrand
 from mjooln.primitives._composite import _Composite
@@ -29,8 +29,8 @@ from mjooln.primitives.word import Word
 
 class Strand(_Composite):
 
-    SEPARATOR = STRAND__WORD_SEPARATOR
+    SEPARATOR = PRIMITIVES__WORD_SEPARATOR
     PART_TYPE = Word
-    REGEX = rf"(?!.*{STRAND__STRAND_SEPARATOR}.*)[a-z0-9](?:[a-z_0-9]*[a-z0-9])?"
+    REGEX = rf"(?!.*{PRIMITIVES__STRAND_SEPARATOR}.*)[a-z0-9](?:[a-z_0-9]*[a-z0-9])?"
     _ERROR = BadStrand
     # PROMOTES_TO is assigned in strands.py to avoid a circular import
