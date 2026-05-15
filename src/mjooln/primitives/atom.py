@@ -35,6 +35,26 @@ class Atom:
     dict serialization (to_dict, from_dict).
     """
 
+    # Atom-specific segment keys
+    WAY = "way"
+    STRANDS = "strands"
+
+    # Zulu time segment keys (aliased here for convenience)
+    YEAR = Zulu.YEAR
+    MONTH = Zulu.MONTH
+    DAY = Zulu.DAY
+    HOUR = Zulu.HOUR
+    MINUTE = Zulu.MINUTE
+    SECOND = Zulu.SECOND
+    MICROSECOND = Zulu.MICROSECOND
+    DATE = Zulu.DATE
+    TIME = Zulu.TIME
+
+    # All valid segment keys: atom-specific first, then all Zulu time segments
+    SEGMENTS = (WAY, STRANDS) + Zulu.SEGMENTS
+
+    _VALID_SEGMENTS = set(SEGMENTS)
+
     REGEX = (
         r"\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_"
         r"[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{12}"
@@ -161,9 +181,31 @@ class Atom:
         }
 
     def segments(self, keys: list | tuple | None = None) -> list[str]:
-        """Return string-formatted Zulu segments for the given keys.
+        """Return formatted segments for the given keys.
 
-        Delegates to Zulu.segments(). Valid keys: year, month, day,
-        hour, minute, second, microsecond, date, time.
+        Keys can be any of Atom.SEGMENTS:
+        - ``"way"`` → the full way string (e.g. ``"hello__world"``)
+        - ``"strands"`` → strand strings expanded inline (e.g. ``"hello"``, ``"world"``)
+        - All Zulu time keys (year, month, day, hour, minute, second,
+          microsecond, date, time) → formatted string values
+
+        If keys is None, returns [year, month, day, hour, minute, second].
         """
-        return self.zulu.segments(keys)
+        if keys is None:
+            keys = ["year", "month", "day", "hour", "minute", "second"]
+        invalid = set(keys) - self._VALID_SEGMENTS
+        if invalid:
+            raise AtomError(
+                f"Invalid segment key(s): {invalid}. Valid: {self._VALID_SEGMENTS}"
+            )
+        zulu_keys = [k for k in Zulu.SEGMENTS if k in set(keys)]
+        zulu_values = dict(zip(zulu_keys, self.zulu.segments(zulu_keys))) if zulu_keys else {}
+        result = []
+        for k in keys:
+            if k == self.WAY:
+                result.append(str(self.way))
+            elif k == self.STRANDS:
+                result.extend(str(s) for s in self.way.strands)
+            else:
+                result.append(zulu_values[k])
+        return result

@@ -120,6 +120,17 @@ class Zulu(datetime.datetime):
     FORMAT = "%Y%m%dT%H%M%Su%fZ"
     SEED_REGEX = r"\d{8}T\d{6}u\d{6}Z"
 
+    YEAR = "year"
+    MONTH = "month"
+    DAY = "day"
+    HOUR = "hour"
+    MINUTE = "minute"
+    SECOND = "second"
+    MICROSECOND = "microsecond"
+    DATE = "date"
+    TIME = "time"
+    SEGMENTS = (YEAR, MONTH, DAY, HOUR, MINUTE, SECOND, MICROSECOND, DATE, TIME)
+
     ISO_REGEX = (
         r"(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-"
         r"(3[01]|0[1-9]|[12][0-9])T(2[0-3]|[01][0-9]):"
@@ -417,11 +428,7 @@ class Zulu(datetime.datetime):
         )
         return self + delta
 
-    _VALID_SEGMENTS = {
-        "year", "month", "day",
-        "hour", "minute", "second", "microsecond",
-        "date", "time",
-    }
+    _VALID_SEGMENTS = set(SEGMENTS)
 
     def segments(self, keys: list | tuple | None = None) -> list[str]:
         """Return string-formatted datetime components for the given keys.
