@@ -380,8 +380,7 @@ class File(Path):
         :param password: Password (will use class salt)
         :type password: str
         """
-        data = Serializer.yaml_dumps(data)
-        self.write(data, mode="w", crypt_key=crypt_key, password=password)
+        raise NotImplementedError("YAML support has been removed; use write_json() instead")
 
     def _write(self, data, mode="w"):
         with open(self, mode=mode) as f:
@@ -498,8 +497,7 @@ class File(Path):
         :return: Dictionary of YAML content
         :rtype: dict
         """
-        data = self.read(mode="r", crypt_key=crypt_key, password=password)
-        return Serializer.yaml_loads(data)
+        raise NotImplementedError("YAML support has been removed; use read_json() instead")
 
     def _read(self, mode="r"):
         with open(self, mode=mode) as f:

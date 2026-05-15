@@ -30,15 +30,13 @@ from mjooln.core import HOME
 
 from mjooln.primitives import Word, Strand, Way, Identity, Zulu, Atom, Atoms
 from mjooln.encryption import Crypt
-from mjooln.filesystem import Path, Folder, File, Serializer, to_flat, from_flat
+from mjooln.filesystem import Path, Folder, File, Serializer
 from mjooln.trunk import Trunk, TrunkError
 
 HOME = Folder(HOME)
 
 __all__ = [
     "HOME",
-    "to_flat",
-    "from_flat",
     "Word",
     "Strand",
     "Way",

@@ -4,38 +4,41 @@ from mjooln import Serializer
 class TestJsonRoundtrip:
     def test_dumps_loads(self):
         data = {"key": "value", "number": 42, "nested": {"a": [1, 2, 3]}}
-        s = Serializer.json_dumps(data)
+        s = Serializer.dumps(data)
         assert isinstance(s, str)
-        result = Serializer.json_loads(s)
+        result = Serializer.loads(s)
         assert result == data
 
     def test_dumps_compact(self):
         data = {"key": "value"}
-        compact = Serializer.json_dumps(data, human=False)
-        human = Serializer.json_dumps(data, human=True)
+        compact = Serializer.dumps(data, human=False)
+        human = Serializer.dumps(data, human=True)
         assert len(compact) < len(human)
 
 
-class TestYamlRoundtrip:
-    def test_dumps_loads(self):
-        data = {"key": "value", "items": [1, 2, 3]}
-        s = Serializer.yaml_dumps(data)
-        assert isinstance(s, str)
-        result = Serializer.yaml_loads(s)
+class TestFlatRoundtrip:
+    def test_to_flat(self):
+        data = {"a": {"b": 1}, "c": 2}
+        assert Serializer.to_flat(data) == {"a__b": 1, "c": 2}
+
+    def test_from_flat(self):
+        data = {"a__b": 1, "c": 2}
+        assert Serializer.from_flat(data) == {"a": {"b": 1}, "c": 2}
+
+    def test_dumps_flat(self):
+        data = {"a": {"b": 1}, "c": 2}
+        s = Serializer.dumps(data, flat=True)
+        result = Serializer.loads(s)
+        assert result == {"a__b": 1, "c": 2}
+
+    def test_loads_flat(self):
+        data = {"a": {"b": 1}, "c": 2}
+        s = Serializer.dumps(data, flat=True)
+        result = Serializer.loads(s, flat=True)
         assert result == data
 
-
-class TestCrossFormat:
-    def test_json_to_yaml(self):
-        data = {"key": "value", "number": 42}
-        json_str = Serializer.json_dumps(data)
-        yaml_str = Serializer.json_to_yaml(json_str)
-        result = Serializer.yaml_loads(yaml_str)
-        assert result == data
-
-    def test_yaml_to_json(self):
-        data = {"key": "value", "number": 42}
-        yaml_str = Serializer.yaml_dumps(data)
-        json_str = Serializer.yaml_to_json(yaml_str)
-        result = Serializer.json_loads(json_str)
+    def test_roundtrip(self):
+        data = {"x": {"y": {"z": 42}}, "top": 1}
+        s = Serializer.dumps(data, flat=True)
+        result = Serializer.loads(s, flat=True)
         assert result == data
