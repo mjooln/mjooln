@@ -133,22 +133,21 @@ class TestAtomComparison:
         assert sorted(unordered) == [a1, a2, a3]
 
 
-class TestAtomParts:
+class TestAtomSegments:
 
-    def test_parts_default(self):
+    def test_segments_default(self):
         a = Atom("user__admin", zulu=Zulu(2023, 10, 15, 8, 30, 0))
-        parts = a.parts()
-        # Default: strands before datetimes, all date+time parts
-        # Strands are split into individual Strand parts
-        assert str(parts[0]) == "user"
-        assert str(parts[1]) == "admin"
-        assert "2023" in parts
-        assert "10" in parts
-        assert "15" in parts
+        segs = a.segments()
+        assert "2023" in segs
+        assert "10" in segs
+        assert "15" in segs
+        assert "08" in segs
 
-    def test_parts_date_only(self):
+    def test_segments_date_only(self):
         a = Atom("test", zulu=Zulu(2023, 10, 15))
-        parts = a.parts(zulu_keys=["year", "month", "day"])
-        assert "2023" in parts
-        assert "10" in parts
-        assert "15" in parts
+        segs = a.segments(["year", "month", "day"])
+        assert segs == ["2023", "10", "15"]
+
+    def test_segments_date_key(self):
+        a = Atom("test", zulu=Zulu(2023, 10, 15))
+        assert a.segments(["date"]) == ["20231015"]

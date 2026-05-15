@@ -160,19 +160,10 @@ class Atom:
             "identity": str(self.identity),
         }
 
-    def parts(
-        self,
-        strand_parts: int | slice | None = None,
-        zulu_keys: list | tuple | None = None,
-        join: bool = False,
-        strands_before_datetimes: bool = True,
-    ):
-        zuluparts = self.zulu.segments(zulu_keys)
-        strandparts = self.way.strands[strand_parts] if strand_parts is not None else self.way.strands
-        if join:
-            strandparts = (self.way.SEPARATOR.join(str(s) for s in strandparts),)
-        if strands_before_datetimes:
-            parts = list(strandparts) + list(zuluparts)
-        else:
-            parts = list(zuluparts) + list(strandparts)
-        return parts
+    def segments(self, keys: list | tuple | None = None) -> list[str]:
+        """Return string-formatted Zulu segments for the given keys.
+
+        Delegates to Zulu.segments(). Valid keys: year, month, day,
+        hour, minute, second, microsecond, date, time.
+        """
+        return self.zulu.segments(keys)
