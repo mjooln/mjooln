@@ -38,6 +38,7 @@ class Atom:
     # Atom-specific segment keys
     WAY = "way"
     STRANDS = "strands"
+    IDENTITY = "identity"
 
     # Zulu time segment keys (aliased here for convenience)
     YEAR = Zulu.YEAR
@@ -51,9 +52,13 @@ class Atom:
     TIME = Zulu.TIME
 
     # All valid segment keys: atom-specific first, then all Zulu time segments
-    SEGMENTS = (WAY, STRANDS) + Zulu.SEGMENTS
+    SEGMENTS = (WAY, STRANDS, IDENTITY) + Zulu.SEGMENTS
 
     _VALID_SEGMENTS = set(SEGMENTS)
+
+    # identity1..identity5 → the 5 UUID parts; identity[n:m] → string slice
+    _IDENTITY_PART_RE = re.compile(r"^identity([1-5])$")
+    _IDENTITY_SLICE_RE = re.compile(r"^identity\[(\d*):(\d*)\]$")
 
     REGEX = (
         r"\d{8}T\d{6}u\d{6}Z\_\_\_[a-z][a-z_0-9]*[a-z0-9]\_\_\_"
@@ -182,48 +187,68 @@ class Atom:
 
     _STRAND_KEY_RE = re.compile(r"^strand(\d+)$")
 
+    def _is_valid_key(self, k: str) -> bool:
+        return (
+            k in self._VALID_SEGMENTS
+            or self._STRAND_KEY_RE.match(k)
+            or self._IDENTITY_PART_RE.match(k)
+            or self._IDENTITY_SLICE_RE.match(k)
+        )
+
     def segments(self, keys: list | tuple | None = None) -> list[str]:
         """Return formatted segments for the given keys.
 
-        Keys can be any of Atom.SEGMENTS, plus positional strand keys:
+        Keys can be any of Atom.SEGMENTS, plus positional/slice identity keys:
         - ``"way"`` → the full way string (e.g. ``"hello__world"``)
         - ``"strands"`` → all strand strings expanded inline
         - ``"strand1"``, ``"strand2"``, ... → the 1-based nth strand string
+        - ``"identity"`` → the full identity string
+        - ``"identity1"``…``"identity5"`` → the 5 UUID parts (8_4_4_4_12)
+        - ``"identity[n:m]"`` → Python slice on the identity string
+          (e.g. ``"identity[:2]"`` for a 2-char hex sharding prefix)
         - All Zulu time keys (year, month, day, hour, minute, second,
           microsecond, date, time) → formatted string values
 
         If keys is None, returns [year, month, day, hour, minute, second].
-        Raises AtomError on unknown keys or out-of-range strand indices.
+        Raises AtomError on unknown keys or out-of-range indices.
         """
         if keys is None:
             keys = ["year", "month", "day", "hour", "minute", "second"]
-        # Validate: each key must be in SEGMENTS or match "strand<N>"
-        invalid = [
-            k for k in keys
-            if k not in self._VALID_SEGMENTS and not self._STRAND_KEY_RE.match(k)
-        ]
+        invalid = [k for k in keys if not self._is_valid_key(k)]
         if invalid:
             raise AtomError(
                 f"Invalid segment key(s): {invalid}. "
-                f"Valid: {sorted(self._VALID_SEGMENTS)} or strand1, strand2, ..."
+                f"Valid: {sorted(self._VALID_SEGMENTS)} or "
+                f"strand<N>, identity<1-5>, identity[n:m]"
             )
         zulu_keys = [k for k in Zulu.SEGMENTS if k in set(keys)]
         zulu_values = dict(zip(zulu_keys, self.zulu.segments(zulu_keys))) if zulu_keys else {}
         strands = self.way.strands
+        identity_str = str(self.identity)
+        identity_parts = identity_str.split("_")  # 5 parts: 8,4,4,4,12 hex chars
         result = []
         for k in keys:
             if k == self.WAY:
                 result.append(str(self.way))
+            elif k == self.IDENTITY:
+                result.append(identity_str)
             elif k == self.STRANDS:
                 result.extend(str(s) for s in strands)
             elif m := self._STRAND_KEY_RE.match(k):
-                idx = int(m.group(1)) - 1  # 1-based → 0-based
+                idx = int(m.group(1)) - 1
                 if idx < 0 or idx >= len(strands):
                     raise AtomError(
                         f"Strand index {idx + 1} out of range: "
                         f"way '{self.way}' has {len(strands)} strand(s)"
                     )
                 result.append(str(strands[idx]))
+            elif m := self._IDENTITY_PART_RE.match(k):
+                idx = int(m.group(1)) - 1  # 1-based → 0-based
+                result.append(identity_parts[idx])
+            elif m := self._IDENTITY_SLICE_RE.match(k):
+                start = int(m.group(1)) if m.group(1) else None
+                stop = int(m.group(2)) if m.group(2) else None
+                result.append(identity_str[start:stop])
             else:
                 result.append(zulu_values[k])
         return result
