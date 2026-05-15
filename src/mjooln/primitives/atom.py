@@ -68,9 +68,9 @@ class Atom:
     def from_seed(cls, seed: str):
         if not cls.is_seed(seed):
             raise AtomError(f"Invalid atom seed: {seed}")
-        zulu, strands, identity = seed.split(PRIMITIVES__CLASS_SEPARATOR)
+        zulu, way, identity = seed.split(PRIMITIVES__CLASS_SEPARATOR)
         return cls(
-            strands=Way(strands),
+            way=Way(way),
             zulu=Zulu.from_seed(zulu),
             identity=Identity(identity),
         )
@@ -78,25 +78,25 @@ class Atom:
     @classmethod
     def from_dict(cls, di: dict):
         return cls(
-            strands=Way(di["strands"]),
+            way=Way(di["way"]),
             zulu=Zulu(di["zulu"]),
             identity=Identity(di["identity"]),
         )
 
-    def __new__(cls, strands, zulu=None, identity=None):
-        if isinstance(strands, cls):
-            return strands
+    def __new__(cls, way, zulu=None, identity=None):
+        if isinstance(way, cls):
+            return way
         return object.__new__(cls)
 
     def __init__(
         self,
-        strands: Way | str,
+        way: Way | str,
         zulu: Zulu | None = None,
         identity: Identity | None = None,
     ):
-        if isinstance(strands, Atom):
+        if isinstance(way, Atom):
             return
-        self._strands = Way(strands)
+        self._way = Way(way)
         self._zulu = Zulu(zulu)
         self._identity = identity if identity is not None else Identity.generate()
 
@@ -110,7 +110,7 @@ class Atom:
 
     def __str__(self):
         return PRIMITIVES__CLASS_SEPARATOR.join(
-            [str(self._zulu), str(self._strands), str(self._identity)]
+            [str(self._zulu), str(self._way), str(self._identity)]
         )
 
     def __repr__(self):
@@ -143,7 +143,7 @@ class Atom:
 
     @property
     def way(self):
-        return self._strands
+        return self._way
 
     @property
     def zulu(self):
