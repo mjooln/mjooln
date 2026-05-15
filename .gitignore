@@ -26,3 +26,7 @@ requirements.txt
 
 # Pinned python version for development purposes
 .python-version
+
+.vscode/
+
+REVIEW.md
