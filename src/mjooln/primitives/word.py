@@ -86,30 +86,6 @@ class Word(str):
             return Strand(f"{other}_{self}")
         return NotImplemented
 
-    def __sub__(self, other):
-        """word - same -> Word("") (empty); word - other -> self (no effect)"""
-        if str(other) == str(self):
-            return Word.empty()
-        return self
-
-    @classmethod
-    def empty(cls):
-        """Return empty Word (falsy)."""
-        return cls("")
-
-    def is_empty(self) -> bool:
-        """True if this Word is empty."""
-        return len(self) == 0
-
-    @classmethod
-    def none(cls):
-        """Deprecated: use empty() instead."""
-        return cls.empty()
-
-    def is_none(self) -> bool:
-        """Deprecated: use is_empty() instead."""
-        return self.is_empty()
-
     @classmethod
     def is_valid(cls, value: str) -> bool:
         if not value:
