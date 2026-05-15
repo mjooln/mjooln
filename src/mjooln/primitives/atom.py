@@ -180,32 +180,50 @@ class Atom:
             "identity": str(self.identity),
         }
 
+    _STRAND_KEY_RE = re.compile(r"^strand(\d+)$")
+
     def segments(self, keys: list | tuple | None = None) -> list[str]:
         """Return formatted segments for the given keys.
 
-        Keys can be any of Atom.SEGMENTS:
+        Keys can be any of Atom.SEGMENTS, plus positional strand keys:
         - ``"way"`` → the full way string (e.g. ``"hello__world"``)
-        - ``"strands"`` → strand strings expanded inline (e.g. ``"hello"``, ``"world"``)
+        - ``"strands"`` → all strand strings expanded inline
+        - ``"strand1"``, ``"strand2"``, ... → the 1-based nth strand string
         - All Zulu time keys (year, month, day, hour, minute, second,
           microsecond, date, time) → formatted string values
 
         If keys is None, returns [year, month, day, hour, minute, second].
+        Raises AtomError on unknown keys or out-of-range strand indices.
         """
         if keys is None:
             keys = ["year", "month", "day", "hour", "minute", "second"]
-        invalid = set(keys) - self._VALID_SEGMENTS
+        # Validate: each key must be in SEGMENTS or match "strand<N>"
+        invalid = [
+            k for k in keys
+            if k not in self._VALID_SEGMENTS and not self._STRAND_KEY_RE.match(k)
+        ]
         if invalid:
             raise AtomError(
-                f"Invalid segment key(s): {invalid}. Valid: {self._VALID_SEGMENTS}"
+                f"Invalid segment key(s): {invalid}. "
+                f"Valid: {sorted(self._VALID_SEGMENTS)} or strand1, strand2, ..."
             )
         zulu_keys = [k for k in Zulu.SEGMENTS if k in set(keys)]
         zulu_values = dict(zip(zulu_keys, self.zulu.segments(zulu_keys))) if zulu_keys else {}
+        strands = self.way.strands
         result = []
         for k in keys:
             if k == self.WAY:
                 result.append(str(self.way))
             elif k == self.STRANDS:
-                result.extend(str(s) for s in self.way.strands)
+                result.extend(str(s) for s in strands)
+            elif m := self._STRAND_KEY_RE.match(k):
+                idx = int(m.group(1)) - 1  # 1-based → 0-based
+                if idx < 0 or idx >= len(strands):
+                    raise AtomError(
+                        f"Strand index {idx + 1} out of range: "
+                        f"way '{self.way}' has {len(strands)} strand(s)"
+                    )
+                result.append(str(strands[idx]))
             else:
                 result.append(zulu_values[k])
         return result
