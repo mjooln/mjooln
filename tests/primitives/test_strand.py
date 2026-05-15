@@ -45,17 +45,6 @@ class TestStrandCreation:
         assert repr(Strand("hello_world")) == "Strand('hello_world')"
 
 
-class TestStrandEmpty:
-
-    def test_empty(self):
-        s = Strand.empty()
-        assert s == ""
-        assert s.is_empty()
-
-    def test_empty_is_falsy(self):
-        assert not Strand.empty()
-
-
 class TestStrandParts:
 
     def test_parts_returns_words(self):

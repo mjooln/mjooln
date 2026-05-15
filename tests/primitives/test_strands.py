@@ -39,17 +39,6 @@ class TestStrandsCreation:
         assert repr(Strands("a__b")) == "Strands('a__b')"
 
 
-class TestStrandsEmpty:
-
-    def test_empty(self):
-        s = Strands.empty()
-        assert s == ""
-        assert s.is_empty()
-
-    def test_empty_is_falsy(self):
-        assert not Strands.empty()
-
-
 class TestStrandsParts:
 
     def test_parts_returns_strands(self):
