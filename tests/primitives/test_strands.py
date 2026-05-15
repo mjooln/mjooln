@@ -104,22 +104,13 @@ class TestStrandsOperators:
         assert ~s == "c__b__a"
 
 
-class TestStrandsSeed:
+class TestStrandsMatches:
 
-    def test_is_seed(self):
-        assert Strands.is_seed("user_one__user_two")
-        assert Strands.is_seed("single_strand")
-        assert not Strands.is_seed("Invalid")
-        assert not Strands.is_seed("")
-
-    def test_find_seeds(self):
-        # Strands regex also matches single words; use is_seed for validation
-        results = Strands.find_seeds("alpha__beta")
-        assert Strands("alpha__beta") in results
-
-    def test_find_seed_exact(self):
-        s = Strands.find_seed("user_one__user_two")
-        assert s == "user_one__user_two"
+    def test_matches(self):
+        assert Strands.matches("user_one__user_two")
+        assert Strands.matches("single_strand")
+        assert not Strands.matches("Invalid")
+        assert not Strands.matches("")
 
 
 class TestStrandsPromotion:

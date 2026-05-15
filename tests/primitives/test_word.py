@@ -45,23 +45,13 @@ class TestWordCreation:
     def test_repr(self):
         assert repr(Word("user")) == "Word('user')"
 
-    def test_is_seed(self):
-        assert Word.is_seed("abc")
-        assert Word.is_seed("123")
-        assert Word.is_seed("abc123")
-        assert not Word.is_seed("ABC")
-        assert not Word.is_seed("abc_def")
-        assert not Word.is_seed("")
-
-    def test_is_valid(self):
-        assert Word.is_valid("abc")
-        assert not Word.is_valid("")
-        assert not Word.is_valid("ABC")
-
-    def test_from_seed(self):
-        w = Word.from_seed("hello")
-        assert w == "hello"
-        assert isinstance(w, Word)
+    def test_matches(self):
+        assert Word.matches("abc")
+        assert Word.matches("123")
+        assert Word.matches("abc123")
+        assert not Word.matches("ABC")
+        assert not Word.matches("abc_def")
+        assert not Word.matches("")
 
 
 class TestWordEmpty:

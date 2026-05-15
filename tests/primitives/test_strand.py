@@ -111,22 +111,13 @@ class TestStrandOperators:
         assert ~s == "c_b_a"
 
 
-class TestStrandSeed:
+class TestStrandMatches:
 
-    def test_is_seed(self):
-        assert Strand.is_seed("user_profile")
-        assert Strand.is_seed("single")
-        assert not Strand.is_seed("User_Profile")
-        assert not Strand.is_seed("")
-
-    def test_find_seeds(self):
-        # Single-word strings also match Strand regex
-        results = Strand.find_seeds("user_one")
-        assert Strand("user_one") in results
-
-    def test_find_seed_exact(self):
-        s = Strand.find_seed("user_profile")
-        assert s == "user_profile"
+    def test_matches(self):
+        assert Strand.matches("user_profile")
+        assert Strand.matches("single")
+        assert not Strand.matches("User_Profile")
+        assert not Strand.matches("")
 
 
 class TestStrandUtilities:

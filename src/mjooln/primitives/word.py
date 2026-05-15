@@ -44,17 +44,14 @@ class Word(str):
     _REGEX = re.compile(REGEX)
 
     @classmethod
-    def is_seed(cls, value):
+    def matches(cls, value) -> bool:
         if isinstance(value, int):
             value = str(value)
         elif not isinstance(value, str):
             return False
+        if not value:
+            return False
         return bool(cls._REGEX.match(value))
-
-    @classmethod
-    def from_seed(cls, seed: str) -> "Word":
-        """Create Word from seed string."""
-        return cls(seed)
 
     def __new__(cls, value):
         if isinstance(value, cls):
@@ -62,7 +59,7 @@ class Word(str):
         value = str(value)
         if not value:
             return super().__new__(cls, "")
-        if not cls.is_seed(value):
+        if not cls.matches(value):
             raise ValueError(
                 f"Invalid word: '{value}'. "
                 f"Word must contain only lowercase letters (a-z) and digits (0-9)"
@@ -86,11 +83,7 @@ class Word(str):
             return Strand(f"{other}_{self}")
         return NotImplemented
 
-    @classmethod
-    def is_valid(cls, value: str) -> bool:
-        if not value:
-            return False
-        return bool(cls._REGEX.match(value))
+
 
     @property
     def is_numeric(self) -> bool:

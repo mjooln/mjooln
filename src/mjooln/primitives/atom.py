@@ -68,7 +68,7 @@ class Atom:
     def from_seed(cls, seed: str):
         if not cls.is_seed(seed):
             raise AtomError(f"Invalid atom seed: {seed}")
-        zulu, strands, identity = seed.split(ATOM__CLASS_SEPARATOR)
+        zulu, strands, identity = seed.split(PRIMITIVES__CLASS_SEPARATOR)
         return cls(
             strands=Strands(strands),
             zulu=Zulu.from_seed(zulu),

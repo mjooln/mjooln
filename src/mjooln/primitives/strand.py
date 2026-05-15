@@ -44,32 +44,8 @@ class Strand(str):
     _REGEX = re.compile(REGEX)
 
     @classmethod
-    def is_seed(cls, value: str) -> bool:
+    def matches(cls, value: str) -> bool:
         return isinstance(value, str) and bool(cls._REGEX.fullmatch(value))
-
-    @classmethod
-    def from_seed(cls, seed: str) -> "Strand":
-        return cls(seed)
-
-    @classmethod
-    def seed_in(cls, text: str) -> bool:
-        return bool(cls._REGEX.search(text))
-
-    @classmethod
-    def find_seeds(cls, text: str) -> list["Strand"]:
-        return [cls(m) for m in cls._REGEX.findall(text)]
-
-    @classmethod
-    def find_seed(cls, text: str) -> "Strand":
-        matches = cls._REGEX.findall(text)
-        if len(matches) == 1:
-            return cls(matches[0])
-        if not matches:
-            raise ValueError(f"No Strand found in: {text!r}")
-        raise ValueError(
-            f"Found {len(matches)} instances of Strand in: {text!r}; "
-            f"use find_seeds() instead"
-        )
 
     def __new__(cls, value, *more) -> "Strand":
         if more:
@@ -80,7 +56,7 @@ class Strand(str):
             text = cls.SEPARATOR.join(str(Word(v)) for v in value)
         else:
             text = str(value)
-        if not cls.is_seed(text):
+        if not cls.matches(text):
             raise BadStrand(f"Invalid Strand: '{text}'")
         return str.__new__(cls, text)
 
