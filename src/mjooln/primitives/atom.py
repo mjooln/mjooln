@@ -156,25 +156,18 @@ class Atom:
     def to_dict(self):
         return {
             "zulu": self.zulu.iso(),
-            "strands": str(self.way),
+            "way": str(self.way),
             "identity": str(self.identity),
         }
 
     def parts(
         self,
         strand_parts: int | slice | None = None,
-        date_parts: int | slice | None = None,
-        time_parts: int | slice | None = None,
+        zulu_keys: list | tuple | None = None,
         join: bool = False,
-        dates_before_times: bool = True,
         strands_before_datetimes: bool = True,
     ):
-        zuluparts = self.zulu.parts(
-            dates=date_parts,
-            times=time_parts,
-            dates_before_times=dates_before_times,
-            join=join,
-        )
+        zuluparts = self.zulu.segments(zulu_keys)
         strandparts = self.way.strands[strand_parts] if strand_parts is not None else self.way.strands
         if join:
             strandparts = (self.way.SEPARATOR.join(str(s) for s in strandparts),)

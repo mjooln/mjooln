@@ -417,32 +417,32 @@ class Zulu(datetime.datetime):
         )
         return self + delta
 
-    @property
-    def date_parts(self):
-        return [self.str.year, self.str.month, self.str.day]
+    _VALID_SEGMENTS = {
+        "year", "month", "day",
+        "hour", "minute", "second", "microsecond",
+        "date", "time",
+    }
 
-    @property
-    def time_parts(self):
-        return [self.str.hour, self.str.minute, self.str.second]
+    def segments(self, keys: list | tuple | None = None) -> list[str]:
+        """Return string-formatted datetime components for the given keys.
 
-    def parts(self,
-              dates: int | slice | None = None,
-              times: int|slice|None=None,
-              join: bool = False,
-              dates_before_times:bool=True):
-        date_parts = self.date_parts
-        time_parts = self.time_parts
-        if dates is not None:
-            date_parts = date_parts[dates]
-        if times is not None:
-            time_parts = time_parts[times]
-
-        if dates_before_times:
-            parts = date_parts + time_parts
-        else:
-            parts = time_parts + date_parts
-
-        if join:
-            return str("".join(parts))
-        else:
-            return [str(x) for x in parts]
+        Valid keys: year, month, day, hour, minute, second, microsecond, date, time.
+        If keys is None, returns [year, month, day, hour, minute, second].
+        """
+        _map = {
+            "year": self.str.year,
+            "month": self.str.month,
+            "day": self.str.day,
+            "hour": self.str.hour,
+            "minute": self.str.minute,
+            "second": self.str.second,
+            "microsecond": self.str.microsecond,
+            "date": self.str.date,
+            "time": self.str.time,
+        }
+        if keys is None:
+            keys = ["year", "month", "day", "hour", "minute", "second"]
+        invalid = set(keys) - self._VALID_SEGMENTS
+        if invalid:
+            raise ZuluError(f"Invalid segment key(s): {invalid}. Valid: {self._VALID_SEGMENTS}")
+        return [_map[k] for k in keys]

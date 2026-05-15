@@ -199,29 +199,32 @@ class TestZuluStrHelper:
         assert z.str.time == "000000"
 
 
-class TestZuluParts:
+class TestZuluSegments:
 
-    def test_date_parts(self):
-        z = Zulu(2023, 10, 15)
-        assert z.date_parts == ["2023", "10", "15"]
-
-    def test_time_parts(self):
+    def test_segments_default(self):
         z = Zulu(2023, 10, 15, 8, 30, 45)
-        assert z.time_parts == ["08", "30", "45"]
+        assert z.segments() == ["2023", "10", "15", "08", "30", "45"]
 
-    def test_parts_default(self):
+    def test_segments_date(self):
+        z = Zulu(2023, 10, 15)
+        assert z.segments(["date"]) == ["20231015"]
+
+    def test_segments_time(self):
         z = Zulu(2023, 10, 15, 8, 30, 45)
-        parts = z.parts()
-        assert parts == ["2023", "10", "15", "08", "30", "45"]
+        assert z.segments(["time"]) == ["083045"]
 
-    def test_parts_dates_only(self):
+    def test_segments_year_month_day(self):
         z = Zulu(2023, 10, 15)
-        parts = z.parts(dates=slice(None), times=slice(0, 0))
-        assert parts == ["2023", "10", "15"]
+        assert z.segments(["year", "month", "day"]) == ["2023", "10", "15"]
 
-    def test_parts_join(self):
+    def test_segments_microsecond(self):
+        z = Zulu(2023, 10, 15, 8, 30, 45, 123456)
+        assert z.segments(["microsecond"]) == ["123456"]
+
+    def test_segments_invalid_key_raises(self):
         z = Zulu(2023, 10, 15)
-        assert z.parts(dates=slice(None), times=slice(0, 0), join=True) == "20231015"
+        with pytest.raises(ZuluError):
+            z.segments(["decade"])
 
 
 class TestZuluAdd:

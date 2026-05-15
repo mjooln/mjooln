@@ -87,7 +87,7 @@ class TestAtomDict:
     def test_to_dict(self):
         a = Atom("test", zulu=Zulu(2020, 1, 1))
         d = a.to_dict()
-        assert d["strands"] == "test"
+        assert d["way"] == "test"
         assert d["zulu"] == a.zulu.iso()
         assert d["identity"] == str(a.identity)
 
@@ -148,7 +148,7 @@ class TestAtomParts:
 
     def test_parts_date_only(self):
         a = Atom("test", zulu=Zulu(2023, 10, 15))
-        parts = a.parts(time_parts=slice(0, 0))
+        parts = a.parts(zulu_keys=["year", "month", "day"])
         assert "2023" in parts
         assert "10" in parts
         assert "15" in parts
