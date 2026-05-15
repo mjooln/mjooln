@@ -63,38 +63,40 @@ class Strand(str):
     def __repr__(self) -> str:
         return f"Strand('{self}')"
 
-    def parts(self, selector: int | slice | None = None, join: bool = False):
-        elements = tuple(Word(p) for p in self.split(self.SEPARATOR))
-        if selector is None:
-            selected = elements
-        elif isinstance(selector, slice):
-            selected = elements[selector]
-        else:
-            selected = (elements[selector],)
-        if join:
-            return self.SEPARATOR.join(str(s) for s in selected)
-        return selected
+    @property
+    def words(self) -> tuple["Word", ...]:
+        return tuple(Word(p) for p in self.split(self.SEPARATOR))
+
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            selected = self.words[key]
+            if not selected:
+                return None
+            return Strand(selected)
+        if isinstance(key, int):
+            return self.words[key]
+        return NotImplemented
 
     @property
     def first(self) -> Word:
-        return self.parts()[0]
+        return self.words[0]
 
     @property
     def last(self) -> Word:
-        return self.parts()[-1]
+        return self.words[-1]
 
     @property
     def count(self) -> int:
-        return len(self.parts())
+        return len(self.words)
 
     def filter(self, predicate: Callable) -> "Strand | None":
-        kept = tuple(p for p in self.parts() if predicate(p))
+        kept = tuple(p for p in self.words if predicate(p))
         if not kept:
             return None
         return Strand(kept)
 
     def map(self, func: Callable) -> "Strand | None":
-        mapped = tuple(Word(func(p)) for p in self.parts())
+        mapped = tuple(Word(func(p)) for p in self.words)
         if not mapped:
             return None
         return Strand(mapped)
@@ -102,7 +104,7 @@ class Strand(str):
     def unique(self) -> "Strand | None":
         seen: set[str] = set()
         kept = []
-        for p in self.parts():
+        for p in self.words:
             if str(p) not in seen:
                 seen.add(str(p))
                 kept.append(p)
@@ -111,25 +113,25 @@ class Strand(str):
         return Strand(tuple(kept))
 
     def __invert__(self) -> "Strand":
-        return Strand(tuple(reversed(self.parts())))
+        return Strand(tuple(reversed(self.words)))
 
     def __add__(self, other):
         from mjooln.primitives.way import Way
         if isinstance(other, Strand):
             return Way([self, other])
         if isinstance(other, (Word, str)):
-            return Strand(self.parts() + (Word(other),))
+            return Strand(self.words + (Word(other),))
         return NotImplemented
 
     def __radd__(self, other):
         if isinstance(other, Strand):
             return other.__add__(self)
         if isinstance(other, (Word, str)):
-            return Strand((Word(other),) + self.parts())
+            return Strand((Word(other),) + self.words)
         return NotImplemented
 
     def __sub__(self, other) -> "Strand | None":
-        elements = list(self.parts())
+        elements = list(self.words)
         if elements and str(elements[-1]) == str(other):
             elements.pop()
             if not elements:

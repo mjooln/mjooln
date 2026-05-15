@@ -45,30 +45,26 @@ class TestStrandCreation:
         assert repr(Strand("hello_world")) == "Strand('hello_world')"
 
 
-class TestStrandParts:
+class TestStrandWords:
 
-    def test_parts_returns_words(self):
+    def test_words_returns_words(self):
         s = Strand("user_profile_data")
-        parts = s.parts()
-        assert len(parts) == 3
-        assert parts[0] == "user"
-        assert parts[1] == "profile"
-        assert parts[2] == "data"
-        assert all(isinstance(p, Word) for p in parts)
+        words = s.words
+        assert len(words) == 3
+        assert words[0] == "user"
+        assert words[1] == "profile"
+        assert words[2] == "data"
+        assert all(isinstance(w, Word) for w in words)
 
-    def test_parts_selector_int(self):
+    def test_getitem_int(self):
         s = Strand("a_b_c")
-        assert s.parts(selector=0) == (Word("a"),)
-        assert s.parts(selector=-1) == (Word("c"),)
+        assert s[0] == Word("a")
+        assert s[-1] == Word("c")
 
-    def test_parts_selector_slice(self):
+    def test_getitem_slice(self):
         s = Strand("a_b_c_d")
-        assert s.parts(selector=slice(1, 3)) == (Word("b"), Word("c"))
-
-    def test_parts_join(self):
-        s = Strand("a_b_c")
-        assert s.parts(join=True) == "a_b_c"
-        assert s.parts(selector=slice(0, 2), join=True) == "a_b"
+        assert s[1:3] == Strand("b_c")
+        assert s[:-1] == Strand("a_b_c")
 
     def test_first_last(self):
         s = Strand("user_profile_data")

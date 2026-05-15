@@ -83,8 +83,6 @@ class Word(str):
             return Strand(f"{other}_{self}")
         return NotImplemented
 
-
-
     @property
     def is_numeric(self) -> bool:
         return self.isdigit()
