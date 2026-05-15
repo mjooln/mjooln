@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from .serializer import Serializer
+from .serializer import Serializer, to_flat, from_flat
 from .path import Path
 from .folder import Folder
 from .file import File
@@ -26,6 +26,8 @@ from .file import File
 
 __all__ = [
     "Serializer",
+    "to_flat",
+    "from_flat",
     "Path",
     "Folder",
     "File",
