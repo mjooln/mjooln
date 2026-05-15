@@ -29,7 +29,7 @@ except md.PackageNotFoundError:
 from mjooln.core import HOME
 
 from mjooln.utils import Math, Text, Tic, Waiter, to_flat, from_flat
-from mjooln.primitives import Word, Strand, Strands, Identity, Zulu, Atom, Atoms
+from mjooln.primitives import Word, Strand, Way, Identity, Zulu, Atom, Atoms
 from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Serializer
 from mjooln.trunk import Trunk, TrunkError
@@ -46,7 +46,7 @@ __all__ = [
     "from_flat",
     "Word",
     "Strand",
-    "Strands",
+    "Way",
     "Identity",
     "Zulu",
     "Crypt",

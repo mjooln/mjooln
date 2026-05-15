@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from mjooln import Folder, File, Word, Strands
+from mjooln import Folder, File, Word, Way
 from mjooln.exception import FolderError
 
 

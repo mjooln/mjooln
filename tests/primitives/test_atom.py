@@ -2,7 +2,7 @@ import pytest
 
 from mjooln.core import PRIMITIVES__CLASS_SEPARATOR as CLASS_SEPARATOR
 from mjooln.exception import AtomError
-from mjooln import Atom, Identity, Strands, Zulu
+from mjooln import Atom, Identity, Way, Zulu
 
 
 class TestAtomCreation:
@@ -10,16 +10,16 @@ class TestAtomCreation:
     def test_create_with_strands(self):
         a = Atom("test")
         assert isinstance(a, Atom)
-        assert a.strands == Strands("test")
+        assert a.way == Way("test")
         assert isinstance(a.zulu, Zulu)
         assert isinstance(a.identity, Identity)
 
     def test_create_with_all_parts(self):
-        s = Strands("user__admin")
+        s = Way("user__admin")
         z = Zulu(2023, 10, 15)
         i = Identity.generate()
         a = Atom(s, zulu=z, identity=i)
-        assert a.strands == s
+        assert a.way == s
         assert a.zulu == z
         assert a.identity == i
 
@@ -28,7 +28,7 @@ class TestAtomCreation:
         assert Atom(a) is a
 
     def test_str_format(self):
-        s = Strands("test")
+        s = Way("test")
         z = Zulu(2020, 1, 1)
         i = Identity.generate()
         a = Atom(s, zulu=z, identity=i)
@@ -56,7 +56,7 @@ class TestAtomSeed:
     def test_from_seed(self):
         astr = "20200824T114429u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53"
         a = Atom.from_seed(astr)
-        assert a.strands == Strands("test")
+        assert a.way == Way("test")
         assert a.zulu == Zulu(2020, 8, 24, 11, 44, 29, 214542)
         assert str(a) == astr
 
@@ -101,7 +101,7 @@ class TestAtomDict:
 class TestAtomComparison:
 
     def test_equality(self):
-        s = Strands("test")
+        s = Way("test")
         z = Zulu(2020, 1, 1)
         i = Identity.generate()
         a1 = Atom(s, zulu=z, identity=i)

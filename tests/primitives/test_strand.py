@@ -1,7 +1,7 @@
 import pytest
 
 from mjooln.primitives.strand import Strand
-from mjooln.primitives.strands import Strands
+from mjooln.primitives.way import Way
 from mjooln.primitives.word import Word
 from mjooln.exception import BadStrand
 
@@ -86,7 +86,7 @@ class TestStrandOperators:
         s1 = Strand("user")
         s2 = Strand("profile")
         result = s1 + s2
-        assert isinstance(result, Strands)
+        assert isinstance(result, Way)
         assert result == "user__profile"
 
     def test_add_word_extends(self):

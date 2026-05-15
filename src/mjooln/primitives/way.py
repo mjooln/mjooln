@@ -22,11 +22,11 @@ import re
 from typing import Callable
 
 from mjooln.core import PRIMITIVES__CLASS_SEPARATOR, PRIMITIVES__STRAND_SEPARATOR
-from mjooln.exception import BadStrands
+from mjooln.exception import BadWay
 from mjooln.primitives.strand import Strand
 
 
-class Strands(str):
+class Way(str):
     """Immutable sequence of Strands joined by '__'.
 
     A Strands is one or more Strands separated by double underscores.
@@ -47,7 +47,7 @@ class Strands(str):
     def matches(cls, value: str) -> bool:
         return isinstance(value, str) and bool(cls._REGEX.fullmatch(value))
 
-    def __new__(cls, value, *more) -> "Strands":
+    def __new__(cls, value, *more) -> "Way":
         if more:
             value = (value, *more)
         if isinstance(value, cls):
@@ -57,7 +57,7 @@ class Strands(str):
         else:
             text = str(value)
         if not cls.matches(text):
-            raise BadStrands(f"Invalid Strands: '{text}'")
+            raise BadWay(f"Invalid Strands: '{text}'")
         return str.__new__(cls, text)
 
     def __repr__(self) -> str:
@@ -87,19 +87,19 @@ class Strands(str):
     def count(self) -> int:
         return len(self.parts())
 
-    def filter(self, predicate: Callable) -> "Strands | None":
+    def filter(self, predicate: Callable) -> "Way | None":
         kept = tuple(p for p in self.parts() if predicate(p))
         if not kept:
             return None
-        return Strands(kept)
+        return Way(kept)
 
-    def map(self, func: Callable) -> "Strands | None":
+    def map(self, func: Callable) -> "Way | None":
         mapped = tuple(Strand(func(p)) for p in self.parts())
         if not mapped:
             return None
-        return Strands(mapped)
+        return Way(mapped)
 
-    def unique(self) -> "Strands | None":
+    def unique(self) -> "Way | None":
         seen: set[str] = set()
         kept = []
         for p in self.parts():
@@ -108,30 +108,30 @@ class Strands(str):
                 kept.append(p)
         if not kept:
             return None
-        return Strands(tuple(kept))
+        return Way(tuple(kept))
 
-    def __invert__(self) -> "Strands":
-        return Strands(tuple(reversed(self.parts())))
+    def __invert__(self) -> "Way":
+        return Way(tuple(reversed(self.parts())))
 
     def __add__(self, other):
-        if isinstance(other, Strands):
-            return Strands(self.parts() + other.parts())
+        if isinstance(other, Way):
+            return Way(self.parts() + other.parts())
         if isinstance(other, (Strand, str)):
-            return Strands(self.parts() + (Strand(other),))
+            return Way(self.parts() + (Strand(other),))
         return NotImplemented
 
     def __radd__(self, other):
-        if isinstance(other, Strands):
+        if isinstance(other, Way):
             return other.__add__(self)
         if isinstance(other, (Strand, str)):
-            return Strands((Strand(other),) + self.parts())
+            return Way((Strand(other),) + self.parts())
         return NotImplemented
 
-    def __sub__(self, other) -> "Strands | None":
+    def __sub__(self, other) -> "Way | None":
         elements = list(self.parts())
         if elements and str(elements[-1]) == str(other):
             elements.pop()
             if not elements:
                 return None
-            return Strands(tuple(elements))
+            return Way(tuple(elements))
         return self

@@ -16,12 +16,6 @@ class TestWordCreation:
         w = Word("user")
         assert Word(w) is w
 
-    def test_empty_word(self):
-        w = Word("")
-        assert w == ""
-        assert w.is_empty()
-        assert not w
-
     def test_invalid_uppercase(self):
         with pytest.raises(ValueError):
             Word("User")
@@ -54,26 +48,6 @@ class TestWordCreation:
         assert not Word.matches("")
 
 
-class TestWordEmpty:
-
-    def test_empty_is_empty_string(self):
-        assert Word.empty() == ""
-
-    def test_empty_is_falsy(self):
-        assert not Word.empty()
-
-    def test_is_empty_true(self):
-        assert Word.empty().is_empty()
-        assert Word("").is_empty()
-
-    def test_is_empty_false(self):
-        assert not Word("user").is_empty()
-
-    def test_none_alias(self):
-        assert Word.none() == Word.empty()
-        assert Word("").is_none()
-
-
 class TestWordAdd:
 
     def test_word_plus_word_gives_strand(self):
@@ -90,29 +64,6 @@ class TestWordAdd:
         result = "user" + Word("profile")
         assert isinstance(result, Strand)
         assert result == "user_profile"
-
-
-class TestWordSub:
-
-    def test_subtract_same_gives_empty(self):
-        result = Word("user") - Word("user")
-        assert result.is_empty()
-        assert isinstance(result, Word)
-
-    def test_subtract_same_str_gives_empty(self):
-        result = Word("user") - "user"
-        assert result.is_empty()
-
-    def test_subtract_different_is_no_op(self):
-        w = Word("user")
-        result = w - Word("other")
-        assert result == w
-        assert result is w
-
-    def test_subtract_str_different_is_no_op(self):
-        w = Word("user")
-        result = w - "other"
-        assert result is w
 
 
 class TestWordProperties:

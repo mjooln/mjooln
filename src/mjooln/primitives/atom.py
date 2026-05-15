@@ -23,7 +23,7 @@ import re
 from mjooln.core import PRIMITIVES__CLASS_SEPARATOR
 from mjooln.exception import AtomError
 
-from mjooln.primitives.strands import Strands
+from mjooln.primitives.way import Way
 from mjooln.primitives.identity import Identity
 from mjooln.primitives.zulu import Zulu
 
@@ -70,7 +70,7 @@ class Atom:
             raise AtomError(f"Invalid atom seed: {seed}")
         zulu, strands, identity = seed.split(PRIMITIVES__CLASS_SEPARATOR)
         return cls(
-            strands=Strands(strands),
+            strands=Way(strands),
             zulu=Zulu.from_seed(zulu),
             identity=Identity(identity),
         )
@@ -78,7 +78,7 @@ class Atom:
     @classmethod
     def from_dict(cls, di: dict):
         return cls(
-            strands=Strands(di["strands"]),
+            strands=Way(di["strands"]),
             zulu=Zulu(di["zulu"]),
             identity=Identity(di["identity"]),
         )
@@ -90,13 +90,13 @@ class Atom:
 
     def __init__(
         self,
-        strands: Strands | str,
+        strands: Way | str,
         zulu: Zulu | None = None,
         identity: Identity | None = None,
     ):
         if isinstance(strands, Atom):
             return
-        self._strands = Strands(strands)
+        self._strands = Way(strands)
         self._zulu = Zulu(zulu)
         self._identity = identity if identity is not None else Identity.generate()
 
@@ -115,34 +115,34 @@ class Atom:
 
     def __repr__(self):
         return (
-            f"Atom('{self.strands}', "
+            f"Atom('{self.way}', "
             f"zulu={self.zulu.__repr__()}, "
             f"identity={self.identity.__repr__()})"
         )
 
     def __hash__(self):
-        return hash((self.zulu, self.strands, self.identity))
+        return hash((self.zulu, self.way, self.identity))
 
     def __lt__(self, other):
         if not isinstance(other, Atom):
             return NotImplemented
-        return (self.zulu, self.strands, self.identity) < (
+        return (self.zulu, self.way, self.identity) < (
             other.zulu,
-            other.strands,
+            other.way,
             other.identity,
         )
 
     def __gt__(self, other):
         if not isinstance(other, Atom):
             return NotImplemented
-        return (self.zulu, self.strands, self.identity) > (
+        return (self.zulu, self.way, self.identity) > (
             other.zulu,
-            other.strands,
+            other.way,
             other.identity,
         )
 
     @property
-    def strands(self):
+    def way(self):
         return self._strands
 
     @property
@@ -156,7 +156,7 @@ class Atom:
     def to_dict(self):
         return {
             "zulu": self.zulu.iso(),
-            "strands": str(self.strands),
+            "strands": str(self.way),
             "identity": str(self.identity),
         }
 
@@ -175,7 +175,7 @@ class Atom:
             dates_before_times=dates_before_times,
             join=join,
         )
-        strandparts = self.strands.parts(selector=strand_parts, join=join)
+        strandparts = self.way.parts(selector=strand_parts, join=join)
         if strands_before_datetimes:
             parts = list(strandparts) + list(zuluparts)
         else:

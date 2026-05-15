@@ -1,11 +1,11 @@
 import pytest
 
-from mjooln import Atom, Atoms, Strands, Zulu
+from mjooln import Atom, Atoms, Way, Zulu
 
 
-S1 = Strands("this__is__one_key")
-S2 = Strands("this__is__two_key")
-S3 = Strands("this__is__three_key")
+S1 = Way("this__is__one_key")
+S2 = Way("this__is__two_key")
+S3 = Way("this__is__three_key")
 
 A1 = Atom.from_seed(
     "20251115T110203u340268Z___this__is__one_key___B2B774DD_C814_4B58_9E86_04DBE6AE55CB"
@@ -70,7 +70,7 @@ class TestAtomsFilter:
         ats = Atoms([A1, A2, A3])
         filtered = ats.filter(strands=S1)
         assert len(filtered) == 1
-        assert filtered[0].strands == S1
+        assert filtered[0].way == S1
 
     def test_filter_by_strands_string(self):
         ats = Atoms([A1, A2, A3])

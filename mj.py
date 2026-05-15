@@ -1,6 +1,6 @@
 import mjooln as mj
 from mjooln import *
-from mjooln.primitives import Word, Strand, Strands
+from mjooln.primitives import Word, Strand, Way
 
 # Sample words
 user = Word("user")
@@ -15,7 +15,7 @@ admin_data = Strand("admin_data")
 user_profile_data = Strand("user_profile_data")
 
 # Sample strands collection
-strands1 = Strands("user_profile", "admin_data")
+strands1 = Way("user_profile", "admin_data")
 
 print(f"mjooln {mj.__version__} loaded")
 print(f"  words:   user, admin, data, profile, token")

@@ -59,7 +59,7 @@ class BadStrand(MjoolnException):
     pass
 
 
-class BadStrands(MjoolnException):
+class BadWay(MjoolnException):
     """
     Raised by :class:`.Strands`
     """

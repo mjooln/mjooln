@@ -114,9 +114,9 @@ class Strand(str):
         return Strand(tuple(reversed(self.parts())))
 
     def __add__(self, other):
-        from mjooln.primitives.strands import Strands
+        from mjooln.primitives.way import Way
         if isinstance(other, Strand):
-            return Strands([self, other])
+            return Way([self, other])
         if isinstance(other, (Word, str)):
             return Strand(self.parts() + (Word(other),))
         return NotImplemented

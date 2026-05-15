@@ -58,7 +58,7 @@ class Word(str):
             return value
         value = str(value)
         if not value:
-            return super().__new__(cls, "")
+            raise ValueError("Word must not be empty")
         if not cls.matches(value):
             raise ValueError(
                 f"Invalid word: '{value}'. "

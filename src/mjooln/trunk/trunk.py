@@ -3,7 +3,7 @@ import re
 import tomllib
 
 from mjooln.filesystem import Folder, File
-from mjooln.primitives import Atom, Zulu, Strands
+from mjooln.primitives import Atom, Zulu, Way
 from mjooln.exception import MjoolnException
 
 
@@ -109,7 +109,7 @@ class Trunk:
                     f"Invalid structure part {part!r}. "
                     f"Use one of {_FIXED_PARTS} or 'strandN' (e.g. 'strand1', 'strand2')."
                 )
-        strands = Strands(f"{TRUNK_PREFIX}__{name}")
+        strands = Way(f"{TRUNK_PREFIX}__{name}")
         atom = Atom(strands)
         root.create()
         settings_folder = Folder(root / SETTINGS_FOLDER)
@@ -248,16 +248,16 @@ class Trunk:
             return tomllib.load(f)
 
     def _segments(self, atom: Atom) -> list[str]:
-        strand_parts = atom.strands.parts()  # tuple of Strand objects
+        strand_parts = atom.way.parts()  # tuple of Strand objects
         if self._min_strand_count > len(strand_parts):
             raise TrunkError(
-                f"Atom strands '{atom.strands}' has {len(strand_parts)} strand(s), "
+                f"Atom strands '{atom.way}' has {len(strand_parts)} strand(s), "
                 f"but this trunk's structure requires at least {self._min_strand_count}."
             )
         segments = []
         for part in self._structure:
             if part == PART_STRANDS:
-                segments.append(str(atom.strands))
+                segments.append(str(atom.way))
             elif part == PART_YEAR:
                 segments.append(atom.zulu.str.year)
             elif part == PART_MONTH:
@@ -373,7 +373,7 @@ class Trunk:
                 raise TrunkError(
                     f"Invalid part {part!r}. Valid parts: {VALID_PARTS}"
                 )
-        strands = Strands(f"{TRUNK_PREFIX}__{name}")
+        strands = Way(f"{TRUNK_PREFIX}__{name}")
         atom = Atom(strands)
         root.create()
         settings_folder = Folder(root / SETTINGS_FOLDER)
@@ -507,7 +507,7 @@ class Trunk:
         segments = []
         for part in self._structure:
             if part == PART_STRANDS:
-                segments.append(str(atom.strands))
+                segments.append(str(atom.way))
             elif part == PART_YEAR:
                 segments.append(atom.zulu.str.year)
             elif part == PART_MONTH:
