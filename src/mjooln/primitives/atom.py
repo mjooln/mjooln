@@ -175,7 +175,9 @@ class Atom:
             dates_before_times=dates_before_times,
             join=join,
         )
-        strandparts = self.way.parts(selector=strand_parts, join=join)
+        strandparts = self.way.strands[strand_parts] if strand_parts is not None else self.way.strands
+        if join:
+            strandparts = (self.way.SEPARATOR.join(str(s) for s in strandparts),)
         if strands_before_datetimes:
             parts = list(strandparts) + list(zuluparts)
         else:

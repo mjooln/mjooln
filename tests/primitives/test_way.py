@@ -39,29 +39,26 @@ class TestStrandsCreation:
         assert repr(Way("a__b")) == "Strands('a__b')"
 
 
-class TestStrandsParts:
+class TestWayStrands:
 
-    def test_parts_returns_strands(self):
+    def test_strands_returns_strands(self):
         s = Way("user_one__user_two__user_three")
-        parts = s.parts()
-        assert len(parts) == 3
-        assert parts[0] == "user_one"
-        assert parts[1] == "user_two"
-        assert parts[2] == "user_three"
-        assert all(isinstance(p, Strand) for p in parts)
+        strands = s.strands
+        assert len(strands) == 3
+        assert strands[0] == "user_one"
+        assert strands[1] == "user_two"
+        assert strands[2] == "user_three"
+        assert all(isinstance(p, Strand) for p in strands)
 
-    def test_parts_selector(self):
+    def test_getitem_int(self):
         s = Way("a__b__c")
-        assert s.parts(selector=0) == (Strand("a"),)
-        assert s.parts(selector=-1) == (Strand("c"),)
+        assert s[0] == Strand("a")
+        assert s[-1] == Strand("c")
 
-    def test_parts_slice(self):
+    def test_getitem_slice(self):
         s = Way("a__b__c__d")
-        assert s.parts(selector=slice(1, 3)) == (Strand("b"), Strand("c"))
-
-    def test_parts_join(self):
-        s = Way("a__b__c")
-        assert s.parts(join=True) == "a__b__c"
+        assert s[1:3] == Way("b__c")
+        assert s[:-1] == Way("a__b__c")
 
     def test_first_last(self):
         s = Way("alpha__beta__gamma")

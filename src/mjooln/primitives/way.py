@@ -63,38 +63,40 @@ class Way(str):
     def __repr__(self) -> str:
         return f"Strands('{self}')"
 
-    def parts(self, selector: int | slice | None = None, join: bool = False):
-        elements = tuple(Strand(p) for p in self.split(self.SEPARATOR))
-        if selector is None:
-            selected = elements
-        elif isinstance(selector, slice):
-            selected = elements[selector]
-        else:
-            selected = (elements[selector],)
-        if join:
-            return self.SEPARATOR.join(str(s) for s in selected)
-        return selected
+    @property
+    def strands(self) -> tuple["Strand", ...]:
+        return tuple(Strand(p) for p in self.split(self.SEPARATOR))
+
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            selected = self.strands[key]
+            if not selected:
+                return None
+            return Way(selected)
+        if isinstance(key, int):
+            return self.strands[key]
+        return NotImplemented
 
     @property
     def first(self) -> Strand:
-        return self.parts()[0]
+        return self.strands[0]
 
     @property
     def last(self) -> Strand:
-        return self.parts()[-1]
+        return self.strands[-1]
 
     @property
     def count(self) -> int:
-        return len(self.parts())
+        return len(self.strands)
 
     def filter(self, predicate: Callable) -> "Way | None":
-        kept = tuple(p for p in self.parts() if predicate(p))
+        kept = tuple(p for p in self.strands if predicate(p))
         if not kept:
             return None
         return Way(kept)
 
     def map(self, func: Callable) -> "Way | None":
-        mapped = tuple(Strand(func(p)) for p in self.parts())
+        mapped = tuple(Strand(func(p)) for p in self.strands)
         if not mapped:
             return None
         return Way(mapped)
@@ -102,7 +104,7 @@ class Way(str):
     def unique(self) -> "Way | None":
         seen: set[str] = set()
         kept = []
-        for p in self.parts():
+        for p in self.strands:
             if str(p) not in seen:
                 seen.add(str(p))
                 kept.append(p)
@@ -111,24 +113,24 @@ class Way(str):
         return Way(tuple(kept))
 
     def __invert__(self) -> "Way":
-        return Way(tuple(reversed(self.parts())))
+        return Way(tuple(reversed(self.strands)))
 
     def __add__(self, other):
         if isinstance(other, Way):
-            return Way(self.parts() + other.parts())
+            return Way(self.strands + other.strands)
         if isinstance(other, (Strand, str)):
-            return Way(self.parts() + (Strand(other),))
+            return Way(self.strands + (Strand(other),))
         return NotImplemented
 
     def __radd__(self, other):
         if isinstance(other, Way):
             return other.__add__(self)
         if isinstance(other, (Strand, str)):
-            return Way((Strand(other),) + self.parts())
+            return Way((Strand(other),) + self.strands)
         return NotImplemented
 
     def __sub__(self, other) -> "Way | None":
-        elements = list(self.parts())
+        elements = list(self.strands)
         if elements and str(elements[-1]) == str(other):
             elements.pop()
             if not elements:
