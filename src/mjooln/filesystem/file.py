@@ -184,14 +184,6 @@ class File(Path):
             name = name[1:]  # Remove leading dot
         return name.split('.')[0]
 
-    @property
-    def name_parts(self) -> list[str]:
-        """Get filename parts split by dots, ignoring the first dot if exists"""
-        name = self.name
-        if self.is_hidden:
-            name = name[1:]
-        return name.split('.')
-
     def touch(self):  # type: ignore[override]
         """
         Create empty file if it does not exist already
@@ -250,9 +242,6 @@ class File(Path):
             if fi != self:
                 yield fi
 
-    def list_siblings(self):
-        return list(self.siblings())
-
     def new_sibling(self, name):
         """
         Create a new file path in same folder as current file
@@ -276,12 +265,6 @@ class File(Path):
             self.unlink()
         elif not missing_ok:
             raise FileError(f"Tried to delete file that doesn't exist: {self}")
-
-    def delete_if_exists(self):
-        """
-        Delete file if exists
-        """
-        self.delete(missing_ok=True)
 
     def write(
             self,

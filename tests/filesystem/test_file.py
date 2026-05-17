@@ -244,7 +244,7 @@ class TestFileSiblings:
         for name in ("a.txt", "b.txt", "c.txt"):
             File(str(tmp_path / name)).write("x")
         fi = File(str(tmp_path / "a.txt"))
-        sibs = fi.list_siblings()
+        sibs = list(fi.siblings())
         names = {s.name for s in sibs}
         assert "b.txt" in names
         assert "c.txt" in names
