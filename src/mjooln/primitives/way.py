@@ -64,7 +64,7 @@ class Way(str):
         return str.__new__(cls, text)
 
     def __repr__(self) -> str:
-        return f"Strands('{self}')"
+        return f"Way('{self}')"
 
     @property
     def strands(self) -> tuple["Strand", ...]:
