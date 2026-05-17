@@ -33,25 +33,7 @@ from mjooln.primitives import Way
 class Folder(Path):
     _logger = logging.getLogger(f"{__name__}.Folder")
 
-    @classmethod
-    def home(cls):
-        """Get path to user home folder
 
-        :return: Home folder path
-        :rtype: Folder
-        """
-        return Folder(os.path.expanduser("~"))
-
-    @classmethod
-    def current(cls):
-        """Get current folder path
-
-        Wrapper for ``os.getcwd()``
-
-        :return: Path to current folder
-        :rtype: Folder
-        """
-        return cls(os.getcwd())
 
     @classmethod
     def temp(cls, prefix: str = 'mjooln_', suffix: str = '') -> "Folder":
