@@ -668,7 +668,7 @@ class File(Path):
         if self.is_encrypted:
             raise FileError(f"File is already encrypted: {self}")
         self._logger.debug(f"Encrypt file: {self}")
-        encrypted_file = File(f"{self}.{CRYPT__DEFAULT_ENCRYPTION}")
+        encrypted_file = File(f"{self}.{ENCRYPTION__DEFAULT}")
         data = self._read(mode="rb")
         encrypted = Crypt.encrypt(data, crypt_key)
         encrypted_file._write(encrypted, mode="wb")
@@ -691,7 +691,7 @@ class File(Path):
             raise FileError(f"File is not encrypted: {self}")
 
         self._logger.debug(f"Decrypt file: {self}")
-        decrypted_file: File = File(str(self).replace("." + CRYPT__DEFAULT_ENCRYPTION, ""))
+        decrypted_file: File = File(str(self).replace("." + ENCRYPTION__DEFAULT, ""))
         data = self._read(mode="rb")
         decrypted = Crypt.decrypt(data, crypt_key)
         decrypted_file._write(decrypted, mode="wb")
