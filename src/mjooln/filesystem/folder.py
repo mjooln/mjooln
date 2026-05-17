@@ -369,9 +369,6 @@ class Folder(Path):
         """
         return self.walk(include_files=True, include_folders=False, include_hidden=include_hidden)
 
-    def hidden_files(self):
-        return (f for f in self.files(include_hidden=True) if f.is_hidden)
-
     def folders(self, include_hidden: bool = False):
         """
         Generator listing all folders in this folder recursively
@@ -380,9 +377,6 @@ class Folder(Path):
         :rtype: generator
         """
         return self.walk(include_files=False, include_folders=True, include_hidden=include_hidden)
-
-    def hidden_folders(self):
-        return (f for f in self.folders(include_hidden=True) if f.is_hidden)
 
     def count(self, files: bool = True, folders: bool = True, include_hidden: bool = False):
         """
@@ -410,28 +404,6 @@ class Folder(Path):
                 else:
                     count += sum(1 for f in fis if not f.startswith("."))
         return count
-
-    def count_files(self):
-        """
-        Count number of files recursively
-
-        .. note:: Links will also be included
-
-        :return: Number of files in folder
-        :rtype: int
-        """
-        return self.count(files=True, folders=False)
-
-    def count_folders(self):
-        """
-        Count number of folders recursively
-
-        .. note:: Links will also be included
-
-        :return: Number of folders in folder
-        :rtype: int
-        """
-        return self.count(files=False, folders=True)
 
     def disk_usage(self, include_folders: bool = False, include_files: bool = True):
         """

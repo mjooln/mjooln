@@ -130,19 +130,6 @@ class TestFolderContents:
         assert len(folders) == 2
         assert all(isinstance(f, Folder) for f in folders)
 
-    def test_count_files(self, tmp_path):
-        fo = Folder(str(tmp_path))
-        (tmp_path / "a.txt").write_text("a")
-        sub = tmp_path / "sub"
-        sub.mkdir()
-        (sub / "b.txt").write_text("b")
-        assert fo.count_files() == 2
-
-    def test_count_folders(self, tmp_path):
-        fo = Folder(str(tmp_path))
-        (tmp_path / "sub1").mkdir()
-        (tmp_path / "sub1" / "sub2").mkdir()
-        assert fo.count_folders() == 2
 
 
 class TestFolderProperties:
@@ -188,14 +175,13 @@ class TestFolderWalkGenerators:
         sub = tmp_path / "sub"
         sub.mkdir()
         (sub / "b.txt").write_text("b")
-        # count_files uses os.walk directly, bypassing the File(root, x) bug
-        assert fo.count_files() == 2
+        assert fo.count(files=True, folders=False) == 2
 
     def test_folders_generator(self, tmp_path):
         fo = Folder(str(tmp_path))
         (tmp_path / "sub1").mkdir()
         (tmp_path / "sub1" / "sub2").mkdir()
-        assert fo.count_folders() == 2
+        assert fo.count(files=False, folders=True) == 2
 
     def test_list_recursive(self, tmp_path):
         fo = Folder(str(tmp_path))
