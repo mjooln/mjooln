@@ -33,10 +33,8 @@ from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Serializer
 from mjooln.trunk import Trunk, TrunkError
 
-HOME = Folder(HOME)
 
 __all__ = [
-    "HOME",
     "Word",
     "Strand",
     "Way",

@@ -23,6 +23,8 @@ import shutil
 import logging
 import tempfile
 
+from mjooln.primitives.strand import Strand
+
 from .path import Path
 from mjooln.exception import FolderError, PathError, FileError
 from mjooln.primitives import Way
@@ -34,8 +36,6 @@ class Folder(Path):
     @classmethod
     def home(cls):
         """Get path to user home folder
-
-        Wrapper for ``os.path.expanduser()``
 
         :return: Home folder path
         :rtype: Folder
@@ -89,8 +89,10 @@ class Folder(Path):
     def __truediv__(self, other):
         from mjooln import Word
 
-        if isinstance(other, str) or isinstance(other, Word) or isinstance(other, Way):
+        if isinstance(other, str) or isinstance(other, Word) or isinstance(other, Strand):
             return self.append(other)
+        elif isinstance(other, Way):
+            return self.append(other.with_separator("/"))
         return NotImplemented
 
     def __mul__(self, other):
@@ -156,9 +158,14 @@ class Folder(Path):
         else:
             return Folder(self.joinpath(*[str(x) for x in args]))
 
+    @property
     def siblings(self):
         fos = self.parent.list_folders()
         return [x for x in fos if x != self]
+
+    @property
+    def children(self):
+        return self.parent.list_folders()
 
     def file(self, name: str):
         """

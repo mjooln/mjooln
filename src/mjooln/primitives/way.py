@@ -46,6 +46,9 @@ class Way(str):
     @classmethod
     def matches(cls, value: str) -> bool:
         return isinstance(value, str) and bool(cls._REGEX.fullmatch(value))
+    
+    def with_separator(self, separator: str) -> str:
+        return separator.join(self.strands)
 
     def __new__(cls, value, *more) -> "Way":
         if more:
