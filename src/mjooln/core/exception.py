@@ -105,3 +105,7 @@ class FileError(MjoolnException):
     """
 
     pass
+
+
+class TrunkError(MjoolnException):
+    pass

@@ -5,37 +5,15 @@ import tomllib
 from mjooln.filesystem import Folder, File
 from mjooln.primitives import Atom, Zulu, Way
 from mjooln.exception import MjoolnException, AtomError
+from mjooln.primitives.strand import Strand
 
 
 _logger = logging.getLogger(__name__)
 
-# Reserved way prefix for all trunk atoms
-TRUNK_PREFIX = "trunk"
-
-# Hidden settings folder inside every trunk root
-SETTINGS_FOLDER = ".trunk"
-SETTINGS_FILE = "settings.toml"
-
-# Valid time-based structure parts
-PART_YEAR = "year"
-PART_MONTH = "month"
-PART_DAY = "day"
-PART_HOUR = "hour"
-_TIME_PARTS = {PART_YEAR, PART_MONTH, PART_DAY, PART_HOUR}
-
-# strandN parts: strand1, strand2, ...  (1-based, no leading zeros)
-_STRAND_N_RE = re.compile(r'^strand([1-9]\d*)$')
-
-DEFAULT_STRUCTURE = [PART_YEAR, PART_MONTH, PART_DAY]
-DEFAULT_EXTENSION = ".json"
+# Reserved strand prefix for all trunk atoms
+TRUNK = Strand("trunk")
 
 
-def _is_valid_part(part: str) -> bool:
-    return part in _TIME_PARTS or part == "strands" or _STRAND_N_RE.match(part) is not None
-
-
-class TrunkError(MjoolnException):
-    pass
 
 
 class Trunk:
