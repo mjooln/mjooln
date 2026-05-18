@@ -13,11 +13,11 @@ _logger = logging.getLogger(__name__)
 
 # Reserved strand prefix for all trunk atoms
 
-_TRUNK = Strand("t_r_u_n_k")
+_STRAND = Strand("t_r_u_n_k")
 _SETTINGS_FOLDER = ".trunk"
 _REGISTRY = Folder(HOME) / "trunks"
 _REGISTRY.touch()
-_DEFAULT_STRUCTURE = ["year", "month", "day", "strand1", "strand2"]
+_DEFAULT_STRUCTURE = ["year", "month", "day", "strands"]
 
 
 class Trunk:
@@ -29,6 +29,10 @@ class Trunk:
     def is_trunk(cls, folder: Folder | str) -> bool:
         """Check if a trunk exists at the given folder path."""
         return Folder(folder).append(_SETTINGS_FOLDER).exists()
+    
+    # TODO: Make .get() from registry. Using find in fiber.
+    # TODO: Make find() using search to find the right one
+
 
     @classmethod
     def search(cls, folder: Folder | str) -> list["Trunk"]:
@@ -62,7 +66,7 @@ class Trunk:
             raise TrunkError(f"Trunk already exists at: {root}")
 
         fiber = Fiber(
-            atom=Atom(Way(_TRUNK, Strand(strand))),
+            atom=Atom(Way(_STRAND, Strand(strand))),
             folder=root / _SETTINGS_FOLDER,
             extension="toml",
         )
@@ -89,7 +93,7 @@ class Trunk:
             )
         self._root = folder
         self._strand = Strand(folder.name)
-        self._way = Way(_TRUNK, self._strand)
+        self._way = Way(_STRAND, self._strand)
         self._fiber = Fiber.find(folder / _SETTINGS_FOLDER, self._way, "toml")
         settings = Toml.read(self._fiber.file)
         self._atom = Atom.from_seed(settings["trunk"]["atom"])
