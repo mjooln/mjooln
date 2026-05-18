@@ -83,6 +83,14 @@ class Way(str):
     @property
     def first(self) -> Strand:
         return self.strands[0]
+    
+    @property
+    def second(self) -> Strand:
+        return self.strands[1] if len(self.strands) > 1 else None
+    
+    @property
+    def third(self) -> Strand:
+        return self.strands[2] if len(self.strands) > 2 else None
 
     @property
     def last(self) -> Strand:

@@ -1,6 +1,4 @@
 import logging
-import re
-import tomllib
 
 from mjooln.core import MjoolnException, AtomError
 from mjooln.core.exception import TrunkError
@@ -15,13 +13,13 @@ _logger = logging.getLogger(__name__)
 
 # Reserved strand prefix for all trunk atoms
 
+TRUNK = Strand("t_r_u_n_k")
+SETTINGS_FOLDER = ".trunk"
+REGISTRY = Folder(HOME) / "trunks"
+REGISTRY.touch()
 
 class Trunk:
 
-    TRUNK = Strand("t_r_u_n_k")
-    SETTINGS_FOLDER = ".trunk"
-    REGISTRY = Folder(HOME) / "trunks"
-    REGISTRY.touch()
 
     DEFAULT_STRUCTURE = ["year", "month", "day", "strand1", "strand2"]
 
@@ -32,7 +30,27 @@ class Trunk:
     @classmethod
     def is_trunk(cls, folder: Folder | str) -> bool:
         """Check if a trunk exists at the given folder path."""
-        return Folder(folder).append(cls.SETTINGS_FOLDER).exists()
+        return Folder(folder).append(SETTINGS_FOLDER).exists()
+    
+    @classmethod
+    def search(cls, folder: Folder | str) -> list["Trunk"]:
+        """Search for trunks under the given folder path."""
+        folder = Folder(folder)
+        trunks = []
+        for fo in folder.walk(include_folders=True, include_files=False,
+                              include_hidden=True):
+             if cls.is_trunk(fo):
+                try:
+                    trunks.append(cls(fo))
+                except TrunkError as e:
+                    _logger.warning(f"Skipping invalid trunk at {fo}: {e}")
+        for sub in folder.list_folders():
+            if cls.is_trunk(sub):
+                try:
+                    trunks.append(cls(sub))
+                except TrunkError as e:
+                    _logger.warning(f"Skipping invalid trunk at {sub}: {e}")
+        return trunks
 
     @classmethod
     def create(
@@ -48,8 +66,8 @@ class Trunk:
             raise TrunkError(f"Trunk already exists at: {root}")
         
         fiber = Fiber(
-            atom=Atom(Way(cls.TRUNK, Strand(strand))),
-            folder=root / cls.SETTINGS_FOLDER,
+            atom=Atom(Way(TRUNK, Strand(strand))),
+            folder=root / SETTINGS_FOLDER,
             extension="toml",
         )
         fiber.file.folder.touch()
@@ -61,7 +79,7 @@ class Trunk:
             }
         })
 
-        fiber.file.copy(cls.REGISTRY)
+        fiber.file.copy(REGISTRY)
 
     def __init__(self, folder: Folder | str):
         folder = Folder(folder)
@@ -71,15 +89,24 @@ class Trunk:
                 f"Use Trunk.create() to initialise a new trunk."
             )
         self._root = folder
-        self._way = Way(self.TRUNK, Strand(folder.name))
-        self._fiber = Fiber.find(folder / self.SETTINGS_FOLDER, self._way, "toml")
+        self._strand = Strand(folder.name)
+        self._way = Way(TRUNK, self._strand)
+        self._fiber = Fiber.find(folder / SETTINGS_FOLDER, self._way, "toml")
         settings = Toml.read(self._fiber.file)
         self._atom = Atom.from_seed(settings["trunk"]["atom"])
         self._structure = settings["trunk"]["structure"]
+        if not self._strand == self._atom.way.second:
+            raise TrunkError(
+                f"Strand mismatch: {self._strand} != {self._atom.way.second}"
+            )
 
     @property
     def root(self) -> Folder:
         return self._root
+    
+    @property
+    def strand(self) -> Strand:
+        return self._strand
     
     @property
     def way(self) -> Way:

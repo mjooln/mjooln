@@ -303,7 +303,7 @@ class Folder(Path):
         """
         return self.list(pattern=pattern, recursive=recursive, files=False)
 
-    def walk(self, include_files: bool = True, include_folders: bool = True, include_hidden: bool = False):
+    def walk(self, include_files: bool = True, include_folders: bool = True, include_hidden: bool = False, include_visible: bool=True):
         """
         Generator listing all files and folders in this folder recursively
 
@@ -320,7 +320,7 @@ class Folder(Path):
                         fo = Folder(root, x)
                         if fo.is_hidden and include_hidden:
                             yield fo
-                        elif not fo.is_hidden:
+                        elif not fo.is_hidden and include_visible:
                             yield fo
                     except Exception as e:
                         self._logger.warning(f"Skipping folder {x}: {e}")
@@ -330,7 +330,7 @@ class Folder(Path):
                         fi = File(root, x)
                         if fi.is_hidden and include_hidden:
                             yield fi
-                        elif not fi.is_hidden:
+                        elif not fi.is_hidden and include_visible:
                             yield fi
                     except Exception as e:
                         self._logger.warning(f"Skipping file {x}: {e}")
