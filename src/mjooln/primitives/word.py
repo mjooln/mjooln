@@ -40,7 +40,7 @@ class Word(str):
       ~word        ->  Word      (reverse the string)
     """
 
-    REGEX = r'^[a-z0-9]+$'
+    REGEX = r"^[a-z0-9]+$"
     _REGEX = re.compile(REGEX)
 
     @classmethod
@@ -72,6 +72,7 @@ class Word(str):
     def __add__(self, other):
         """word + word/str -> Strand (joined with _)"""
         from mjooln.primitives.strand import Strand
+
         if isinstance(other, (Word, str)):
             return Strand(f"{self}_{other}")
         return NotImplemented
@@ -79,6 +80,7 @@ class Word(str):
     def __radd__(self, other):
         """str/word + word -> Strand (joined with _)"""
         from mjooln.primitives.strand import Strand
+
         if isinstance(other, (Word, str)):
             return Strand(f"{other}_{self}")
         return NotImplemented

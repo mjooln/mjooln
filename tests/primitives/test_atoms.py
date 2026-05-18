@@ -19,7 +19,6 @@ A3 = Atom.from_seed(
 
 
 class TestAtomsList:
-
     def test_len(self):
         ats = Atoms([A1, A2, A3])
         assert len(ats) == 3
@@ -65,7 +64,6 @@ class TestAtomsList:
 
 
 class TestAtomsFilter:
-
     def test_filter_by_strands(self):
         ats = Atoms([A1, A2, A3])
         filtered = ats.filter(strands=S1)
@@ -90,7 +88,6 @@ class TestAtomsFilter:
 
 
 class TestAtomsKeys:
-
     def test_keys_returns_strands(self):
         ats = Atoms([A1, A2, A3])
         keys = ats.keys()

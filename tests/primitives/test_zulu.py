@@ -8,7 +8,6 @@ from mjooln import Zulu
 
 
 class TestZuluConstructor:
-
     def test_now(self):
         z = Zulu()
         assert isinstance(z, Zulu)
@@ -61,7 +60,6 @@ class TestZuluConstructor:
 
 
 class TestZuluSeed:
-
     def test_str_is_seed(self):
         z = Zulu(2020, 1, 1)
         assert str(z) == "20200101T000000u000000Z"
@@ -110,7 +108,6 @@ class TestZuluSeed:
 
 
 class TestZuluIso:
-
     def test_is_iso(self):
         assert Zulu.is_iso("2020-01-01T00:00:00+00:00")
         assert Zulu.is_iso("2020-01-01T00:00:00.000000+00:00")
@@ -134,7 +131,6 @@ class TestZuluIso:
 
 
 class TestZuluEpoch:
-
     def test_epoch(self):
         z = Zulu(2020, 1, 1)
         epoch = z.epoch()
@@ -152,7 +148,6 @@ class TestZuluEpoch:
 
 
 class TestZuluRepr:
-
     def test_repr_date_only(self):
         z = Zulu(2020, 1, 1)
         assert repr(z) == "Zulu(2020, 1, 1)"
@@ -167,7 +162,6 @@ class TestZuluRepr:
 
 
 class TestZuluStrHelper:
-
     def test_str_year(self):
         z = Zulu(2019, 5, 5)
         assert z.str.year == "2019"
@@ -200,7 +194,6 @@ class TestZuluStrHelper:
 
 
 class TestZuluSegments:
-
     def test_segments_default(self):
         z = Zulu(2023, 10, 15, 8, 30, 45)
         assert z.segments() == ["2023", "10", "15", "08", "30", "45"]
@@ -228,7 +221,6 @@ class TestZuluSegments:
 
 
 class TestZuluAdd:
-
     def test_add_days(self):
         z = Zulu(2020, 1, 1)
         z2 = z.add(days=2)

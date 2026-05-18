@@ -5,7 +5,6 @@ from mjooln.primitives.strand import Strand
 
 
 class TestWordCreation:
-
     def test_valid_word(self):
         assert Word("user") == "user"
         assert Word("user123") == "user123"
@@ -49,7 +48,6 @@ class TestWordCreation:
 
 
 class TestWordAdd:
-
     def test_word_plus_word_gives_strand(self):
         result = Word("user") + Word("profile")
         assert isinstance(result, Strand)
@@ -67,7 +65,6 @@ class TestWordAdd:
 
 
 class TestWordProperties:
-
     def test_is_numeric(self):
         assert Word("123").is_numeric
         assert not Word("abc").is_numeric

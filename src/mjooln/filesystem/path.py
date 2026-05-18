@@ -24,7 +24,7 @@ import os
 import sys
 
 # In Python 3.11, we need to subclass the concrete path class, not Path
-if os.name == 'nt':
+if os.name == "nt":
     from pathlib import WindowsPath as _PathBase
 else:
     from pathlib import PosixPath as _PathBase
@@ -40,15 +40,15 @@ class Path(_PathBase):
     @classmethod
     def platform(cls):
         """Get platform name"""
-        if os.name == 'posix':
-            return cls.LINUX if 'linux' in sys.platform else cls.OSX
+        if os.name == "posix":
+            return cls.LINUX if "linux" in sys.platform else cls.OSX
         return cls.WINDOWS
 
     def __new__(cls, *args, **kwargs):
         # Handle empty args
         if not args:
             args = (os.getcwd(),)
-        
+
         # Handle Path instances (glass pattern)
         if len(args) == 1 and isinstance(args[0], cls):
             return args[0]

@@ -24,7 +24,7 @@ import logging
 import os
 import shutil
 
-from mjooln.core import (ENCRYPTION__SALT, ENCRYPTION__DEFAULT)
+from mjooln.core import ENCRYPTION__SALT, ENCRYPTION__DEFAULT
 
 from mjooln.exception import FileError
 from mjooln.encryption import Crypt
@@ -107,6 +107,7 @@ class File(Path):
     .. warning:: \'123\' is not a real password
 
     """
+
     _salt = ENCRYPTION__SALT
 
     _logger = logging.getLogger(f"{__name__}.File")
@@ -119,7 +120,9 @@ class File(Path):
         return Folder.home().file(name)
 
     @classmethod
-    def _crypt_key(cls, crypt_key: bytes | None = None, password: str | None = None):
+    def _crypt_key(
+        cls, crypt_key: bytes | None = None, password: str | None = None
+    ):
         if crypt_key is None and password is None:
             raise FileError("crypt_key or password missing")
         elif crypt_key is not None and password is not None:
@@ -182,7 +185,7 @@ class File(Path):
         name = self.name
         if self.is_hidden:
             name = name[1:]  # Remove leading dot
-        return name.split('.')[0]
+        return name.split(".")[0]
 
     def touch(self):  # type: ignore[override]
         """
@@ -210,7 +213,7 @@ class File(Path):
                         f"Use delete() to delete a non-empty file"
                     )
 
-    def checksum(self, algorithm: str = 'sha256') -> str:
+    def checksum(self, algorithm: str = "sha256") -> str:
         """
         Calculate file checksum using specified algorithm
 
@@ -218,7 +221,9 @@ class File(Path):
         :return: Hexadecimal checksum string
         """
         if not self.exists():
-            raise FileError(f"Cannot make checksum if file does not exist: {self}")
+            raise FileError(
+                f"Cannot make checksum if file does not exist: {self}"
+            )
 
         hash_obj = hashlib.new(algorithm)
         with open(self, "rb") as file:
@@ -230,12 +235,12 @@ class File(Path):
     @property
     def sha256(self) -> str:
         """Get SHA-256 checksum"""
-        return self.checksum('sha256')
+        return self.checksum("sha256")
 
     @property
     def sha512(self) -> str:
         """Get SHA-512 checksum"""
-        return self.checksum('sha512')
+        return self.checksum("sha512")
 
     def siblings(self):
         for fi in self.folder.list_files():
@@ -267,12 +272,12 @@ class File(Path):
             raise FileError(f"Tried to delete file that doesn't exist: {self}")
 
     def write(
-            self,
-            data,
-            mode="w",
-            crypt_key: bytes | None = None,
-            password: str | None = None,
-            **kwargs,
+        self,
+        data,
+        mode="w",
+        crypt_key: bytes | None = None,
+        password: str | None = None,
+        **kwargs,
     ):
         """
         Write data to file
@@ -308,12 +313,12 @@ class File(Path):
             self._write(data, mode=mode)
 
     def write_json(
-            self,
-            data: dict,
-            human: bool = False,
-            crypt_key: bytes | None = None,
-            password: str | None = None,
-            **kwargs,
+        self,
+        data: dict,
+        human: bool = False,
+        crypt_key: bytes | None = None,
+        password: str | None = None,
+        **kwargs,
     ):
         """
         Write dictionary to JSON file
@@ -339,11 +344,11 @@ class File(Path):
         self.write(data, mode="w", crypt_key=crypt_key, password=password)
 
     def write_yaml(
-            self,
-            data: dict,
-            crypt_key: bytes | None = None,
-            password: str | None = None,
-            **kwargs,
+        self,
+        data: dict,
+        crypt_key: bytes | None = None,
+        password: str | None = None,
+        **kwargs,
     ):
         """
         Write dictionary to YAML file
@@ -363,7 +368,9 @@ class File(Path):
         :param password: Password (will use class salt)
         :type password: str
         """
-        raise NotImplementedError("YAML support has been removed; use write_json() instead")
+        raise NotImplementedError(
+            "YAML support has been removed; use write_json() instead"
+        )
 
     def _write(self, data, mode="w"):
         with open(self, mode=mode) as f:
@@ -393,12 +400,12 @@ class File(Path):
         return "b" in mode
 
     def read(
-            self,
-            mode="r",
-            crypt_key: bytes | None = None,
-            password: str | None = None,
-            *args,
-            **kwargs,
+        self,
+        mode="r",
+        crypt_key: bytes | None = None,
+        password: str | None = None,
+        *args,
+        **kwargs,
     ):
         """
         Read file
@@ -418,7 +425,9 @@ class File(Path):
         :rtype: str or bytes
         """
         if not self.exists():
-            raise FileError(f"Cannot read from file that does not exist: {self}")
+            raise FileError(
+                f"Cannot read from file that does not exist: {self}"
+            )
         if self.is_encrypted:
             crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
 
@@ -442,10 +451,10 @@ class File(Path):
         return data
 
     def read_json(
-            self,
-            crypt_key: bytes | None = None,
-            password: str | None = None,
-            **kwargs,
+        self,
+        crypt_key: bytes | None = None,
+        password: str | None = None,
+        **kwargs,
     ):
         """
         Read json file
@@ -463,10 +472,10 @@ class File(Path):
         return Serializer.json_loads(data)
 
     def read_yaml(
-            self,
-            crypt_key: bytes | None = None,
-            password: str | None = None,
-            **kwargs,
+        self,
+        crypt_key: bytes | None = None,
+        password: str | None = None,
+        **kwargs,
     ):
         """
         Read json file
@@ -480,7 +489,9 @@ class File(Path):
         :return: Dictionary of YAML content
         :rtype: dict
         """
-        raise NotImplementedError("YAML support has been removed; use read_json() instead")
+        raise NotImplementedError(
+            "YAML support has been removed; use read_json() instead"
+        )
 
     def _read(self, mode="r"):
         with open(self, mode=mode) as f:
@@ -563,7 +574,12 @@ class File(Path):
         shutil.move(self, new_file)
         return new_file
 
-    def copy(self, new_folder: str | Folder, new_name: str | None = None, overwrite: bool = False):
+    def copy(
+        self,
+        new_folder: str | Folder,
+        new_name: str | None = None,
+        overwrite: bool = False,
+    ):
         """
         Copy file to a new folder, and optionally give it a new name
 
@@ -579,7 +595,9 @@ class File(Path):
         """
         new_folder = Folder(new_folder)
         if self.folder == new_folder and new_name is None:
-            raise FileError(f"Cannot copy a file to the same folder: {new_folder}")
+            raise FileError(
+                f"Cannot copy a file to the same folder: {new_folder}"
+            )
         new_folder.touch()
         if new_name:
             new_file = new_folder * new_name
@@ -615,7 +633,9 @@ class File(Path):
             self.delete()
         return new_file
 
-    def decompress(self, delete_original: bool = True, replace_if_exists: bool = True):
+    def decompress(
+        self, delete_original: bool = True, replace_if_exists: bool = True
+    ):
         """
         Decompress file
 
@@ -691,7 +711,9 @@ class File(Path):
             raise FileError(f"File is not encrypted: {self}")
 
         self._logger.debug(f"Decrypt file: {self}")
-        decrypted_file: File = File(str(self).replace("." + ENCRYPTION__DEFAULT, ""))
+        decrypted_file: File = File(
+            str(self).replace("." + ENCRYPTION__DEFAULT, "")
+        )
         data = self._read(mode="rb")
         decrypted = Crypt.decrypt(data, crypt_key)
         decrypted_file._write(decrypted, mode="wb")

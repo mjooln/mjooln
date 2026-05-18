@@ -7,7 +7,6 @@ from mjooln.exception import BadStrand
 
 
 class TestStrandCreation:
-
     def test_valid_strand(self):
         s = Strand("user_profile")
         assert s == "user_profile"
@@ -46,7 +45,6 @@ class TestStrandCreation:
 
 
 class TestStrandWords:
-
     def test_words_returns_words(self):
         s = Strand("user_profile_data")
         words = s.words
@@ -77,7 +75,6 @@ class TestStrandWords:
 
 
 class TestStrandOperators:
-
     def test_add_strand_promotes_to_strands(self):
         s1 = Strand("user")
         s2 = Strand("profile")
@@ -108,7 +105,6 @@ class TestStrandOperators:
 
 
 class TestStrandMatches:
-
     def test_matches(self):
         assert Strand.matches("user_profile")
         assert Strand.matches("single")
@@ -117,10 +113,11 @@ class TestStrandMatches:
 
 
 class TestStrandUtilities:
-
     def test_filter(self):
         s = Strand("abc_def_ghi")
-        result = s.filter(lambda w: str(w).startswith("a") or str(w).startswith("g"))
+        result = s.filter(
+            lambda w: str(w).startswith("a") or str(w).startswith("g")
+        )
         assert result == "abc_ghi"
 
     def test_map(self):

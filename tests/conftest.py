@@ -17,7 +17,9 @@ def error():
 @pytest.fixture()
 def random_string(num_chars=1000):
     yield "".join(
-        random.choices(string.ascii_uppercase + string.digits + "\n", k=num_chars)
+        random.choices(
+            string.ascii_uppercase + string.digits + "\n", k=num_chars
+        )
     )
 
 
@@ -37,7 +39,9 @@ def dev_create_test_files(files, num_chars=1000):
 
     for file in files:
         text = "".join(
-            random.choices(string.ascii_uppercase + string.digits + "\n", k=num_chars)
+            random.choices(
+                string.ascii_uppercase + string.digits + "\n", k=num_chars
+            )
         )
         file.write(text)
     return files
@@ -95,5 +99,7 @@ def several_atom_files(tmp_folder):
         file = file.rename(new_name)
         tree.grow(file, delete_native=True)
     yield tree
-    tree.uproot(with_force=True, key=tree.atom.__key, identity=tree.atom.__identity)
+    tree.uproot(
+        with_force=True, key=tree.atom.__key, identity=tree.atom.__identity
+    )
     tmp_folder.empty(name=tmp_folder.name())

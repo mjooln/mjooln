@@ -19,10 +19,8 @@ _REGISTRY = Folder(HOME) / "trunks"
 _REGISTRY.touch()
 _DEFAULT_STRUCTURE = ["year", "month", "day", "strand1", "strand2"]
 
+
 class Trunk:
-
-
-
     # ------------------------------------------------------------------
     # Construction
     # ------------------------------------------------------------------
@@ -31,15 +29,19 @@ class Trunk:
     def is_trunk(cls, folder: Folder | str) -> bool:
         """Check if a trunk exists at the given folder path."""
         return Folder(folder).append(_SETTINGS_FOLDER).exists()
-    
+
     @classmethod
     def search(cls, folder: Folder | str) -> list["Trunk"]:
         """Search for trunks under the given folder path."""
         folder = Folder(folder)
         trunks = []
-        for fo in folder.walk(include_folders=True, include_files=False,
-                              include_hidden=True, include_visible=False):
-             if cls.is_trunk(fo):
+        for fo in folder.walk(
+            include_folders=True,
+            include_files=False,
+            include_hidden=True,
+            include_visible=False,
+        ):
+            if cls.is_trunk(fo):
                 try:
                     trunks.append(cls(fo))
                 except TrunkError as e:
@@ -49,7 +51,7 @@ class Trunk:
     @classmethod
     def create(
         cls,
-        strand: Strand|str,
+        strand: Strand | str,
         folder: Folder | str,
         structure: list[str] | None = None,
     ) -> "Trunk":
@@ -58,20 +60,23 @@ class Trunk:
 
         if cls.is_trunk(root):
             raise TrunkError(f"Trunk already exists at: {root}")
-        
+
         fiber = Fiber(
             atom=Atom(Way(_TRUNK, Strand(strand))),
             folder=root / _SETTINGS_FOLDER,
             extension="toml",
         )
         fiber.file.folder.touch()
-        Toml.write(fiber.file, {
-            "trunk": {
-                "strand": strand,
-                "atom": str(fiber.atom),
-                "structure": structure or _DEFAULT_STRUCTURE,
-            }
-        })
+        Toml.write(
+            fiber.file,
+            {
+                "trunk": {
+                    "strand": strand,
+                    "atom": str(fiber.atom),
+                    "structure": structure or _DEFAULT_STRUCTURE,
+                }
+            },
+        )
 
         fiber.file.copy(_REGISTRY)
 
@@ -97,20 +102,18 @@ class Trunk:
     @property
     def root(self) -> Folder:
         return self._root
-    
+
     @property
     def strand(self) -> Strand:
         return self._strand
-    
+
     @property
     def way(self) -> Way:
         return self._way
-    
+
     @property
     def atom(self) -> Atom:
         return self._atom
-    
-
 
     # def __init__(self, folder: Folder | str):
     #     folder = Folder(folder)
@@ -131,7 +134,6 @@ class Trunk:
     #     strand_count = trunk_cfg.get("strand_count")
     #     self._effective_structure: list[str] = self._expand_strands(self._structure, strand_count)
 
- 
     # # ------------------------------------------------------------------
     # # Properties
     # # ------------------------------------------------------------------

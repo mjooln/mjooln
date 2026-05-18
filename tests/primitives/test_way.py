@@ -6,7 +6,6 @@ from mjooln.exception import BadWay
 
 
 class TestStrandsCreation:
-
     def test_valid_strands(self):
         s = Way("user_one__user_two")
         assert s == "user_one__user_two"
@@ -40,7 +39,6 @@ class TestStrandsCreation:
 
 
 class TestWayStrands:
-
     def test_strands_returns_strands(self):
         s = Way("user_one__user_two__user_three")
         strands = s.strands
@@ -71,7 +69,6 @@ class TestWayStrands:
 
 
 class TestStrandsOperators:
-
     def test_add_strands(self):
         s1 = Way("alpha")
         s2 = Way("beta")
@@ -102,7 +99,6 @@ class TestStrandsOperators:
 
 
 class TestStrandsMatches:
-
     def test_matches(self):
         assert Way.matches("user_one__user_two")
         assert Way.matches("single_strand")
@@ -111,7 +107,6 @@ class TestStrandsMatches:
 
 
 class TestStrandsPromotion:
-
     def test_strand_plus_strand_gives_strands(self):
         s1 = Strand("user")
         s2 = Strand("admin")
@@ -121,10 +116,11 @@ class TestStrandsPromotion:
 
 
 class TestStrandsUtilities:
-
     def test_filter(self):
         s = Way("alpha__beta__gamma")
-        result = s.filter(lambda p: str(p).startswith("a") or str(p).startswith("g"))
+        result = s.filter(
+            lambda p: str(p).startswith("a") or str(p).startswith("g")
+        )
         assert result == "alpha__gamma"
 
     def test_unique(self):

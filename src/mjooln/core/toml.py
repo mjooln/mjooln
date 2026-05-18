@@ -4,7 +4,6 @@ from typing import Any
 
 
 class Toml:
-
     @staticmethod
     def read(path: str | Path) -> dict[str, Any]:
         with open(path, "rb") as f:
@@ -24,13 +23,21 @@ class Toml:
         elif isinstance(value, float):
             return repr(value)
         elif isinstance(value, str):
-            escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+            escaped = (
+                value.replace("\\", "\\\\")
+                .replace('"', '\\"')
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\t", "\\t")
+            )
             return f'"{escaped}"'
         elif isinstance(value, list):
             items = ", ".join(Toml._format_value(v) for v in value)
             return f"[{items}]"
         else:
-            raise TypeError(f"Unsupported TOML value type: {type(value).__name__}")
+            raise TypeError(
+                f"Unsupported TOML value type: {type(value).__name__}"
+            )
 
     @staticmethod
     def _dumps(data: dict[str, Any], prefix: str = "") -> str:

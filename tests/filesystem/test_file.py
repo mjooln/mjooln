@@ -94,6 +94,7 @@ class TestFileJson:
 
     def test_write_read_yaml_removed(self, tmp_path):
         import pytest
+
         fi = File(str(tmp_path / "data.yaml"))
         data = {"key": "value", "items": [1, 2, 3]}
         with pytest.raises(NotImplementedError):

@@ -131,7 +131,6 @@ class TestFolderContents:
         assert all(isinstance(f, Folder) for f in folders)
 
 
-
 class TestFolderProperties:
     def test_parent(self, tmp_path):
         fo = Folder(str(tmp_path / "child"))

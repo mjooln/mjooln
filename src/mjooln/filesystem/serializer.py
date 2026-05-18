@@ -25,7 +25,6 @@ from mjooln.core import PRIMITIVES__STRAND_SEPARATOR
 
 
 class Serializer:
-
     SEP = PRIMITIVES__STRAND_SEPARATOR
 
     @classmethod
@@ -37,6 +36,7 @@ class Serializer:
             Serializer.to_flat({"a": {"b": 1}, "c": 2})
                 {"a__b": 1, "c": 2}
         """
+
         def _flatten(prefix: str, value: Any, out: Dict[str, Any]) -> None:
             if isinstance(value, dict):
                 for k, v in value.items():
@@ -71,9 +71,15 @@ class Serializer:
         return nested
 
     @classmethod
-    def dumps(cls, di: Dict[str, Any], flat: bool = False,
-              human: bool = True, sort_keys: bool = False,
-              indent: str = "    ", **kwargs) -> str:
+    def dumps(
+        cls,
+        di: Dict[str, Any],
+        flat: bool = False,
+        human: bool = True,
+        sort_keys: bool = False,
+        indent: str = "    ",
+        **kwargs,
+    ) -> str:
         """Serialize a dict to a JSON string.
 
         :param flat: If True, flatten the dict before serializing.
@@ -87,7 +93,9 @@ class Serializer:
         return json.dumps(di, **kwargs)
 
     @classmethod
-    def loads(cls, json_string: str, flat: bool = False, **kwargs) -> Dict[str, Any]:
+    def loads(
+        cls, json_string: str, flat: bool = False, **kwargs
+    ) -> Dict[str, Any]:
         """Deserialize a JSON string to a dict.
 
         :param flat: If True, unflatten the dict after deserializing.
@@ -100,8 +108,12 @@ class Serializer:
     # --- backward-compat aliases ---
 
     @classmethod
-    def json_dumps(cls, di, human=True, sort_keys=False, indent="    ", **kwargs):
-        return cls.dumps(di, human=human, sort_keys=sort_keys, indent=indent, **kwargs)
+    def json_dumps(
+        cls, di, human=True, sort_keys=False, indent="    ", **kwargs
+    ):
+        return cls.dumps(
+            di, human=human, sort_keys=sort_keys, indent=indent, **kwargs
+        )
 
     @classmethod
     def json_loads(cls, json_string, **kwargs):

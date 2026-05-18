@@ -68,7 +68,9 @@ class Atom:
 
     @classmethod
     def is_seed(cls, value: str) -> bool:
-        return isinstance(value, str) and cls._REGEX.fullmatch(value) is not None
+        return (
+            isinstance(value, str) and cls._REGEX.fullmatch(value) is not None
+        )
 
     @classmethod
     def seed_in(cls, text: str) -> bool:
@@ -123,7 +125,9 @@ class Atom:
             return
         self._way = Way(way)
         self._zulu = Zulu(zulu)
-        self._identity = identity if identity is not None else Identity.generate()
+        self._identity = (
+            identity if identity is not None else Identity.generate()
+        )
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):
@@ -222,10 +226,16 @@ class Atom:
                 f"strand<N>, identity<1-5>, identity[n:m]"
             )
         zulu_keys = [k for k in Zulu.SEGMENTS if k in set(keys)]
-        zulu_values = dict(zip(zulu_keys, self.zulu.segments(zulu_keys))) if zulu_keys else {}
+        zulu_values = (
+            dict(zip(zulu_keys, self.zulu.segments(zulu_keys)))
+            if zulu_keys
+            else {}
+        )
         strands = self.way.strands
         identity_str = str(self.identity)
-        identity_parts = identity_str.split("_")  # 5 parts: 8,4,4,4,12 hex chars
+        identity_parts = identity_str.split(
+            "_"
+        )  # 5 parts: 8,4,4,4,12 hex chars
         result = []
         for k in keys:
             if k == self.WAY:

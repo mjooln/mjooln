@@ -6,7 +6,6 @@ from mjooln import Atom, Identity, Way, Zulu
 
 
 class TestAtomCreation:
-
     def test_create_with_strands(self):
         a = Atom("test")
         assert isinstance(a, Atom)
@@ -37,7 +36,6 @@ class TestAtomCreation:
 
 
 class TestAtomSeed:
-
     def test_is_seed(self):
         astr = "20200824T114429u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53"
         assert Atom.is_seed(astr)
@@ -83,7 +81,6 @@ class TestAtomSeed:
 
 
 class TestAtomDict:
-
     def test_to_dict(self):
         a = Atom("test", zulu=Zulu(2020, 1, 1))
         d = a.to_dict()
@@ -99,7 +96,6 @@ class TestAtomDict:
 
 
 class TestAtomComparison:
-
     def test_equality(self):
         s = Way("test")
         z = Zulu(2020, 1, 1)
@@ -134,7 +130,6 @@ class TestAtomComparison:
 
 
 class TestAtomSegments:
-
     def test_segments_default(self):
         a = Atom("user__admin", zulu=Zulu(2023, 10, 15, 8, 30, 0))
         segs = a.segments()

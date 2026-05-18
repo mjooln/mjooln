@@ -117,6 +117,7 @@ class Strand(str):
 
     def __add__(self, other):
         from mjooln.primitives.way import Way
+
         if isinstance(other, Strand):
             return Way([self, other])
         if isinstance(other, (Word, str)):

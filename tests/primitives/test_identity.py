@@ -5,7 +5,6 @@ from mjooln import Identity
 
 
 class TestIdentityCreation:
-
     def test_generate(self):
         i = Identity.generate()
         assert isinstance(i, Identity)
@@ -30,7 +29,6 @@ class TestIdentityCreation:
 
 
 class TestIdentityFormats:
-
     def test_from_classic(self):
         classic = "b92f736b-c59f-487c-861b-92a788cc385a"
         i = Identity.from_classic(classic)
@@ -61,7 +59,6 @@ class TestIdentityFormats:
 
 
 class TestIdentityIs:
-
     def test_is_seed(self):
         assert Identity.is_seed("B92F736B_C59F_487C_861B_92A788CC385A")
         assert not Identity.is_seed("not an id")
@@ -77,7 +74,6 @@ class TestIdentityIs:
 
 
 class TestIdentitySearch:
-
     def test_seed_in(self):
         i = Identity.generate()
         assert Identity.seed_in(f"some text {i} here")

@@ -43,7 +43,9 @@ class Identity(str):
 
     """
 
-    REGEX = r"[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}" r"\_[0-9A-F]{12}"
+    REGEX = (
+        r"[0-9A-F]{8}\_[0-9A-F]{4}\_[0-9A-F]{4}\_[0-9A-F]{4}" r"\_[0-9A-F]{12}"
+    )
 
     REGEX_CLASSIC = (
         r"[0-9a-f]{8}\-[0-9a-f]{4}\-[0-9a-f]{4}\-[0-9a-f]{4}" r"\-[0-9a-f]{12}"
@@ -122,7 +124,13 @@ class Identity(str):
         :rtype: Identity
         """
         compact = "_".join(
-            [compact[:8], compact[8:12], compact[12:16], compact[16:20], compact[20:]]
+            [
+                compact[:8],
+                compact[8:12],
+                compact[12:16],
+                compact[16:20],
+                compact[20:],
+            ]
         ).upper()
         return cls(compact)
 

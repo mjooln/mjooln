@@ -33,10 +33,8 @@ from mjooln.primitives import Way
 class Folder(Path):
     _logger = logging.getLogger(f"{__name__}.Folder")
 
-
-
     @classmethod
-    def temp(cls, prefix: str = 'mjooln_', suffix: str = '') -> "Folder":
+    def temp(cls, prefix: str = "mjooln_", suffix: str = "") -> "Folder":
         """Create a temporary folder
 
         Note: Not automatically cleaned up. Use delete() when done.
@@ -45,7 +43,7 @@ class Folder(Path):
         return cls(tmpdir)
 
     @classmethod
-    def temp_context(cls, prefix: str = 'mjooln_', suffix: str = ''):
+    def temp_context(cls, prefix: str = "mjooln_", suffix: str = ""):
         """Create a temporary folder with context manager (auto-cleanup)
 
         Usage:
@@ -71,7 +69,11 @@ class Folder(Path):
     def __truediv__(self, other):
         from mjooln import Word
 
-        if isinstance(other, str) or isinstance(other, Word) or isinstance(other, Strand):
+        if (
+            isinstance(other, str)
+            or isinstance(other, Word)
+            or isinstance(other, Strand)
+        ):
             return self.append(other)
         elif isinstance(other, Way):
             return self.append(other.with_separator("/"))
@@ -79,6 +81,7 @@ class Folder(Path):
 
     def __mul__(self, other):
         from mjooln.filesystem import File
+
         if isinstance(other, str) or isinstance(other, File):
             return self.file(other)
         return NotImplemented
@@ -88,7 +91,7 @@ class Folder(Path):
             str_self = str(self)
             str_other = str(other)
             if str_self.startswith(str_other):
-                new_str = str_self[len(str(other)):]
+                new_str = str_self[len(str(other)) :]
                 if new_str.startswith("/"):
                     new_str = new_str[1:]
                 return new_str
@@ -172,7 +175,9 @@ class Folder(Path):
         if self.exists():
             return len(list(self.list())) == 0
         else:
-            raise FolderError(f"Cannot check if non existent folder is empty: {self}")
+            raise FolderError(
+                f"Cannot check if non existent folder is empty: {self}"
+            )
 
     def empty(self):
         """
@@ -213,7 +218,9 @@ class Folder(Path):
             os.rmdir(str(self))
         else:
             if error_if_not_exists:
-                raise FolderError(f"Cannot remove a non existent folder: {self}")
+                raise FolderError(
+                    f"Cannot remove a non existent folder: {self}"
+                )
 
     def remove_empty_folders(self):
         """
@@ -224,7 +231,13 @@ class Folder(Path):
             if root != fo_str and not folders and not files:
                 os.rmdir(root)
 
-    def list(self, pattern: str = "*", recursive: bool = False, files: bool = True, folders: bool = True):
+    def list(
+        self,
+        pattern: str = "*",
+        recursive: bool = False,
+        files: bool = True,
+        folders: bool = True,
+    ):
         """
         List folder contents
 
@@ -303,7 +316,13 @@ class Folder(Path):
         """
         return self.list(pattern=pattern, recursive=recursive, files=False)
 
-    def walk(self, include_files: bool = True, include_folders: bool = True, include_hidden: bool = False, include_visible: bool=True):
+    def walk(
+        self,
+        include_files: bool = True,
+        include_folders: bool = True,
+        include_hidden: bool = False,
+        include_visible: bool = True,
+    ):
         """
         Generator listing all files and folders in this folder recursively
 
@@ -349,7 +368,11 @@ class Folder(Path):
         :return: Generator object returning :class:`File` for each iteration
         :rtype: generator
         """
-        return self.walk(include_files=True, include_folders=False, include_hidden=include_hidden)
+        return self.walk(
+            include_files=True,
+            include_folders=False,
+            include_hidden=include_hidden,
+        )
 
     def folders(self, include_hidden: bool = False):
         """
@@ -358,9 +381,18 @@ class Folder(Path):
         :return: Generator object returning :class:`Folder` for each iteration
         :rtype: generator
         """
-        return self.walk(include_files=False, include_folders=True, include_hidden=include_hidden)
+        return self.walk(
+            include_files=False,
+            include_folders=True,
+            include_hidden=include_hidden,
+        )
 
-    def count(self, files: bool = True, folders: bool = True, include_hidden: bool = False):
+    def count(
+        self,
+        files: bool = True,
+        folders: bool = True,
+        include_hidden: bool = False,
+    ):
         """
         Count number of files and/or folders recursively
 
@@ -387,7 +419,9 @@ class Folder(Path):
                     count += sum(1 for f in fis if not f.startswith("."))
         return count
 
-    def disk_usage(self, include_folders: bool = False, include_files: bool = True):
+    def disk_usage(
+        self, include_folders: bool = False, include_files: bool = True
+    ):
         """
         Recursively determines disk usage of all contents in folder
 

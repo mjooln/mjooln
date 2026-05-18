@@ -21,7 +21,10 @@
 import re
 from typing import Callable
 
-from mjooln.core import PRIMITIVES__CLASS_SEPARATOR, PRIMITIVES__STRAND_SEPARATOR
+from mjooln.core import (
+    PRIMITIVES__CLASS_SEPARATOR,
+    PRIMITIVES__STRAND_SEPARATOR,
+)
 from mjooln.exception import BadWay
 from mjooln.primitives.strand import Strand
 
@@ -40,13 +43,15 @@ class Way(str):
     """
 
     SEPARATOR = PRIMITIVES__STRAND_SEPARATOR
-    REGEX = rf"(?!.*{PRIMITIVES__CLASS_SEPARATOR}.*)[a-z](?:[a-z_0-9]*[a-z0-9])?"
+    REGEX = (
+        rf"(?!.*{PRIMITIVES__CLASS_SEPARATOR}.*)[a-z](?:[a-z_0-9]*[a-z0-9])?"
+    )
     _REGEX = re.compile(REGEX)
 
     @classmethod
     def matches(cls, value: str) -> bool:
         return isinstance(value, str) and bool(cls._REGEX.fullmatch(value))
-    
+
     def with_separator(self, separator: str) -> str:
         return separator.join(self.strands)
 
@@ -83,11 +88,11 @@ class Way(str):
     @property
     def first(self) -> Strand:
         return self.strands[0]
-    
+
     @property
     def second(self) -> Strand:
         return self.strands[1] if len(self.strands) > 1 else None
-    
+
     @property
     def third(self) -> Strand:
         return self.strands[2] if len(self.strands) > 2 else None

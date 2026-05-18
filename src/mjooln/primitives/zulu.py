@@ -341,7 +341,6 @@ class Zulu(datetime.datetime):
         def time(self):
             return f"{self.hour}{self.minute}{self.second}"
 
-
     # In Zulu class:
     @property
     def str(self):
@@ -404,7 +403,9 @@ class Zulu(datetime.datetime):
                 iso = iso.replace("+", ".000000+")
         return iso
 
-    def add(self, days=0, hours=0, minutes=0, seconds=0, microseconds=0, weeks=0):
+    def add(
+        self, days=0, hours=0, minutes=0, seconds=0, microseconds=0, weeks=0
+    ):
         """
         Adds the input to current Zulu object and returns a new one
 
@@ -451,5 +452,7 @@ class Zulu(datetime.datetime):
             keys = ["year", "month", "day", "hour", "minute", "second"]
         invalid = set(keys) - self._VALID_SEGMENTS
         if invalid:
-            raise ZuluError(f"Invalid segment key(s): {invalid}. Valid: {self._VALID_SEGMENTS}")
+            raise ZuluError(
+                f"Invalid segment key(s): {invalid}. Valid: {self._VALID_SEGMENTS}"
+            )
         return [_map[k] for k in keys]

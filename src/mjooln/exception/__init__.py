@@ -33,6 +33,4 @@ from ..core.exception import (
     TrunkError,
 )
 
-__all__ = [
-
-]
+__all__ = []
