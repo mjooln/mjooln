@@ -5,6 +5,7 @@ from mjooln.primitives import Atom, Way, Atoms
 
 class Fiber:
 
+# TODO: Rewrite to inherit file? 
 
     def __init__(self,
                   folder: Folder|str, 
