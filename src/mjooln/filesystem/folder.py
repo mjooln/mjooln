@@ -143,12 +143,10 @@ class Folder(Path):
         else:
             return Folder(self.joinpath(*[str(x) for x in args]))
 
-    @property
     def siblings(self):
         fos = self.parent.list_folders()
         return [x for x in fos if x != self]
 
-    @property
     def children(self):
         return self.parent.list_folders()
 

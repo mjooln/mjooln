@@ -2,6 +2,7 @@ import logging
 
 from mjooln.core import HOME, Toml, TrunkError
 from mjooln.filesystem import Folder
+from mjooln.filesystem.file import File
 from mjooln.primitives import Atom, Way, Strand
 
 from mjooln.trunk.fiber import Fiber
@@ -59,10 +60,14 @@ class Trunk:
         cls,
         strand: Strand | str,
         folder: Folder | str,
+        extension: str,
         structure: list[str] | None = None,
     ) -> "Trunk":
         root = Folder(folder) / strand
         root.touch()
+
+        if "." in extension:
+            raise TrunkError(f"Invalid extension: {extension}. Extension should not include a dot.")
 
         if cls.is_trunk(root):
             raise TrunkError(f"Trunk already exists at: {root}")
@@ -81,6 +86,7 @@ class Trunk:
                     "atom": str(fiber.atom),
                     "root": str(root),
                     "structure": structure or _DEFAULT_STRUCTURE,
+                    "extension": extension,
                 }
             },
         )
@@ -111,6 +117,7 @@ class Trunk:
         settings = Toml.read(self._fiber.file)
         self._atom = Atom.from_seed(settings["trunk"]["atom"])
         self._structure = settings["trunk"]["structure"]
+        self._extension = settings["trunk"]["extension"]
         if not self._strand == self._atom.way.second:
             raise TrunkError(
                 f"Strand mismatch: {self._strand} != {self._atom.way.second}"
@@ -131,3 +138,52 @@ class Trunk:
     @property
     def atom(self) -> Atom:
         return self._atom
+
+    def __repr__(self) -> str:
+        return f"Trunk('{self._root}')"
+    
+    # ------------------------------------------------------------------
+    # File add and get
+
+    def branch(self, atom: Atom | str) -> Folder:
+        if isinstance(atom, str):
+            atom = Atom.from_seed(atom)
+
+        segments = atom.segments(self._structure)
+        return self._root / "/".join(segments)
+    
+
+    def fibre(self, atom: Atom | str) -> Fiber:
+        """Get the fiber for the given atom, or None if not found."""
+        if isinstance(atom, str):
+            atom = Atom.from_seed(atom)
+        if atom.way.first == _STRAND:
+            raise TrunkError(f"Invalid atom way: {atom.way}. First strand cannot be '{_STRAND}' as it is reserved for trunk atoms.")
+        
+        fiber = Fiber(self.branch(atom), atom, self._extension)
+        return fiber
+
+    def add(self, file: File|str, way: Way|str|None=None) -> Fiber:
+        file = File(file)
+        if Atom.is_seed(file.stub()):
+            raise TrunkError(f"File name {file.stub()} is an Atom seed, which is reserved for trunk fibers. Please rename the file.")
+        if not file.extension == self._extension:
+            raise TrunkError(f"Invalid file extension: {file.extension}. Expected: {self._extension}")
+        if way is None and Way.matches(file.stub()):
+            atom = Atom(Way(file.stub()))
+            fibre = Fiber(self._root, atom, self._extension)
+            file.copy(fibre.file)
+            return fibre
+        elif way is not None:
+            way = Way(way)
+            atom = Atom(way)
+            fibre = Fiber(self._root, atom, self._extension)
+        elif Atom.is_seed(file.stub()):
+            atom = Atom.from_seed(file.stub())
+            if not atom.way == Way(way):
+                raise TrunkError(f"File name way {atom.way} does not match provided way {way}")
+            fibre = Fiber(self._root, atom, self._extension)
+            file.copy(fibre.file)
+            return fibre
+
+
