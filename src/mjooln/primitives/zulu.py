@@ -80,13 +80,9 @@ class Zulu(datetime.datetime):
     Constructor also takes regular datetime objects, provided they have
     timezone info::
 
-        dt = datetime.datetime(2020, 5, 23, tzinfo=pytz.utc)
+        dt = datetime.datetime(2020, 5, 23, tzinfo=datetime.timezone.utc)
         Zulu(dt)
-            Zulu(2020, 5, 23, 0, 0, tzinfo=<UTC>)
-
-        dt = datetime.datetime(2020, 5, 23, tzinfo=dateutil.tz.tzlocal())
-        Zulu(dt)
-            Zulu(2020, 5, 22, 22, 0, tzinfo=<UTC>)
+            Zulu(2020, 5, 23, 0, 0, tzinfo=datetime.timezone.utc)
 
     Zulu has element access like datetime, in addition to string convenience
     attributes::

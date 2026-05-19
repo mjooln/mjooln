@@ -1,7 +1,6 @@
 import datetime
 
 import pytest
-import pytz
 
 from mjooln.exception import ZuluError
 from mjooln import Zulu
@@ -33,7 +32,7 @@ class TestZuluConstructor:
         assert str(z) == "20200101T202020u123456Z"
 
     def test_from_aware_datetime(self):
-        dt = datetime.datetime(2020, 5, 23, tzinfo=pytz.utc)
+        dt = datetime.datetime(2020, 5, 23, tzinfo=datetime.timezone.utc)
         z = Zulu(dt)
         assert z.year == 2020
         assert z.month == 5
