@@ -77,6 +77,8 @@ class Folder(Path):
             return self.append(other)
         elif isinstance(other, Way):
             return self.append(other.with_separator("/"))
+        elif isinstance(other, list):
+            return self.append("/".join(str(item) for item in other))
         return NotImplemented
 
     def __mul__(self, other):

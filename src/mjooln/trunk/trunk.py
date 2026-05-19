@@ -149,8 +149,7 @@ class Trunk:
         if isinstance(atom, str):
             atom = Atom.from_seed(atom)
 
-        segments = atom.segments(self._structure)
-        return self._root / "/".join(segments)
+        return self._root / atom.segments(self._structure)
     
 
     def fibre(self, atom: Atom | str) -> Fiber:
