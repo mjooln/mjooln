@@ -1,11 +1,9 @@
 import logging
 
-from mjooln.core import MjoolnException, AtomError
-from mjooln.core.exception import TrunkError
-from mjooln.core.settings import HOME
-from mjooln.core.toml import Toml
-from mjooln.filesystem import Folder, File
-from mjooln.primitives import Atom, Zulu, Way, Strand
+from mjooln.core import HOME, Toml, TrunkError
+from mjooln.filesystem import Folder
+from mjooln.primitives import Atom, Way, Strand
+
 from mjooln.trunk.fiber import Fiber
 
 
@@ -29,15 +27,15 @@ class Trunk:
     def is_trunk(cls, folder: Folder | str) -> bool:
         """Check if a trunk exists at the given folder path."""
         return Folder(folder).append(_SETTINGS_FOLDER).exists()
-    
+
     @classmethod
     def get(cls, strand: Strand | str) -> "Trunk":
         """Get the trunk for the given strand, or None if not found."""
         fiber = Fiber.find(_REGISTRY, Way(_STRAND, Strand(strand)), "toml")
         if not fiber:
             return None
-        return cls(fiber.file.folder.parent)
-    
+        return cls.from_fiber(fiber)
+
     @classmethod
     def search(cls, folder: Folder | str = Folder.home()) -> list["Trunk"]:
         """Search for trunks under the given folder path. Default is the user's home folder."""
@@ -81,12 +79,23 @@ class Trunk:
                 "trunk": {
                     "strand": strand,
                     "atom": str(fiber.atom),
+                    "root": str(root),
                     "structure": structure or _DEFAULT_STRUCTURE,
                 }
             },
         )
 
         fiber.file.copy(_REGISTRY)
+
+    @classmethod
+    def from_fiber(cls, fiber: Fiber) -> "Trunk":
+        """Create a trunk from the given fiber. The fiber's atom must have a way with the reserved trunk strand prefix."""
+        if not fiber.atom.way.first == _STRAND:
+            raise TrunkError(
+                f"Invalid fiber atom way: {fiber.atom.way}. Expected first strand to be '{_STRAND}'"
+            )
+        settings = Toml.read(fiber.file)
+        return cls(settings["trunk"]["root"])
 
     def __init__(self, folder: Folder | str):
         folder = Folder(folder)

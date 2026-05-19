@@ -1,3 +1,5 @@
+import logging
+
 import mjooln as mj
 from mjooln import *
 from mjooln.primitives import Word, Strand, Way, Atom, Zulu
@@ -5,6 +7,13 @@ from mjooln.filesystem import Path, Folder, File
 from mjooln.trunk import Trunk, Fiber
 from mjooln.core import Toml
 
+# Configure logging for debug output
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(name)s [%(levelname)s] %(message)s",
+)
+
+logging.getLogger("asyncio").setLevel(logging.INFO)
 # ---------------------------------------------------------------------------
 # Sample primitives
 # ---------------------------------------------------------------------------
