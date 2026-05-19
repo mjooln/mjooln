@@ -151,7 +151,6 @@ class Trunk:
 
         return self._root / atom.segments(self._structure)
     
-
     def fibre(self, atom: Atom | str) -> Fiber:
         """Get the fiber for the given atom, or None if not found."""
         if isinstance(atom, str):
@@ -162,27 +161,34 @@ class Trunk:
         fiber = Fiber(self.branch(atom), atom, self._extension)
         return fiber
 
-    def add(self, file: File|str, way: Way|str|None=None) -> Fiber:
+    def add(self, file: File|str, way: Way|str|None=None, delete_original:bool=True) -> Fiber:
         file = File(file)
         if Atom.is_seed(file.stub()):
             raise TrunkError(f"File name {file.stub()} is an Atom seed, which is reserved for trunk fibers. Please rename the file.")
+        
         if not file.extension == self._extension:
             raise TrunkError(f"Invalid file extension: {file.extension}. Expected: {self._extension}")
+        
         if way is None and Way.matches(file.stub()):
             atom = Atom(Way(file.stub()))
             fibre = Fiber(self._root, atom, self._extension)
-            file.copy(fibre.file)
-            return fibre
         elif way is not None:
             way = Way(way)
             atom = Atom(way)
             fibre = Fiber(self._root, atom, self._extension)
-        elif Atom.is_seed(file.stub()):
-            atom = Atom.from_seed(file.stub())
-            if not atom.way == Way(way):
-                raise TrunkError(f"File name way {atom.way} does not match provided way {way}")
-            fibre = Fiber(self._root, atom, self._extension)
-            file.copy(fibre.file)
-            return fibre
+        else:
+            raise TrunkError(f"Cannot determine atom way for file: {file}. Please provide a valid way or ensure the file name (without extension) is a valid way.")
 
+        if delete_original:
+            file.move(fibre.file)
+        else:
+            file.copy(fibre.file)
+        return fibre
+    
+    def get(self, atom: Atom | str) -> File:
+        """Get the file for the given atom, or None if not found."""
+        fiber = self.fibre(atom)
+        if fiber.file.exists():
+            return fiber.file
+        return None
 
