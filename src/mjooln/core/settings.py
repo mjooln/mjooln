@@ -5,6 +5,8 @@ import os
 import tomllib
 import logging
 
+from mjooln.core.toml import Toml
+
 _logger = logging.getLogger(__name__)
 
 #: Home folder. Default is '~/.mjooln'. Override by setting environment variable MJOOLN__HOME
@@ -147,12 +149,7 @@ def create_default_config_file(overwrite: bool = False) -> None:
             f"Configuration file already exists: {_CONFIG_FILE}; "
             f"Delete it or set overwrite=True"
         )
-    with open(_CONFIG_FILE, "w") as f:
-        for group in _DEFAULT:
-            f.write(f"[{group}]\n")
-            for name, value in _DEFAULT[group].items():
-                f.write(f"{name} = {_toml_value(value)}\n")
-            f.write("\n")
+    Toml.write(_CONFIG_FILE, _DEFAULT)
     _logger.debug(f"Created default config file: {_CONFIG_FILE}")
 
 
