@@ -1,6 +1,7 @@
 # Copyright 2020 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
+
 class MjoolnException(Exception):
     """
     Parent for all module specific exceptions

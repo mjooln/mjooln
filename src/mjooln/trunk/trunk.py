@@ -16,9 +16,7 @@ _TRUNK_FOLDER_NAME = ".trunk"
 _DEFAULT_STRUCTURE = ["year", "month", "day", "strands"]
 
 
-def _find_latest(
-    folder: Folder, way: Way, extension: str
-) -> File | None:
+def _find_latest(folder: Folder, way: Way, extension: str) -> File | None:
     """Return the file with the highest Atom for *way* in *folder*."""
     files = folder.list_files(f"*{way}*.{extension}")
     if not files:
@@ -60,9 +58,7 @@ class Trunk:
         return cls(settings["trunk"]["root"])
 
     @classmethod
-    def search(
-        cls, folder: Folder | str = Folder.home()
-    ) -> list["Trunk"]:
+    def search(cls, folder: Folder | str = Folder.home()) -> list["Trunk"]:
         """Search for trunks under *folder* (default: home)."""
         folder = Folder(folder)
         trunks = []
@@ -76,9 +72,7 @@ class Trunk:
                 try:
                     trunks.append(cls(fo))
                 except TrunkError as e:
-                    _logger.warning(
-                        f"Skipping invalid trunk at {fo}: {e}"
-                    )
+                    _logger.warning(f"Skipping invalid trunk at {fo}: {e}")
         return trunks
 
     @classmethod
@@ -135,9 +129,7 @@ class Trunk:
         settings_folder = folder / _TRUNK_FOLDER_NAME
         settings_file = _find_latest(settings_folder, self._way, "toml")
         if settings_file is None:
-            raise TrunkError(
-                f"No settings file found in {settings_folder}"
-            )
+            raise TrunkError(f"No settings file found in {settings_folder}")
 
         settings = Toml.read(settings_file)
         self._atom = Atom(settings["trunk"]["atom"])
@@ -146,8 +138,7 @@ class Trunk:
 
         if self._strand != self._atom.way.second:
             raise TrunkError(
-                f"Strand mismatch: "
-                f"{self._strand} != {self._atom.way.second}"
+                f"Strand mismatch: {self._strand} != {self._atom.way.second}"
             )
         _logger.debug(f"Loaded trunk '{self._strand}' from {self._root}")
 
@@ -243,4 +234,3 @@ class Trunk:
             file.copy(target)
         _logger.debug(f"Added '{file.name}' as leaf {atom}")
         return target
-

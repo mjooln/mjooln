@@ -8,6 +8,7 @@ from mjooln.core import PRIMITIVES__STRAND_SEPARATOR
 
 try:
     import yaml as _yaml
+
     _YAML_AVAILABLE = True
 except ImportError:
     _YAML_AVAILABLE = False

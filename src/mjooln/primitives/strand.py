@@ -4,7 +4,11 @@
 import re
 from typing import Callable
 
-from mjooln.core import StrandError,PRIMITIVES__STRAND_SEPARATOR, PRIMITIVES__WORD_SEPARATOR
+from mjooln.core import (
+    StrandError,
+    PRIMITIVES__STRAND_SEPARATOR,
+    PRIMITIVES__WORD_SEPARATOR,
+)
 from mjooln.primitives.word import Word
 
 
