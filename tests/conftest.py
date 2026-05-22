@@ -80,26 +80,3 @@ def several_atoms():
     base = mj.Zulu(2020, 1, 1)
     zulus = [base.add(days=i) for i in range(30)]
     return [mj.Atom("test_files__lots", zulu=x) for x in zulus]
-
-
-@pytest.fixture()
-def several_atom_files(tmp_folder):
-    base = mj.Zulu(2020, 1, 1)
-    zulus = [base.add(days=i) for i in range(30)]
-    atoms = [mj.Atom("test_files__lots", zulu=x) for x in zulus]
-    files = [tmp_folder.file(f"{s}.txt") for s in atoms]
-    dev_create_test_files(files)
-    yield files
-    for file in files:
-        file.delete(missing_ok=True)
-    for file in files:
-        tree.grow(file)
-    for file in files:
-        new_name = file.name().replace("test_files__heaps", "test_files__many")
-        file = file.rename(new_name)
-        tree.grow(file, delete_native=True)
-    yield tree
-    tree.uproot(
-        with_force=True, key=tree.atom.__key, identity=tree.atom.__identity
-    )
-    tmp_folder.empty(name=tmp_folder.name())
