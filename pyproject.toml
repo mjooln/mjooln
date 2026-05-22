@@ -39,6 +39,9 @@ Repository = "https://gitlab.com/vemundaa/mjooln"
 encryption = [
     "cryptography>=46.0.3",
 ]
+yaml = [
+    "pyyaml>=6.0.3",
+]
 
 [build-system]
 requires = ["uv_build"]

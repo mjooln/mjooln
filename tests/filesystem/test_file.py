@@ -92,15 +92,12 @@ class TestFileJson:
         result = fi.read_json()
         assert result == data
 
-    def test_write_read_yaml_removed(self, tmp_path):
-        import pytest
-
+    def test_write_read_yaml(self, tmp_path):
         fi = File(str(tmp_path / "data.yaml"))
         data = {"key": "value", "items": [1, 2, 3]}
-        with pytest.raises(NotImplementedError):
-            fi.write_yaml(data)
-        with pytest.raises(NotImplementedError):
-            fi.read_yaml()
+        fi.write_yaml(data)
+        result = fi.read_yaml()
+        assert result == data
 
 
 class TestFileOperations:

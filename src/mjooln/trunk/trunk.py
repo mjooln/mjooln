@@ -172,20 +172,16 @@ class Trunk:
 
     def branch(self, atom: Atom | str) -> Folder:
         """Return the Folder where *atom* lives within this trunk."""
-        if isinstance(atom, str):
-            atom = Atom(atom)
-        return self._root / atom.segments(self._structure)
+        return self._root / self.twig(atom)
 
     def twig(self, atom: Atom | str) -> str:
         """Return the relative path of *atom*'s folder within this trunk."""
-        if isinstance(atom, str):
-            atom = Atom(atom)
-        return self.branch(atom) - self._root
+        atom = Atom(atom)
+        return "/".join(atom.segments(self._structure))
 
     def leaf(self, atom: Atom | str) -> File:
         """Return the File for *atom*. May not exist yet."""
-        if isinstance(atom, str):
-            atom = Atom(atom)
+        atom = Atom(atom)
         if atom.way.first == _TRUNK:
             raise TrunkError(
                 f"Reserved prefix '{_TRUNK}' cannot be used for leaves."

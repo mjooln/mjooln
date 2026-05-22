@@ -6,6 +6,20 @@ from typing import Any, Dict
 
 from mjooln.core import PRIMITIVES__STRAND_SEPARATOR
 
+try:
+    import yaml as _yaml
+    _YAML_AVAILABLE = True
+except ImportError:
+    _YAML_AVAILABLE = False
+
+
+def _require_yaml():
+    if not _YAML_AVAILABLE:
+        raise ImportError(
+            "The 'pyyaml' package is required for YAML support. "
+            "Install it with: pip install mjooln[yaml]"
+        )
+
 
 class Serializer:
     SEP = PRIMITIVES__STRAND_SEPARATOR
@@ -101,3 +115,15 @@ class Serializer:
     @classmethod
     def json_loads(cls, json_string, **kwargs):
         return cls.loads(json_string, **kwargs)
+
+    @classmethod
+    def yaml_dumps(cls, di: Dict[str, Any], **kwargs) -> str:
+        """Serialize a dict to a YAML string. Requires pyyaml."""
+        _require_yaml()
+        return _yaml.dump(di, allow_unicode=True, **kwargs)
+
+    @classmethod
+    def yaml_loads(cls, yaml_string: str, **kwargs) -> Dict[str, Any]:
+        """Deserialize a YAML string to a dict. Requires pyyaml."""
+        _require_yaml()
+        return _yaml.safe_load(yaml_string, **kwargs)
