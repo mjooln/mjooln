@@ -1,46 +1,66 @@
 import logging
 
 from mjooln.core import HOME, Toml, TrunkError
-from mjooln.filesystem import Folder
-from mjooln.filesystem.file import File
+from mjooln.filesystem import Folder, File
 from mjooln.primitives import Way, Strand
-from mjooln.atom import Atom
-
-from mjooln.trunk.fiber import Fiber
+from mjooln.atom import Atom, Atoms
 
 
 _logger = logging.getLogger(__name__)
 
-# Reserved strand prefix for all trunk atoms
-
 _TRUNK = Strand("t_r_u_n_k")
 _TRUNK_FOLDER_NAME = ".trunk"
-_REGISTRY = Folder(HOME) / "trunks"
-_REGISTRY.touch()
 _DEFAULT_STRUCTURE = ["year", "month", "day", "strands"]
 
 
+def _find_latest(
+    folder: Folder, way: Way, extension: str
+) -> File | None:
+    """Return the file with the highest Atom for *way* in *folder*."""
+    files = folder.list_files(f"*{way}*.{extension}")
+    if not files:
+        return None
+    atoms = Atoms([Atom.from_seed(f.stem) for f in files])
+    if not atoms:
+        return None
+    atom = max(atoms)
+    return folder.file(f"{atom}.{extension}")
+
+
 class Trunk:
+    _registry: Folder | None = None
+
+    @classmethod
+    def _get_registry(cls) -> Folder:
+        if cls._registry is None:
+            cls._registry = Folder(HOME) / "trunks"
+            cls._registry.touch()
+        return cls._registry
+
     # ------------------------------------------------------------------
     # Construction
-    # ------------------------------------------------------------------
 
     @classmethod
     def is_trunk(cls, folder: Folder | str) -> bool:
-        """Check if a trunk exists at the given folder path."""
+        """Return True if *folder* contains a trunk."""
         return Folder(folder).append(_TRUNK_FOLDER_NAME).exists()
 
     @classmethod
-    def get(cls, strand: Strand | str) -> "Trunk":
-        """Get the trunk for the given strand, or None if not found."""
-        fiber = Fiber.find(_REGISTRY, Way(_TRUNK, Strand(strand)), "toml")
-        if not fiber:
+    def get(cls, strand: Strand | str) -> "Trunk | None":
+        """Get the trunk for *strand* from the registry, or None."""
+        registry = cls._get_registry()
+        way = Way(_TRUNK, Strand(strand))
+        settings_file = _find_latest(registry, way, "toml")
+        if not settings_file:
             return None
-        return cls.from_fiber(fiber)
+        settings = Toml.read(settings_file)
+        return cls(settings["trunk"]["root"])
 
     @classmethod
-    def search(cls, folder: Folder | str = Folder.home()) -> list["Trunk"]:
-        """Search for trunks under the given folder path. Default is the user's home folder."""
+    def search(
+        cls, folder: Folder | str = Folder.home()
+    ) -> list["Trunk"]:
+        """Search for trunks under *folder* (default: home)."""
         folder = Folder(folder)
         trunks = []
         for fo in folder.walk(
@@ -53,7 +73,9 @@ class Trunk:
                 try:
                     trunks.append(cls(fo))
                 except TrunkError as e:
-                    _logger.warning(f"Skipping invalid trunk at {fo}: {e}")
+                    _logger.warning(
+                        f"Skipping invalid trunk at {fo}: {e}"
+                    )
         return trunks
 
     @classmethod
@@ -64,45 +86,37 @@ class Trunk:
         extension: str,
         structure: list[str] | None = None,
     ) -> "Trunk":
+        """Create a new trunk and return it."""
+        strand = Strand(strand)
         root = Folder(folder) / strand
         root.touch()
 
         if "." in extension:
-            raise TrunkError(f"Invalid extension: {extension}. Extension should not include a dot.")
-
+            raise TrunkError(
+                f"Invalid extension {extension!r}: do not include a dot."
+            )
         if cls.is_trunk(root):
             raise TrunkError(f"Trunk already exists at: {root}")
 
-        fiber = Fiber(
-            atom=Atom(Way(_TRUNK, Strand(strand))),
-            folder=root / _TRUNK_FOLDER_NAME,
-            extension="toml",
-        )
-        fiber.file.folder.touch()
+        atom = Atom(Way(_TRUNK, strand))
+        settings_folder = root / _TRUNK_FOLDER_NAME
+        settings_folder.touch()
+        settings_file = settings_folder.file(f"{atom}.toml")
         Toml.write(
-            fiber.file,
+            settings_file,
             {
                 "trunk": {
-                    "strand": strand,
-                    "atom": str(fiber.atom),
+                    "strand": str(strand),
+                    "atom": str(atom),
                     "root": str(root),
                     "structure": structure or _DEFAULT_STRUCTURE,
                     "extension": extension,
                 }
             },
         )
-
-        fiber.file.copy(_REGISTRY)
-
-    @classmethod
-    def from_fiber(cls, fiber: Fiber) -> "Trunk":
-        """Create a trunk from the given fiber. The fiber's atom must have a way with the reserved trunk strand prefix."""
-        if not fiber.atom.way.first == _TRUNK:
-            raise TrunkError(
-                f"Invalid fiber atom way: {fiber.atom.way}. Expected first strand to be '{_TRUNK}'"
-            )
-        settings = Toml.read(fiber.file)
-        return cls(settings["trunk"]["root"])
+        settings_file.copy(cls._get_registry())
+        _logger.info(f"Created trunk '{strand}' at {root}")
+        return cls(root)
 
     def __init__(self, folder: Folder | str):
         folder = Folder(folder)
@@ -114,15 +128,25 @@ class Trunk:
         self._root = folder
         self._strand = Strand(folder.name)
         self._way = Way(_TRUNK, self._strand)
-        self._fiber = Fiber.find(folder / _TRUNK_FOLDER_NAME, self._way, "toml")
-        settings = Toml.read(self._fiber.file)
+
+        settings_folder = folder / _TRUNK_FOLDER_NAME
+        settings_file = _find_latest(settings_folder, self._way, "toml")
+        if settings_file is None:
+            raise TrunkError(
+                f"No settings file found in {settings_folder}"
+            )
+
+        settings = Toml.read(settings_file)
         self._atom = Atom.from_seed(settings["trunk"]["atom"])
         self._structure = settings["trunk"]["structure"]
         self._extension = settings["trunk"]["extension"]
-        if not self._strand == self._atom.way.second:
+
+        if self._strand != self._atom.way.second:
             raise TrunkError(
-                f"Strand mismatch: {self._strand} != {self._atom.way.second}"
+                f"Strand mismatch: "
+                f"{self._strand} != {self._atom.way.second}"
             )
+        _logger.debug(f"Loaded trunk '{self._strand}' from {self._root}")
 
     @property
     def root(self) -> Folder:
@@ -142,54 +166,82 @@ class Trunk:
 
     def __repr__(self) -> str:
         return f"Trunk('{self._root}')"
-    
+
     # ------------------------------------------------------------------
-    # File add and get
+    # Navigation
 
     def branch(self, atom: Atom | str) -> Folder:
+        """Return the Folder where *atom* lives within this trunk."""
         if isinstance(atom, str):
             atom = Atom.from_seed(atom)
-
         return self._root / atom.segments(self._structure)
-    
-    def fibre(self, atom: Atom | str) -> Fiber:
-        """Get the fiber for the given atom, or None if not found."""
+
+    def twig(self, atom: Atom | str) -> str:
+        """Return the relative path of *atom*'s folder within this trunk."""
+        if isinstance(atom, str):
+            atom = Atom.from_seed(atom)
+        return self.branch(atom) - self._root
+
+    def leaf(self, atom: Atom | str) -> File:
+        """Return the File for *atom*. May not exist yet."""
         if isinstance(atom, str):
             atom = Atom.from_seed(atom)
         if atom.way.first == _TRUNK:
-            raise TrunkError(f"Invalid atom way: {atom.way}. First strand cannot be '{_TRUNK}' as it is reserved for trunk atoms.")
-        
-        fiber = Fiber(self.branch(atom), atom, self._extension)
-        return fiber
+            raise TrunkError(
+                f"Reserved prefix '{_TRUNK}' cannot be used for leaves."
+            )
+        return self.branch(atom).file(f"{atom}.{self._extension}")
 
-    def add(self, file: File|str, way: Way|str|None=None, delete_original:bool=True) -> Fiber:
+    def latest(self, way: Way | str) -> File | None:
+        """Return the leaf with the highest Atom for *way*, or None."""
+        way = Way(way)
+        files = self._root.list_files(
+            f"*{way}*.{self._extension}", recursive=True
+        )
+        if not files:
+            return None
+        atoms = Atoms([Atom.from_seed(f.stem) for f in files])
+        if not atoms:
+            return None
+        return self.leaf(max(atoms))
+
+    # ------------------------------------------------------------------
+    # Ingestion
+
+    def add(
+        self,
+        file: File | str,
+        way: Way | str | None = None,
+        delete_original: bool = True,
+    ) -> File:
+        """Add *file* to the trunk and return the new leaf File."""
         file = File(file)
+
         if Atom.is_seed(file.stub()):
-            raise TrunkError(f"File name {file.stub()} is an Atom seed, which is reserved for trunk fibers. Please rename the file.")
-        
-        if not file.extension == self._extension:
-            raise TrunkError(f"Invalid file extension: {file.extension}. Expected: {self._extension}")
-        
+            raise TrunkError(
+                f"File name '{file.stub()}' is already an Atom seed."
+            )
+        if file.extension != self._extension:
+            raise TrunkError(
+                f"Extension mismatch: got '{file.extension}', "
+                f"expected '{self._extension}'."
+            )
         if way is None and Way.matches(file.stub()):
             atom = Atom(Way(file.stub()))
-            fibre = Fiber(self._root, atom, self._extension)
         elif way is not None:
-            way = Way(way)
-            atom = Atom(way)
-            fibre = Fiber(self._root, atom, self._extension)
+            atom = Atom(Way(way))
         else:
-            raise TrunkError(f"Cannot determine atom way for file: {file}. Please provide a valid way or ensure the file name (without extension) is a valid way.")
+            raise TrunkError(
+                f"Cannot determine way for '{file}'. "
+                f"Provide 'way' or use a way-formatted filename."
+            )
 
+        target = self.leaf(atom)
+        target.folder.touch()
         if delete_original:
-            file.move(fibre.file)
+            file.move(target)
         else:
-            file.copy(fibre.file)
-        return fibre
-    
-    def get(self, atom: Atom | str) -> File:
-        """Get the file for the given atom, or None if not found."""
-        fiber = self.fibre(atom)
-        if fiber.file.exists():
-            return fiber.file
-        return None
+            file.copy(target)
+        _logger.debug(f"Added '{file.name}' as leaf {atom}")
+        return target
 

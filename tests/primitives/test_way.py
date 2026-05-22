@@ -35,7 +35,7 @@ class TestStrandsCreation:
             Way("bad___value")
 
     def test_repr(self):
-        assert repr(Way("a__b")) == "Strands('a__b')"
+        assert repr(Way("a__b")) == "Way('a__b')"
 
 
 class TestWayStrands:

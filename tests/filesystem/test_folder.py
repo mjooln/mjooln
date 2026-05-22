@@ -22,7 +22,7 @@ class TestFolderCreation:
         assert str(fo) == os.path.expanduser("~")
 
     def test_current(self):
-        fo = Folder.current()
+        fo = Folder()
         assert str(fo) == os.getcwd()
 
     def test_temp(self):
