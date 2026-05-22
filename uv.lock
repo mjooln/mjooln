@@ -257,10 +257,12 @@ yaml = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "cryptography" },
     { name = "ipython" },
     { name = "mypy" },
     { name = "pandas" },
     { name = "pytest" },
+    { name = "pyyaml" },
     { name = "ruff" },
 ]
 
@@ -273,10 +275,12 @@ provides-extras = ["encryption", "yaml"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "cryptography", specifier = ">=46.0.3" },
     { name = "ipython", specifier = ">=8.0.0" },
     { name = "mypy", specifier = ">=1.18.2" },
     { name = "pandas", specifier = ">=2.3.3" },
     { name = "pytest", specifier = ">=9.0.1" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "ruff", specifier = ">=0.14.4" },
 ]
 
