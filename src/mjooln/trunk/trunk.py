@@ -12,8 +12,8 @@ _logger = logging.getLogger(__name__)
 
 # Reserved strand prefix for all trunk atoms
 
-_STRAND = Strand("t_r_u_n_k")
-_SETTINGS_FOLDER = ".trunk"
+_TRUNK = Strand("t_r_u_n_k")
+_TRUNK_FOLDER_NAME = ".trunk"
 _REGISTRY = Folder(HOME) / "trunks"
 _REGISTRY.touch()
 _DEFAULT_STRUCTURE = ["year", "month", "day", "strands"]
@@ -27,12 +27,12 @@ class Trunk:
     @classmethod
     def is_trunk(cls, folder: Folder | str) -> bool:
         """Check if a trunk exists at the given folder path."""
-        return Folder(folder).append(_SETTINGS_FOLDER).exists()
+        return Folder(folder).append(_TRUNK_FOLDER_NAME).exists()
 
     @classmethod
     def get(cls, strand: Strand | str) -> "Trunk":
         """Get the trunk for the given strand, or None if not found."""
-        fiber = Fiber.find(_REGISTRY, Way(_STRAND, Strand(strand)), "toml")
+        fiber = Fiber.find(_REGISTRY, Way(_TRUNK, Strand(strand)), "toml")
         if not fiber:
             return None
         return cls.from_fiber(fiber)
@@ -73,8 +73,8 @@ class Trunk:
             raise TrunkError(f"Trunk already exists at: {root}")
 
         fiber = Fiber(
-            atom=Atom(Way(_STRAND, Strand(strand))),
-            folder=root / _SETTINGS_FOLDER,
+            atom=Atom(Way(_TRUNK, Strand(strand))),
+            folder=root / _TRUNK_FOLDER_NAME,
             extension="toml",
         )
         fiber.file.folder.touch()
@@ -96,9 +96,9 @@ class Trunk:
     @classmethod
     def from_fiber(cls, fiber: Fiber) -> "Trunk":
         """Create a trunk from the given fiber. The fiber's atom must have a way with the reserved trunk strand prefix."""
-        if not fiber.atom.way.first == _STRAND:
+        if not fiber.atom.way.first == _TRUNK:
             raise TrunkError(
-                f"Invalid fiber atom way: {fiber.atom.way}. Expected first strand to be '{_STRAND}'"
+                f"Invalid fiber atom way: {fiber.atom.way}. Expected first strand to be '{_TRUNK}'"
             )
         settings = Toml.read(fiber.file)
         return cls(settings["trunk"]["root"])
@@ -112,8 +112,8 @@ class Trunk:
             )
         self._root = folder
         self._strand = Strand(folder.name)
-        self._way = Way(_STRAND, self._strand)
-        self._fiber = Fiber.find(folder / _SETTINGS_FOLDER, self._way, "toml")
+        self._way = Way(_TRUNK, self._strand)
+        self._fiber = Fiber.find(folder / _TRUNK_FOLDER_NAME, self._way, "toml")
         settings = Toml.read(self._fiber.file)
         self._atom = Atom.from_seed(settings["trunk"]["atom"])
         self._structure = settings["trunk"]["structure"]
@@ -155,8 +155,8 @@ class Trunk:
         """Get the fiber for the given atom, or None if not found."""
         if isinstance(atom, str):
             atom = Atom.from_seed(atom)
-        if atom.way.first == _STRAND:
-            raise TrunkError(f"Invalid atom way: {atom.way}. First strand cannot be '{_STRAND}' as it is reserved for trunk atoms.")
+        if atom.way.first == _TRUNK:
+            raise TrunkError(f"Invalid atom way: {atom.way}. First strand cannot be '{_TRUNK}' as it is reserved for trunk atoms.")
         
         fiber = Fiber(self.branch(atom), atom, self._extension)
         return fiber
