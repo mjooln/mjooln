@@ -1,8 +1,7 @@
 import pytest
 
 from mjooln.primitives.strand import Strand
-from mjooln.primitives.way import Way
-from mjooln.exception import BadWay
+from mjooln.primitives.way import Way, WayError
 
 
 class TestStrandsCreation:
@@ -31,7 +30,7 @@ class TestStrandsCreation:
         assert s == "first_part__second_part"
 
     def test_invalid_triple_underscore(self):
-        with pytest.raises(BadWay):
+        with pytest.raises(WayError):
             Way("bad___value")
 
     def test_repr(self):

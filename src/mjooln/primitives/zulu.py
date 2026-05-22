@@ -4,7 +4,7 @@
 import datetime
 import re
 
-from mjooln.exception import ZuluError
+from mjooln.core import ZuluError
 
 
 class Zulu(datetime.datetime):

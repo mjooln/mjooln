@@ -9,7 +9,7 @@ import tempfile
 from mjooln.primitives.strand import Strand
 
 from .path import Path
-from mjooln.exception import FolderError, PathError, FileError
+from mjooln.core import FolderError, PathError, FileError
 from mjooln.primitives import Way
 
 

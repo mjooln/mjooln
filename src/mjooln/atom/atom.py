@@ -4,7 +4,7 @@
 import re
 
 from mjooln.core import PRIMITIVES__CLASS_SEPARATOR
-from mjooln.exception import AtomError
+from mjooln.core import AtomError
 
 from mjooln.primitives import Way, Identity, Zulu
 

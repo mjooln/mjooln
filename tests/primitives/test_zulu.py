@@ -2,7 +2,7 @@ import datetime
 
 import pytest
 
-from mjooln.exception import ZuluError
+from mjooln.core import ZuluError
 from mjooln import Zulu
 
 

@@ -13,7 +13,7 @@ try:
 except ImportError:
     _CRYPTOGRAPHY_AVAILABLE = False
 
-from mjooln.exception import CryptError
+from mjooln.core import CryptError
 
 
 def _require_cryptography():

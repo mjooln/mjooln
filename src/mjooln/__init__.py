@@ -9,13 +9,25 @@ except md.PackageNotFoundError:
     __version__ = "N/A"
 
 
-from mjooln.core import HOME
-
+from mjooln.core.exception import (
+    MjoolnException,
+    CryptError,
+    IdentityError,
+    WordError,
+    StrandError,
+    WayError,
+    ZuluError,
+    AtomError,
+    PathError,
+    FolderError,
+    FileError,
+    TrunkError,
+)
 from mjooln.primitives import Word, Strand, Way, Identity, Zulu
 from mjooln.atom import Atom, Atoms
 from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Serializer
-from mjooln.trunk import Trunk, TrunkError
+from mjooln.trunk import Trunk
 
 
 __all__ = [
@@ -32,5 +44,16 @@ __all__ = [
     "Atom",
     "Atoms",
     "Trunk",
+    "MjoolnException",
+    "CryptError",
+    "IdentityError",
+    "WordError",
+    "StrandError",
+    "WayError",
+    "ZuluError",
+    "AtomError",
+    "PathError",
+    "FolderError",
+    "FileError",
     "TrunkError",
 ]

@@ -1,7 +1,7 @@
 import pytest
 
 from mjooln import File, Folder, Crypt
-from mjooln.exception import FileError
+from mjooln.core import FileError
 
 
 class TestFileCreation:

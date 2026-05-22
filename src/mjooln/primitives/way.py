@@ -8,7 +8,7 @@ from mjooln.core import (
     PRIMITIVES__CLASS_SEPARATOR,
     PRIMITIVES__STRAND_SEPARATOR,
 )
-from mjooln.exception import BadWay
+from mjooln.core import WayError
 from mjooln.primitives.strand import Strand
 
 
@@ -48,7 +48,7 @@ class Way(str):
         else:
             text = str(value)
         if not cls.matches(text):
-            raise BadWay(f"Invalid Strands: '{text}'")
+            raise WayError(f"Invalid Strands: '{text}'")
         return str.__new__(cls, text)
 
     def __repr__(self) -> str:

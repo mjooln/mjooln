@@ -1,9 +1,9 @@
 import pytest
 
+from mjooln.core.exception import StrandError
 from mjooln.primitives.strand import Strand
 from mjooln.primitives.way import Way
 from mjooln.primitives.word import Word
-from mjooln.exception import BadStrand
 
 
 class TestStrandCreation:
@@ -33,11 +33,11 @@ class TestStrandCreation:
         assert s == "user_profile"
 
     def test_invalid_uppercase(self):
-        with pytest.raises(BadStrand):
+        with pytest.raises(StrandError):
             Strand("User_Profile")
 
     def test_invalid_double_underscore(self):
-        with pytest.raises(BadStrand):
+        with pytest.raises(StrandError):
             Strand("user__profile")
 
     def test_repr(self):

@@ -9,7 +9,7 @@ import shutil
 
 from mjooln.core import ENCRYPTION__SALT, ENCRYPTION__DEFAULT
 
-from mjooln.exception import FileError
+from mjooln.core import FileError
 from mjooln.encryption import Crypt
 from mjooln.filesystem.compressor import Compressor
 

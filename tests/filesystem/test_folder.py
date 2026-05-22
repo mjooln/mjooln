@@ -3,7 +3,7 @@ import os
 import pytest
 
 from mjooln import Folder, File, Word, Way
-from mjooln.exception import FolderError
+from mjooln.core import FolderError
 
 
 class TestFolderCreation:

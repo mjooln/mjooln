@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.exception import CryptError
+from mjooln.core import CryptError
 from mjooln import Crypt
 
 

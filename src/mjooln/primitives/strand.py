@@ -4,8 +4,7 @@
 import re
 from typing import Callable
 
-from mjooln.core import PRIMITIVES__STRAND_SEPARATOR, PRIMITIVES__WORD_SEPARATOR
-from mjooln.exception import BadStrand
+from mjooln.core import StrandError,PRIMITIVES__STRAND_SEPARATOR, PRIMITIVES__WORD_SEPARATOR
 from mjooln.primitives.word import Word
 
 
@@ -40,7 +39,7 @@ class Strand(str):
         else:
             text = str(value)
         if not cls.matches(text):
-            raise BadStrand(f"Invalid Strand: '{text}'")
+            raise StrandError(f"Invalid Strand: '{text}'")
         return str.__new__(cls, text)
 
     def __repr__(self) -> str:

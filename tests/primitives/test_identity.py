@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln.exception import IdentityError
+from mjooln.core import IdentityError
 from mjooln import Identity
 
 

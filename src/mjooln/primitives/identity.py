@@ -4,7 +4,7 @@
 import re
 import uuid
 
-from mjooln.exception import IdentityError
+from mjooln.core import IdentityError
 
 
 class Identity(str):

@@ -12,7 +12,7 @@ class MjoolnException(Exception):
 
 class CryptError(MjoolnException):
     """
-    Rased by :class:`.Crypt`, mainly when password or crypt_key is invalid
+    Raised by :class:`.Crypt`, mainly when password or crypt_key is invalid
     """
 
     pass
@@ -26,7 +26,7 @@ class IdentityError(MjoolnException):
     pass
 
 
-class BadWord(MjoolnException):
+class WordError(MjoolnException):
     """
     Raised by :class:`.Word`
     """
@@ -34,7 +34,7 @@ class BadWord(MjoolnException):
     pass
 
 
-class BadStrand(MjoolnException):
+class StrandError(MjoolnException):
     """
     Raised by :class:`.Strand`
     """
@@ -42,9 +42,9 @@ class BadStrand(MjoolnException):
     pass
 
 
-class BadWay(MjoolnException):
+class WayError(MjoolnException):
     """
-    Raised by :class:`.Strands`
+    Raised by :class:`.Way`
     """
 
     pass
