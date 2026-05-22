@@ -1,4 +1,4 @@
-from .way import Way
+from mjooln.primitives import Way
 from .atom import Atom
 
 

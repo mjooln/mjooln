@@ -3,7 +3,8 @@ import logging
 from mjooln.core import HOME, Toml, TrunkError
 from mjooln.filesystem import Folder
 from mjooln.filesystem.file import File
-from mjooln.primitives import Atom, Way, Strand
+from mjooln.primitives import Way, Strand
+from mjooln.atom import Atom
 
 from mjooln.trunk.fiber import Fiber
 

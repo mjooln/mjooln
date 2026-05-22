@@ -23,9 +23,7 @@ import re
 from mjooln.core import PRIMITIVES__CLASS_SEPARATOR
 from mjooln.exception import AtomError
 
-from mjooln.primitives.way import Way
-from mjooln.primitives.identity import Identity
-from mjooln.primitives.zulu import Zulu
+from mjooln.primitives import Way, Identity, Zulu
 
 
 class Atom:

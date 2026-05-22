@@ -28,7 +28,8 @@ except md.PackageNotFoundError:
 
 from mjooln.core import HOME
 
-from mjooln.primitives import Word, Strand, Way, Identity, Zulu, Atom, Atoms
+from mjooln.primitives import Word, Strand, Way, Identity, Zulu
+from mjooln.atom import Atom, Atoms
 from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Serializer
 from mjooln.trunk import Trunk, TrunkError

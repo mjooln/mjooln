@@ -23,8 +23,6 @@ from .strand import Strand
 from .way import Way
 from .identity import Identity
 from .zulu import Zulu
-from .atom import Atom
-from .atoms import Atoms
 
 __all__ = [
     "Word",
@@ -32,6 +30,4 @@ __all__ = [
     "Way",
     "Identity",
     "Zulu",
-    "Atom",
-    "Atoms",
 ]

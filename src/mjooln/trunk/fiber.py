@@ -1,7 +1,8 @@
 import logging
 
 from mjooln.filesystem import File, Folder
-from mjooln.primitives import Atom, Way, Atoms
+from mjooln.primitives import Way
+from mjooln.atom import Atom, Atoms
 
 _logger = logging.getLogger(__name__)
 
