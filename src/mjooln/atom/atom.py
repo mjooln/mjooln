@@ -10,10 +10,14 @@ from mjooln.primitives import Way, Identity, Zulu
 
 
 class Atom:
-    """Composite identifier with strands (Strands), timestamp (Zulu), and UUID (Identity).
+    """Composite identifier combining a Way, a Zulu timestamp, and an Identity.
 
-    Supports Seed protocol (is_seed, from_seed, find_seed/find_seeds) and
-    dict serialization (to_dict, from_dict).
+    Can be created from a Way (or way string), or parsed from a serialized
+    atom string::
+
+        Atom("sensor__temperature")       # new atom with generated time + id
+        Atom("20260522T...")              # parsed from serialized string
+        Atom(existing_atom)              # glass pattern, returns as-is
     """
 
     # Atom-specific segment keys
@@ -48,43 +52,37 @@ class Atom:
     _REGEX = re.compile(REGEX)
 
     @classmethod
-    def is_seed(cls, value: str) -> bool:
+    def matches(cls, value: str) -> bool:
+        """Return True if *value* is a serialized Atom string."""
         return (
             isinstance(value, str) and cls._REGEX.fullmatch(value) is not None
         )
 
     @classmethod
-    def seed_in(cls, text: str) -> bool:
+    def found_in(cls, text: str) -> bool:
+        """Return True if *text* contains at least one serialized Atom."""
         return cls._REGEX.search(text) is not None
 
     @classmethod
-    def find_seeds(cls, text: str) -> list["Atom"]:
-        return [cls.from_seed(m) for m in cls._REGEX.findall(text)]
+    def find(cls, text: str) -> list["Atom"]:
+        """Return all Atoms found in *text*."""
+        return [cls(m) for m in cls._REGEX.findall(text)]
 
     @classmethod
-    def find_seed(cls, text: str) -> "Atom":
-        matches = cls._REGEX.findall(text)
-        if len(matches) == 1:
-            return cls.from_seed(matches[0])
-        if not matches:
+    def find_one(cls, text: str) -> "Atom":
+        """Return the single Atom found in *text*, or raise AtomError."""
+        found = cls._REGEX.findall(text)
+        if len(found) == 1:
+            return cls(found[0])
+        if not found:
             raise AtomError(f"No Atom found in: {text!r}")
         raise AtomError(
-            f"Found {len(matches)} Atoms in: {text!r}; use find_seeds() instead"
+            f"Found {len(found)} Atoms in: {text!r}; use find() instead"
         )
 
     @classmethod
-    def from_seed(cls, seed: str):
-        if not cls.is_seed(seed):
-            raise AtomError(f"Invalid atom seed: {seed}")
-        zulu, way, identity = seed.split(PRIMITIVES__CLASS_SEPARATOR)
-        return cls(
-            way=Way(way),
-            zulu=Zulu.from_seed(zulu),
-            identity=Identity(identity),
-        )
-
-    @classmethod
-    def from_dict(cls, di: dict):
+    def from_dict(cls, di: dict) -> "Atom":
+        """Create an Atom from a dict produced by :meth:`to_dict`."""
         return cls(
             way=Way(di["way"]),
             zulu=Zulu(di["zulu"]),
@@ -104,11 +102,19 @@ class Atom:
     ):
         if isinstance(way, Atom):
             return
-        self._way = Way(way)
-        self._zulu = Zulu(zulu)
-        self._identity = (
-            identity if identity is not None else Identity.generate()
-        )
+        if isinstance(way, str) and self._REGEX.fullmatch(way):
+            zulu_str, way_str, identity_str = way.split(
+                PRIMITIVES__CLASS_SEPARATOR
+            )
+            self._way = Way(way_str)
+            self._zulu = Zulu.from_seed(zulu_str)
+            self._identity = Identity(identity_str)
+        else:
+            self._way = Way(way)
+            self._zulu = Zulu(zulu)
+            self._identity = (
+                identity if identity is not None else Identity.generate()
+            )
 
     def __eq__(self, other):
         if isinstance(other, self.__class__):

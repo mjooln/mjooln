@@ -137,7 +137,7 @@ class Trunk:
             )
 
         settings = Toml.read(settings_file)
-        self._atom = Atom.from_seed(settings["trunk"]["atom"])
+        self._atom = Atom(settings["trunk"]["atom"])
         self._structure = settings["trunk"]["structure"]
         self._extension = settings["trunk"]["extension"]
 
@@ -173,19 +173,19 @@ class Trunk:
     def branch(self, atom: Atom | str) -> Folder:
         """Return the Folder where *atom* lives within this trunk."""
         if isinstance(atom, str):
-            atom = Atom.from_seed(atom)
+            atom = Atom(atom)
         return self._root / atom.segments(self._structure)
 
     def twig(self, atom: Atom | str) -> str:
         """Return the relative path of *atom*'s folder within this trunk."""
         if isinstance(atom, str):
-            atom = Atom.from_seed(atom)
+            atom = Atom(atom)
         return self.branch(atom) - self._root
 
     def leaf(self, atom: Atom | str) -> File:
         """Return the File for *atom*. May not exist yet."""
         if isinstance(atom, str):
-            atom = Atom.from_seed(atom)
+            atom = Atom(atom)
         if atom.way.first == _TRUNK:
             raise TrunkError(
                 f"Reserved prefix '{_TRUNK}' cannot be used for leaves."
@@ -200,7 +200,7 @@ class Trunk:
         )
         if not files:
             return None
-        atoms = Atoms([Atom.from_seed(f.stem) for f in files])
+        atoms = Atoms([Atom(f.stem) for f in files])
         if not atoms:
             return None
         return self.leaf(max(atoms))
@@ -217,7 +217,7 @@ class Trunk:
         """Add *file* to the trunk and return the new leaf File."""
         file = File(file)
 
-        if Atom.is_seed(file.stub()):
+        if Atom.matches(file.stub()):
             raise TrunkError(
                 f"File name '{file.stub()}' is already an Atom seed."
             )

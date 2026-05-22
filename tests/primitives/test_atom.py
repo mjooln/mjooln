@@ -35,48 +35,48 @@ class TestAtomCreation:
         assert str(a) == expected
 
 
-class TestAtomSeed:
-    def test_is_seed(self):
+class TestAtomString:
+    def test_matches(self):
         astr = "20200824T114429u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53"
-        assert Atom.is_seed(astr)
+        assert Atom.matches(astr)
 
-    def test_is_seed_invalid(self):
-        assert not Atom.is_seed("not an atom")
+    def test_matches_invalid(self):
+        assert not Atom.matches("not an atom")
         # Missing hex char in identity
-        assert not Atom.is_seed(
+        assert not Atom.matches(
             "20200824T114429u214542Z___test___12B6F00_7D40_4EEB_B688_3389AB95AC53"
         )
         # Wrong separator count
-        assert not Atom.is_seed(
+        assert not Atom.matches(
             "20200824T114429u214542Z__test___12B6F700_7D40_4EEB_B688_3389AB95AC53"
         )
 
-    def test_from_seed(self):
+    def test_from_string(self):
         astr = "20200824T114429u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53"
-        a = Atom.from_seed(astr)
+        a = Atom(astr)
         assert a.way == Way("test")
         assert a.zulu == Zulu(2020, 8, 24, 11, 44, 29, 214542)
         assert str(a) == astr
 
-    def test_from_seed_invalid_raises(self):
-        with pytest.raises(AtomError):
-            Atom.from_seed("not an atom")
+    def test_from_string_invalid_raises(self):
+        with pytest.raises(Exception):
+            Atom("not___an___atom")
 
-    def test_seed_in(self):
+    def test_found_in(self):
         a = Atom("test")
-        assert Atom.seed_in(f"text {a} here")
-        assert not Atom.seed_in("no atom here")
+        assert Atom.found_in(f"text {a} here")
+        assert not Atom.found_in("no atom here")
 
-    def test_find_seed(self):
+    def test_find_one(self):
         a = Atom("test", zulu=Zulu(2020, 1, 1))
-        found = Atom.find_seed(f"text {a} here")
+        found = Atom.find_one(f"text {a} here")
         assert found == a
 
-    def test_find_seeds(self):
+    def test_find(self):
         a1 = Atom("alpha")
         a2 = Atom("beta")
         text = f"both {a1} and {a2}"
-        found = Atom.find_seeds(text)
+        found = Atom.find(text)
         assert len(found) == 2
 
 

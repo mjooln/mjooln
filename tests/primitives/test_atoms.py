@@ -7,13 +7,13 @@ S1 = Way("this__is__one_key")
 S2 = Way("this__is__two_key")
 S3 = Way("this__is__three_key")
 
-A1 = Atom.from_seed(
+A1 = Atom(
     "20251115T110203u340268Z___this__is__one_key___B2B774DD_C814_4B58_9E86_04DBE6AE55CB"
 )
-A2 = Atom.from_seed(
+A2 = Atom(
     "20251115T110203u341093Z___this__is__two_key___7C50B7B9_FAE9_4861_9539_6D00B54A0FC9"
 )
-A3 = Atom.from_seed(
+A3 = Atom(
     "20251115T110203u341233Z___this__is__three_key___F90021BA_2D89_4745_9AE3_7312BD0E7410"
 )
 
