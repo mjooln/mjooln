@@ -21,12 +21,24 @@
 import base64
 import os
 
-from cryptography.fernet import Fernet, InvalidToken
-from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+try:
+    from cryptography.fernet import Fernet, InvalidToken
+    from cryptography.hazmat.backends import default_backend
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    _CRYPTOGRAPHY_AVAILABLE = True
+except ImportError:
+    _CRYPTOGRAPHY_AVAILABLE = False
 
 from mjooln.exception import CryptError
+
+
+def _require_cryptography():
+    if not _CRYPTOGRAPHY_AVAILABLE:
+        raise CryptError(
+            "The 'cryptography' package is required for encryption. "
+            "Install it with: pip install mjooln[encryption]"
+        )
 
 
 class Crypt:
@@ -42,6 +54,7 @@ class Crypt:
     @classmethod
     def generate_key(cls) -> bytes:
         """Generates URL-safe base64-encoded random key with length 44"""
+        _require_cryptography()
         return Fernet.generate_key()
 
     @classmethod
@@ -63,7 +76,7 @@ class Crypt:
         :type password: str
         :return: bytes
         """
-
+        _require_cryptography()
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),
             length=32,
@@ -81,6 +94,7 @@ class Crypt:
         :type key: bytes
         :return: bytes
         """
+        _require_cryptography()
         if key is None:
             raise CryptError("Encryption key missing, cannot encrypt")
         fernet = Fernet(key)
@@ -94,6 +108,7 @@ class Crypt:
         :type key: bytes
         :return: bytes
         """
+        _require_cryptography()
         if key is None:
             raise CryptError("Encryption key missing, cannot encrypt")
         fernet = Fernet(key)

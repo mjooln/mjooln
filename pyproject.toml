@@ -24,9 +24,11 @@ keywords = [
   "data lake",
   "microservice",
 ]
-dependencies = [
+dependencies = []
+
+[project.optional-dependencies]
+encryption = [
     "cryptography>=46.0.3",
-    "pyyaml>=6.0.3",
 ]
 
 ## These were Poetry's homepage / repository / documentation
