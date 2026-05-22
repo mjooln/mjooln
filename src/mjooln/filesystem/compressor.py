@@ -1,3 +1,6 @@
+# Copyright 2020 Vemund Halmø Aarstrand
+# SPDX-License-Identifier: Apache-2.0
+
 import gzip
 import lzma
 import bz2
