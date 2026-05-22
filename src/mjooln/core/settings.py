@@ -177,7 +177,6 @@ def create_default_env_file(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG)
-    import mjooln as mj
     from mjooln.core import create_default_config_file, create_default_env_file
 
     if os.path.exists(_CONFIG_FILE):

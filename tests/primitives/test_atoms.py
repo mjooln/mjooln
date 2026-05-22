@@ -1,6 +1,6 @@
 import pytest
 
-from mjooln import Atom, Atoms, Way, Zulu
+from mjooln import Atom, Atoms, Way
 
 
 S1 = Way("this__is__one_key")

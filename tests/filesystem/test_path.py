@@ -1,6 +1,5 @@
 import os
 
-import pytest
 
 from mjooln import Path, Folder, File
 from mjooln.primitives import Zulu

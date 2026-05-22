@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from mjooln import Folder, File, Word, Way
+from mjooln import Folder, File, Word
 from mjooln.core import FolderError
 
 
@@ -195,7 +195,6 @@ class TestFolderWalkGenerators:
         fo = Folder(str(tmp_path))
         (tmp_path / "visible.txt").write_text("v")
         (tmp_path / ".hidden.txt").write_text("h")
-        visible = fo.list_files()
         hidden = fo.list_files(".*")
         assert len(hidden) == 1
         assert hidden[0].name == ".hidden.txt"
