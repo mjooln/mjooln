@@ -1,7 +1,7 @@
 [project]
 name = "mjooln"
-version = "0.10.1"
-description = "Local File handling for Data Engineers"
+version = "0.11.0"
+description = "Environmentally Friendly File Handling"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -9,34 +9,36 @@ authors = [
   { name = "Vemund Halmø Aarstrand", email = "vemundaa@gmail.com" },
 ]
 keywords = [
-  "json",
-  "path",
   "file",
   "folder",
-  "file handling",
-  "encryption",
+  "path",
+  "storage",
+  "toml",
+  "json",
   "compression",
-  "aes",
-  "gzip",
+  "encryption",
   "uuid",
   "utc",
-  "data engineer",
-  "data lake",
-  "microservice",
+  "identifier",
+  "trunk",
 ]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: System :: Filesystems",
+  "Topic :: Utilities",
+]
+
 dependencies = []
+
+[project.urls]
+Repository = "https://gitlab.com/vemundaa/mjooln"
 
 [project.optional-dependencies]
 encryption = [
     "cryptography>=46.0.3",
 ]
-
-## These were Poetry's homepage / repository / documentation
-#[project.urls]
-#Homepage = "https://mjooln.readthedocs.org"
-#Repository = "https://gitlab.com/vemundaa/mjooln"
-#Documentation = "https://mjooln.readthedocs.org"
-
 
 [build-system]
 requires = ["uv_build"]
