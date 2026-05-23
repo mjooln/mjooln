@@ -77,7 +77,33 @@ Confirm:
 - `[project.urls]` has a repository link
 - No stale keywords
 
-## 8. Summary
+## 8. Logging
+
+Scan all source files under `src/mjooln/` and verify:
+- Debug logging is present at meaningful points (class init, key
+  operations, error paths) — not absent, not excessive
+- Log messages are short and clear; structured data goes in the `extra`
+  kwarg, but including a variable inline in the message string is fine
+  when it aids readability (e.g. `log.debug(f"Loading {path}")`)
+- No `print()` statements used for diagnostic output
+- No log calls inside tight loops that would flood output at DEBUG level
+
+Flag any module that has no logging where it would be expected, and any
+module that logs excessively.
+
+## 9. Inline documentation
+
+Scan all public classes, methods, and functions in `src/mjooln/` and
+verify that each has a docstring. The bar is:
+- Short and clear — one sentence is enough for obvious cases
+- Describes what the thing does, not how it does it
+- Parameters and return values documented when non-obvious
+- No wall-of-text docstrings; trim where they are longer than needed
+
+Flag anything that is missing a docstring or has a docstring that is
+misleading, outdated, or excessively long.
+
+## 10. Summary
 
 Provide a short pass/fail summary table for all checks, and list
 any items requiring manual action before publishing.
