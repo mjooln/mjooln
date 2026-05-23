@@ -36,6 +36,9 @@ dependencies = []
 Repository = "https://gitlab.com/vemundaa/mjooln"
 
 [project.optional-dependencies]
+cli = [
+    "click>=8.0",
+]
 encryption = [
     "cryptography>=46.0.3",
 ]
@@ -43,12 +46,17 @@ yaml = [
     "pyyaml>=6.0.3",
 ]
 
+[project.scripts]
+mj = "mjooln.cli:cli"
+mjooln = "mjooln.cli:cli"
+
 [build-system]
 requires = ["uv_build"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "click>=8.0",
     "cryptography>=46.0.3",
     "ipython>=8.0.0",
     "mypy>=1.18.2",

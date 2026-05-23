@@ -87,5 +87,14 @@ Self-describing local storage with atom-based file organisation:
 ### Optional dependencies
 | Extra | Package | Enables |
 |---|---|---|
+| `[cli]` | `click>=8.0` | `mj` / `mjooln` CLI entry points |
 | `[encryption]` | `cryptography>=46.0.3` | `Crypt` class |
 | `[yaml]` | `pyyaml>=6.0.3` | `File.read_yaml()` / `File.write_yaml()` |
+
+### CLI (`cli.py`)
+Entry points `mj` and `mjooln` (requires `pip install mjooln[cli]`):
+- `mj --version`
+- `mj atom new <way>` — print a new atom for *way*
+- `mj trunk list` — list all trunks in the home folder
+- `mj trunk search [PATH]` — find trunks under a directory
+- `mj trunk create <strand> [--folder PATH] [--extension EXT]`
