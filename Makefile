@@ -32,7 +32,7 @@ sync:
 	uv sync
 
 repl:
-	uv run ipython -i mj.py
+	uv run ipython -i scripts/mj.py
 
 test: sync
 	@echo "Running tests..."

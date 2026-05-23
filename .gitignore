@@ -24,6 +24,3 @@ __pycache__/
 .python-version
 
 .vscode/
-
-REVIEW*.md
-PUBLISH*.md
