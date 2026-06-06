@@ -1,7 +1,7 @@
 # Copyright 2020 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-from mjooln.primitives.zulu import Zulu
+from datetime import datetime, timezone
 
 import glob
 import os
@@ -157,17 +157,17 @@ class Path(str):
 
         return Folder(self)
 
-    def modified(self) -> Zulu:
-        """Get last modification time as Zulu"""
-        return Zulu.from_epoch(self.stat().st_mtime)
+    def modified(self) -> datetime:
+        """Get last modification time as a UTC-aware datetime"""
+        return datetime.fromtimestamp(self.stat().st_mtime, tz=timezone.utc)
 
-    def created(self) -> Zulu:
-        """Get creation time as Zulu (Windows only, metadata change time on Unix)"""
-        return Zulu.from_epoch(self.stat().st_ctime)
+    def created(self) -> datetime:
+        """Get creation time as a UTC-aware datetime (ctime semantics by platform)"""
+        return datetime.fromtimestamp(self.stat().st_ctime, tz=timezone.utc)
 
-    def accessed(self) -> Zulu:
-        """Get last access time as Zulu"""
-        return Zulu.from_epoch(self.stat().st_atime)
+    def accessed(self) -> datetime:
+        """Get last access time as a UTC-aware datetime"""
+        return datetime.fromtimestamp(self.stat().st_atime, tz=timezone.utc)
 
     def size(self) -> int:
         """Get size in bytes"""

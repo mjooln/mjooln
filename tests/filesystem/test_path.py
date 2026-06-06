@@ -1,8 +1,8 @@
 import os
+from datetime import datetime, timezone
 
 
 from mjooln import Path, Folder, File
-from mjooln.primitives import Zulu
 
 
 class TestPathCreation:
@@ -59,19 +59,25 @@ class TestPathTimestamps:
         fi = tmp_path / "test.txt"
         fi.write_text("hello")
         p = Path(str(fi))
-        assert isinstance(p.modified(), Zulu)
+        dt = p.modified()
+        assert isinstance(dt, datetime)
+        assert dt.tzinfo == timezone.utc
 
     def test_accessed_returns_zulu(self, tmp_path):
         fi = tmp_path / "test.txt"
         fi.write_text("hello")
         p = Path(str(fi))
-        assert isinstance(p.accessed(), Zulu)
+        dt = p.accessed()
+        assert isinstance(dt, datetime)
+        assert dt.tzinfo == timezone.utc
 
     def test_created_returns_zulu(self, tmp_path):
         fi = tmp_path / "test.txt"
         fi.write_text("hello")
         p = Path(str(fi))
-        assert isinstance(p.created(), Zulu)
+        dt = p.created()
+        assert isinstance(dt, datetime)
+        assert dt.tzinfo == timezone.utc
 
 
 class TestPathSize:
