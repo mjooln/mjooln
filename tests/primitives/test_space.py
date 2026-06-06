@@ -1,106 +1,81 @@
 import pytest
 
-from mjooln.core import IdentityError
-from mjooln import Identity
+from mjooln.core import SpaceError
+from mjooln import Space
 
 
-class TestIdentityCreation:
+class TestSpaceCreation:
     def test_generate(self):
-        i = Identity.generate()
-        assert isinstance(i, Identity)
-        assert len(i) == 36  # 32 hex + 4 underscores
+        s = Space.generate()
+        assert isinstance(s, Space)
+        assert len(s) == 36  # 32 hex + 4 underscores
 
     def test_glass_pattern(self):
-        i = Identity.generate()
-        assert Identity(i) is i
+        s = Space.generate()
+        assert Space(s) is s
 
     def test_from_seed_string(self):
         seed = "B92F736B_C59F_487C_861B_92A788CC385A"
-        i = Identity(seed)
-        assert i == seed
+        s = Space(seed)
+        assert s == seed
+
+    def test_open_format(self):
+        # Space has the same openness as an Atom id
+        assert Space("AB12") == "AB12"
+        assert Space("A") == "A"
 
     def test_invalid_string(self):
-        with pytest.raises(IdentityError):
-            Identity("Not an identity")
+        with pytest.raises(SpaceError):
+            Space("Not a space")
+
+    def test_double_underscore_rejected(self):
+        with pytest.raises(SpaceError):
+            Space("AB__CD")
+
+    def test_leading_underscore_rejected(self):
+        with pytest.raises(SpaceError):
+            Space("_ABC")
 
     def test_repr(self):
-        i = Identity("B92F736B_C59F_487C_861B_92A788CC385A")
-        assert repr(i) == "Identity('B92F736B_C59F_487C_861B_92A788CC385A')"
+        s = Space("B92F736B_C59F_487C_861B_92A788CC385A")
+        assert repr(s) == "Space('B92F736B_C59F_487C_861B_92A788CC385A')"
 
 
-class TestIdentityFormats:
-    def test_from_classic(self):
-        classic = "b92f736b-c59f-487c-861b-92a788cc385a"
-        i = Identity.from_classic(classic)
-        assert i == "B92F736B_C59F_487C_861B_92A788CC385A"
-
-    def test_classic_property(self):
-        i = Identity("B92F736B_C59F_487C_861B_92A788CC385A")
-        assert i.classic == "b92f736b-c59f-487c-861b-92a788cc385a"
-
-    def test_from_compact(self):
-        compact = "b92f736bc59f487c861b92a788cc385a"
-        i = Identity.from_compact(compact)
-        assert i == "B92F736B_C59F_487C_861B_92A788CC385A"
-
-    def test_compact_property(self):
-        i = Identity("B92F736B_C59F_487C_861B_92A788CC385A")
-        assert i.compact == "b92f736bc59f487c861b92a788cc385a"
-
-    def test_auto_detect_classic(self):
-        classic = "b92f736b-c59f-487c-861b-92a788cc385a"
-        i = Identity(classic)
-        assert i == "B92F736B_C59F_487C_861B_92A788CC385A"
-
-    def test_auto_detect_compact(self):
-        compact = "b92f736bc59f487c861b92a788cc385a"
-        i = Identity(compact)
-        assert i == "B92F736B_C59F_487C_861B_92A788CC385A"
-
-
-class TestIdentityIs:
+class TestSpaceIs:
     def test_is_seed(self):
-        assert Identity.is_seed("B92F736B_C59F_487C_861B_92A788CC385A")
-        assert not Identity.is_seed("not an id")
-        assert not Identity.is_seed("b92f736b-c59f-487c-861b-92a788cc385a")
-
-    def test_is_classic(self):
-        assert Identity.is_classic("b92f736b-c59f-487c-861b-92a788cc385a")
-        assert not Identity.is_classic("B92F736B_C59F_487C_861B_92A788CC385A")
-
-    def test_is_compact(self):
-        assert Identity.is_compact("b92f736bc59f487c861b92a788cc385a")
-        assert not Identity.is_compact("B92F736B_C59F_487C_861B_92A788CC385A")
+        assert Space.is_seed("B92F736B_C59F_487C_861B_92A788CC385A")
+        assert not Space.is_seed("not a space")
+        assert not Space.is_seed("b92f736b-c59f-487c-861b-92a788cc385a")
 
 
-class TestIdentitySearch:
+class TestSpaceSearch:
     def test_seed_in(self):
-        i = Identity.generate()
-        assert Identity.seed_in(f"some text {i} here")
-        assert not Identity.seed_in("no id here")
+        s = Space.generate()
+        assert Space.seed_in(f"some text {s} here")
+        assert not Space.seed_in("no space here")
 
     def test_find_seeds(self):
-        i1 = Identity.generate()
-        i2 = Identity.generate()
-        i3 = Identity.generate()
-        text = f"ids: {i1} and {i2} and {i3}"
-        found = Identity.find_seeds(text)
-        assert found == [i1, i2, i3]
+        s1 = Space.generate()
+        s2 = Space.generate()
+        s3 = Space.generate()
+        text = f"ids: {s1} and {s2} and {s3}"
+        found = Space.find_seeds(text)
+        assert found == [s1, s2, s3]
 
     def test_find_seeds_empty(self):
-        assert Identity.find_seeds("nothing here") == []
+        assert Space.find_seeds("nothing here") == []
 
     def test_find_seed_single(self):
-        i = Identity.generate()
-        text = f"one id {i} here"
-        assert Identity.find_seed(text) == i
+        s = Space.generate()
+        text = f"one space {s} here"
+        assert Space.find_seed(text) == s
 
     def test_find_seed_none_raises(self):
-        with pytest.raises(IdentityError):
-            Identity.find_seed("no id here")
+        with pytest.raises(SpaceError):
+            Space.find_seed("no space here")
 
     def test_find_seed_multiple_raises(self):
-        i1 = Identity.generate()
-        i2 = Identity.generate()
-        with pytest.raises(IdentityError):
-            Identity.find_seed(f"{i1} and {i2}")
+        s1 = Space.generate()
+        s2 = Space.generate()
+        with pytest.raises(SpaceError):
+            Space.find_seed(f"{s1} and {s2}")

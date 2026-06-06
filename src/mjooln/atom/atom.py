@@ -6,7 +6,7 @@ import re
 from mjooln.core import PRIMITIVES__CLASS_SEPARATOR
 from mjooln.core import AtomError
 
-from mjooln.primitives import Way, Identity, Zulu
+from mjooln.primitives import Way, Space, Time
 
 
 class Atom:
@@ -25,19 +25,19 @@ class Atom:
     STRANDS = "strands"
     IDENTITY = "identity"
 
-    # Zulu time segment keys (aliased here for convenience)
-    YEAR = Zulu.YEAR
-    MONTH = Zulu.MONTH
-    DAY = Zulu.DAY
-    HOUR = Zulu.HOUR
-    MINUTE = Zulu.MINUTE
-    SECOND = Zulu.SECOND
-    MICROSECOND = Zulu.MICROSECOND
-    DATE = Zulu.DATE
-    TIME = Zulu.TIME
+    # Time segment keys (aliased here for convenience)
+    YEAR = Time.YEAR
+    MONTH = Time.MONTH
+    DAY = Time.DAY
+    HOUR = Time.HOUR
+    MINUTE = Time.MINUTE
+    SECOND = Time.SECOND
+    MICROSECOND = Time.MICROSECOND
+    DATE = Time.DATE
+    TIME = Time.TIME
 
-    # All valid segment keys: atom-specific first, then all Zulu time segments
-    SEGMENTS = (WAY, STRANDS, IDENTITY) + Zulu.SEGMENTS
+    # All valid segment keys: atom-specific first, then all Time segments
+    SEGMENTS = (WAY, STRANDS, IDENTITY) + Time.SEGMENTS
 
     _VALID_SEGMENTS = set(SEGMENTS)
 
@@ -85,8 +85,8 @@ class Atom:
         """Create an Atom from a dict produced by :meth:`to_dict`."""
         return cls(
             way=Way(di["way"]),
-            zulu=Zulu(di["zulu"]),
-            identity=Identity(di["identity"]),
+            zulu=Time(di["zulu"]),
+            identity=Space(di["identity"]),
         )
 
     def __new__(cls, way, zulu=None, identity=None):
@@ -97,8 +97,8 @@ class Atom:
     def __init__(
         self,
         way: Way | str,
-        zulu: Zulu | None = None,
-        identity: Identity | None = None,
+        zulu: Time | None = None,
+        identity: Space | None = None,
     ):
         if isinstance(way, Atom):
             return
@@ -107,13 +107,13 @@ class Atom:
                 PRIMITIVES__CLASS_SEPARATOR
             )
             self._way = Way(way_str)
-            self._zulu = Zulu.from_seed(zulu_str)
-            self._identity = Identity(identity_str)
+            self._zulu = Time.from_seed(zulu_str)
+            self._identity = Space(identity_str)
         else:
             self._way = Way(way)
-            self._zulu = Zulu(zulu)
+            self._zulu = Time(zulu)
             self._identity = (
-                identity if identity is not None else Identity.generate()
+                identity if identity is not None else Space.generate()
             )
 
     def __eq__(self, other):
@@ -212,7 +212,7 @@ class Atom:
                 f"Valid: {sorted(self._VALID_SEGMENTS)} or "
                 f"strand<N>, identity<1-5>, identity[n:m]"
             )
-        zulu_keys = [k for k in Zulu.SEGMENTS if k in set(keys)]
+        zulu_keys = [k for k in Time.SEGMENTS if k in set(keys)]
         zulu_values = (
             dict(zip(zulu_keys, self.zulu.segments(zulu_keys)))
             if zulu_keys

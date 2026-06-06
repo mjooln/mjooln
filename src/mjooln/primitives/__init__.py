@@ -4,13 +4,13 @@
 from .word import Word
 from .strand import Strand
 from .way import Way
-from .identity import Identity
-from .zulu import Zulu
+from .space import Space
+from .time import Time
 
 __all__ = [
     "Word",
     "Strand",
     "Way",
-    "Identity",
-    "Zulu",
+    "Space",
+    "Time",
 ]

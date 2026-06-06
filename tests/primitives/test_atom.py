@@ -1,7 +1,7 @@
 import pytest
 
 from mjooln.core import PRIMITIVES__CLASS_SEPARATOR as CLASS_SEPARATOR
-from mjooln import Atom, Identity, Way, Zulu
+from mjooln import Atom, Space, Way, Time
 
 
 class TestAtomCreation:
@@ -9,13 +9,13 @@ class TestAtomCreation:
         a = Atom("test")
         assert isinstance(a, Atom)
         assert a.way == Way("test")
-        assert isinstance(a.zulu, Zulu)
-        assert isinstance(a.identity, Identity)
+        assert isinstance(a.zulu, Time)
+        assert isinstance(a.identity, Space)
 
     def test_create_with_all_parts(self):
         s = Way("user__admin")
-        z = Zulu(2023, 10, 15)
-        i = Identity.generate()
+        z = Time(2023, 10, 15)
+        i = Space.generate()
         a = Atom(s, zulu=z, identity=i)
         assert a.way == s
         assert a.zulu == z
@@ -27,8 +27,8 @@ class TestAtomCreation:
 
     def test_str_format(self):
         s = Way("test")
-        z = Zulu(2020, 1, 1)
-        i = Identity.generate()
+        z = Time(2020, 1, 1)
+        i = Space.generate()
         a = Atom(s, zulu=z, identity=i)
         expected = f"{z}{CLASS_SEPARATOR}{s}{CLASS_SEPARATOR}{i}"
         assert str(a) == expected
@@ -54,7 +54,7 @@ class TestAtomString:
         astr = "20200824T114429u214542Z___test___12B6F700_7D40_4EEB_B688_3389AB95AC53"
         a = Atom(astr)
         assert a.way == Way("test")
-        assert a.zulu == Zulu(2020, 8, 24, 11, 44, 29, 214542)
+        assert a.zulu == Time(2020, 8, 24, 11, 44, 29, 214542)
         assert str(a) == astr
 
     def test_from_string_invalid_raises(self):
@@ -67,7 +67,7 @@ class TestAtomString:
         assert not Atom.found_in("no atom here")
 
     def test_find_one(self):
-        a = Atom("test", zulu=Zulu(2020, 1, 1))
+        a = Atom("test", zulu=Time(2020, 1, 1))
         found = Atom.find_one(f"text {a} here")
         assert found == a
 
@@ -81,14 +81,14 @@ class TestAtomString:
 
 class TestAtomDict:
     def test_to_dict(self):
-        a = Atom("test", zulu=Zulu(2020, 1, 1))
+        a = Atom("test", zulu=Time(2020, 1, 1))
         d = a.to_dict()
         assert d["way"] == "test"
         assert d["zulu"] == a.zulu.iso()
         assert d["identity"] == str(a.identity)
 
     def test_from_dict_roundtrip(self):
-        a = Atom("user__admin", zulu=Zulu(2023, 5, 10))
+        a = Atom("user__admin", zulu=Time(2023, 5, 10))
         d = a.to_dict()
         a2 = Atom.from_dict(d)
         assert a == a2
@@ -97,8 +97,8 @@ class TestAtomDict:
 class TestAtomComparison:
     def test_equality(self):
         s = Way("test")
-        z = Zulu(2020, 1, 1)
-        i = Identity.generate()
+        z = Time(2020, 1, 1)
+        i = Space.generate()
         a1 = Atom(s, zulu=z, identity=i)
         a2 = Atom(s, zulu=z, identity=i)
         assert a1 == a2
@@ -114,23 +114,23 @@ class TestAtomComparison:
         assert d[a] == "value"
 
     def test_sort_by_zulu(self):
-        a1 = Atom("test", zulu=Zulu(2020, 1, 1))
-        a2 = Atom("test", zulu=Zulu(2020, 1, 2))
-        a3 = Atom("test", zulu=Zulu(2020, 1, 3))
+        a1 = Atom("test", zulu=Time(2020, 1, 1))
+        a2 = Atom("test", zulu=Time(2020, 1, 2))
+        a3 = Atom("test", zulu=Time(2020, 1, 3))
         unordered = [a3, a1, a2]
         assert sorted(unordered) == [a1, a2, a3]
 
     def test_sort_by_strands(self):
-        a1 = Atom("alpha", zulu=Zulu(2020, 1, 1))
-        a2 = Atom("beta", zulu=Zulu(2020, 1, 1))
-        a3 = Atom("gamma", zulu=Zulu(2020, 1, 1))
+        a1 = Atom("alpha", zulu=Time(2020, 1, 1))
+        a2 = Atom("beta", zulu=Time(2020, 1, 1))
+        a3 = Atom("gamma", zulu=Time(2020, 1, 1))
         unordered = [a3, a1, a2]
         assert sorted(unordered) == [a1, a2, a3]
 
 
 class TestAtomSegments:
     def test_segments_default(self):
-        a = Atom("user__admin", zulu=Zulu(2023, 10, 15, 8, 30, 0))
+        a = Atom("user__admin", zulu=Time(2023, 10, 15, 8, 30, 0))
         segs = a.segments()
         assert "2023" in segs
         assert "10" in segs
@@ -138,10 +138,10 @@ class TestAtomSegments:
         assert "08" in segs
 
     def test_segments_date_only(self):
-        a = Atom("test", zulu=Zulu(2023, 10, 15))
+        a = Atom("test", zulu=Time(2023, 10, 15))
         segs = a.segments(["year", "month", "day"])
         assert segs == ["2023", "10", "15"]
 
     def test_segments_date_key(self):
-        a = Atom("test", zulu=Zulu(2023, 10, 15))
+        a = Atom("test", zulu=Time(2023, 10, 15))
         assert a.segments(["date"]) == ["20231015"]

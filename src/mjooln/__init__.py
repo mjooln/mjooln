@@ -12,18 +12,18 @@ except md.PackageNotFoundError:
 from mjooln.core.exception import (
     MjoolnException,
     CryptError,
-    IdentityError,
+    SpaceError,
     WordError,
     StrandError,
     WayError,
-    ZuluError,
+    TimeError,
     AtomError,
     PathError,
     FolderError,
     FileError,
     TrunkError,
 )
-from mjooln.primitives import Word, Strand, Way, Identity, Zulu
+from mjooln.primitives import Word, Strand, Way, Space, Time
 from mjooln.atom import Atom, Atoms
 from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Serializer
@@ -34,8 +34,8 @@ __all__ = [
     "Word",
     "Strand",
     "Way",
-    "Identity",
-    "Zulu",
+    "Space",
+    "Time",
     "Crypt",
     "Path",
     "Folder",
@@ -46,11 +46,11 @@ __all__ = [
     "Trunk",
     "MjoolnException",
     "CryptError",
-    "IdentityError",
+    "SpaceError",
     "WordError",
     "StrandError",
     "WayError",
-    "ZuluError",
+    "TimeError",
     "AtomError",
     "PathError",
     "FolderError",

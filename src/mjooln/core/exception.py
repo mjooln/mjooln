@@ -18,9 +18,9 @@ class CryptError(MjoolnException):
     pass
 
 
-class IdentityError(MjoolnException):
+class SpaceError(MjoolnException):
     """
-    Raised by :class:`.Identity`
+    Raised by :class:`.Space`
     """
 
     pass
@@ -50,9 +50,9 @@ class WayError(MjoolnException):
     pass
 
 
-class ZuluError(MjoolnException):
+class TimeError(MjoolnException):
     """
-    Raised by :class:`.Zulu`
+    Raised by :class:`.Time`
     """
 
     pass
