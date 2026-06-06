@@ -3,13 +3,13 @@
 
 from mjooln.primitives.zulu import Zulu
 
+import glob
 import os
-import pathlib
 import sys
 
 
 class Path(str):
-    """Extended pathlib.Path with mjooln conventions"""
+    """Extended path string with mjooln conventions"""
 
     LINUX = "linux"
     WINDOWS = "windows"
@@ -59,23 +59,42 @@ class Path(str):
 
     @property
     def parent(self):
-        return Path(str(pathlib.Path(str(self)).parent))
+        return Path(os.path.dirname(str(self)))
 
     @property
     def name(self) -> str:
-        return pathlib.Path(str(self)).name
+        return os.path.basename(str(self))
 
     @property
     def suffix(self) -> str:
-        return pathlib.Path(str(self)).suffix
+        name = self.name
+        if not name or name in {".", ".."}:
+            return ""
+        if name.startswith(".") and name.count(".") == 1:
+            return ""
+        index = name.rfind(".")
+        if index <= 0:
+            return ""
+        return name[index:]
 
     @property
     def suffixes(self) -> list[str]:
-        return pathlib.Path(str(self)).suffixes
+        name = self.name
+        if not name or name in {".", ".."}:
+            return []
+        if name.startswith("."):
+            name = name[1:]
+        parts = name.split(".")
+        if len(parts) <= 1:
+            return []
+        return [f".{part}" for part in parts[1:]]
 
     @property
     def stem(self) -> str:
-        return pathlib.Path(str(self)).stem
+        suffix = self.suffix
+        if not suffix:
+            return self.name
+        return self.name[: -len(suffix)]
 
     def exists(self) -> bool:
         return os.path.exists(self)
@@ -114,8 +133,9 @@ class Path(str):
         return Path(self, *other)
 
     def glob(self, pattern: str):
-        for p in pathlib.Path(str(self)).glob(pattern):
-            yield Path(str(p))
+        search = os.path.join(str(self), pattern)
+        for p in glob.iglob(search, recursive=True):
+            yield Path(p)
 
     def as_file(self):
         """
