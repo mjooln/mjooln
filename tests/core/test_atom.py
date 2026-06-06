@@ -221,3 +221,135 @@ class TestAtomGeneratedId:
     def test_generated_ids_unique(self):
         ids = {Atom("sensor").id for _ in range(100)}
         assert len(ids) == 100
+
+
+class TestAtomKeyRegex:
+    def test_double_underscore_allowed(self):
+        # double underscore is the strand separator — must be accepted
+        a = Atom("sensor__temperature")
+        assert a.key == "sensor__temperature"
+
+    def test_triple_underscore_rejected(self):
+        # triple underscore is the class separator — must be rejected
+        with pytest.raises(ValueError):
+            Atom("sensor___bad")
+
+    def test_four_underscores_rejected(self):
+        with pytest.raises(ValueError):
+            Atom("a____b")
+
+    def test_leading_underscore_rejected(self):
+        with pytest.raises(ValueError):
+            Atom("_sensor")
+
+    def test_trailing_underscore_rejected(self):
+        with pytest.raises(ValueError):
+            Atom("sensor_")
+
+
+class TestAtomScanners:
+    def test_matches_serialized(self):
+        assert Atom.matches(SERIALIZED)
+
+    def test_matches_rejects_plain_string(self):
+        assert not Atom.matches("sensor")
+        assert not Atom.matches("not an atom")
+
+    def test_found_in(self):
+        a = Atom(SERIALIZED)
+        assert Atom.found_in(f"here: {a}")
+        assert not Atom.found_in("nothing here")
+
+    def test_find(self):
+        a1 = Atom("sensor", "20200101TZ", "AB12")
+        a2 = Atom("sensor", "20210101TZ", "CD34")
+        text = f"first {a1} then {a2}"
+        found = Atom.find(text)
+        assert found == [a1, a2]
+
+    def test_find_one(self):
+        a = Atom(SERIALIZED)
+        found = Atom.find_one(f"here: {a}")
+        assert found == a
+
+    def test_find_one_none_raises(self):
+        with pytest.raises(ValueError):
+            Atom.find_one("nothing here")
+
+    def test_find_one_multiple_raises(self):
+        a1 = Atom("sensor", "20200101TZ", "AB12")
+        a2 = Atom("sensor", "20210101TZ", "CD34")
+        with pytest.raises(ValueError):
+            Atom.find_one(f"{a1} and {a2}")
+
+
+class TestAtomSubclassing:
+    def test_init_subclass_recompiles_regex(self):
+        class StrictAtom(Atom):
+            KEY_REGEX = r"[a-z]+"  # letters only, no underscores
+
+        # The compiled regex must reflect the subclass override
+        assert StrictAtom._KEY_RE.fullmatch("sensor") is not None
+        assert StrictAtom._KEY_RE.fullmatch("sensor__temp") is None
+
+    def test_subclass_rejects_base_key(self):
+        class StrictAtom(Atom):
+            KEY_REGEX = r"[a-z]+"
+
+        with pytest.raises(ValueError):
+            StrictAtom("sensor__temp")  # double underscore not in [a-z]+
+
+    def test_subclass_accepts_valid_key(self):
+        class StrictAtom(Atom):
+            KEY_REGEX = r"[a-z]+"
+
+        a = StrictAtom("sensor")
+        assert a.key == "sensor"
+
+    def test_error_hook(self):
+        class MyError(Exception):
+            pass
+
+        class MyAtom(Atom):
+            _ERROR = MyError
+
+        with pytest.raises(MyError):
+            MyAtom.find_one("nothing here")
+
+    def test_default_id_hook(self):
+        class PrefixAtom(Atom):
+            @classmethod
+            def _default_id(cls) -> str:
+                return "PREFIX_" + cls._generate_id()[:6]
+
+        a = PrefixAtom("sensor")
+        assert a.id.startswith("PREFIX_")
+
+    def test_coerce_key_hook(self):
+        class UpperAtom(Atom):
+            # Store key as-is but uppercase it via coerce (contrived example)
+            KEY_REGEX = r"[a-z]+"
+
+            @classmethod
+            def _coerce_key(cls, key: str) -> str:
+                return key  # identity here; Molecule would return Way(key)
+
+        a = UpperAtom("sensor")
+        assert a.key == "sensor"
+
+    def test_subclass_scanners_are_specialized(self):
+        """find/find_one on a subclass only return that subclass's atoms."""
+
+        class NarrowAtom(Atom):
+            KEY_REGEX = r"[a-z]+"  # no underscores
+
+        wide = Atom("sensor__temp", "20200101TZ", "AB12")
+        narrow = NarrowAtom("sensor", "20200101TZ", "AB12")
+        text = f"{wide} and {narrow}"
+
+        # NarrowAtom.find should only pick up atoms whose key matches [a-z]+
+        found_narrow = NarrowAtom.find(text)
+        assert narrow in found_narrow
+        # wide atom's key "sensor__temp" does NOT match [a-z]+, so it won't
+        # appear as a NarrowAtom match (the key portion fails the narrow regex)
+        assert not any(a.key == "sensor__temp" for a in found_narrow)

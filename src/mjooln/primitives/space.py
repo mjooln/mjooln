@@ -29,7 +29,7 @@ class Space(str):
 
     """
 
-    REGEX = r"(?!.*__)[A-Z0-9](?:[A-Z0-9_]*[A-Z0-9])?"
+    REGEX = r"[A-Z0-9](?:[A-Z0-9]|_[A-Z0-9])*"
 
     _REGEX = re.compile(REGEX)
 
