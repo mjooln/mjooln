@@ -35,6 +35,8 @@ from .exception import (
     TrunkError,
 )
 
+from .atoms import Atoms
+
 from .toml import Toml
 
 __all__ = [
@@ -66,4 +68,5 @@ __all__ = [
     "FileError",
     "TrunkError",
     "Toml",
+    "Atoms",
 ]
