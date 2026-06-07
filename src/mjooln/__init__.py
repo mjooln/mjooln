@@ -24,7 +24,9 @@ from mjooln.core.exception import (
     TrunkError,
 )
 from mjooln.primitives import Word, Strand, Way, Space, Time
-from mjooln.atom import Atom, Atoms
+from mjooln.core.atom import Atom
+from mjooln.core.atoms import Atoms
+from mjooln.molecule import Molecule, Molecules
 from mjooln.encryption import Crypt
 from mjooln.filesystem import Path, Folder, File, Serializer
 from mjooln.trunk import Trunk
@@ -43,6 +45,8 @@ __all__ = [
     "Serializer",
     "Atom",
     "Atoms",
+    "Molecule",
+    "Molecules",
     "Trunk",
     "MjoolnException",
     "CryptError",

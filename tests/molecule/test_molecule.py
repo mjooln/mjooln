@@ -191,3 +191,78 @@ class TestMoleculeImmutability:
     def test_repr(self):
         m = Molecule(SERIALIZED)
         assert repr(m) == f"Molecule({SERIALIZED!r})"
+
+
+class TestMoleculesCollection:
+    def test_filter_by_way(self):
+        from mjooln.molecule import Molecules
+
+        m1 = Molecule("sensor__temperature", "20200101TZ", "AB12")
+        m2 = Molecule("sensor__humidity", "20200101TZ", "CD34")
+        m3 = Molecule("sensor__temperature", "20200102TZ", "EF56")
+
+        molecules = Molecules([m1, m2, m3])
+        filtered = molecules.filter(strands="sensor__temperature")
+        assert len(filtered) == 2
+        assert m1 in filtered
+        assert m3 in filtered
+        assert m2 not in filtered
+
+    def test_filter_by_way_object(self):
+        from mjooln.molecule import Molecules
+        from mjooln.primitives import Way
+
+        m1 = Molecule("sensor__temperature", "20200101TZ", "AB12")
+        m2 = Molecule("sensor__humidity", "20200101TZ", "CD34")
+
+        molecules = Molecules([m1, m2])
+        filtered = molecules.filter(strands=Way("sensor__temperature"))
+        assert len(filtered) == 1
+        assert m1 in filtered
+
+    def test_filter_none_returns_all(self):
+        from mjooln.molecule import Molecules
+
+        m1 = Molecule("sensor", "20200101TZ", "AB12")
+        m2 = Molecule("meter", "20200101TZ", "CD34")
+
+        molecules = Molecules([m1, m2])
+        filtered = molecules.filter()
+        assert len(filtered) == 2
+
+    def test_filter_no_match(self):
+        from mjooln.molecule import Molecules
+
+        m1 = Molecule("sensor", "20200101TZ", "AB12")
+        m2 = Molecule("meter", "20200101TZ", "CD34")
+
+        molecules = Molecules([m1, m2])
+        filtered = molecules.filter(strands="nonexistent")
+        assert len(filtered) == 0
+
+    def test_keys(self):
+        from mjooln.molecule import Molecules
+        from mjooln.primitives import Way
+
+        m1 = Molecule("sensor__temperature", "20200101TZ", "AB12")
+        m2 = Molecule("sensor__humidity", "20200101TZ", "CD34")
+        m3 = Molecule("sensor__temperature", "20200102TZ", "EF56")
+
+        molecules = Molecules([m1, m2, m3])
+        keys = molecules.keys()
+        assert len(keys) == 3
+        assert keys[0] == Way("sensor__temperature")
+        assert keys[1] == Way("sensor__humidity")
+        assert keys[2] == Way("sensor__temperature")
+
+    def test_molecules_inherits_atoms(self):
+        from mjooln.molecule import Molecules
+
+        m1 = Molecule("sensor", "20200101TZ", "AB12")
+        m2 = Molecule("meter", "20200101TZ", "CD34")
+
+        molecules = Molecules([m1, m2])
+        assert len(molecules) == 2
+        assert m1 in molecules
+        unique = molecules.unique()
+        assert len(unique) == 2

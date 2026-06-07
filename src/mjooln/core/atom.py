@@ -89,7 +89,9 @@ class Atom:
     #: No leading or trailing underscore.
     ID_REGEX = r"[A-Z0-9](?:[A-Z0-9]|_[A-Z0-9])*"
     #: Full serialized atom (unanchored; use _ATOM_RE for full-match).
-    REGEX = rf"{UTC_REGEX}{CLASS_SEPARATOR}{KEY_REGEX}{CLASS_SEPARATOR}{ID_REGEX}"
+    REGEX = (
+        rf"{UTC_REGEX}{CLASS_SEPARATOR}{KEY_REGEX}{CLASS_SEPARATOR}{ID_REGEX}"
+    )
 
     #: Exception type raised by scanner methods on this class.
     #: Override in subclasses to raise a domain-specific error.
@@ -155,18 +157,12 @@ class Atom:
                 case bool():
                     raise TypeError(f"unsupported atom argument: {arg!r}")
                 case datetime():
-                    utc = self._assign(
-                        "utc", utc, self._utc_from_datetime(arg)
-                    )
+                    utc = self._assign("utc", utc, self._utc_from_datetime(arg))
                 case int() | float():
                     utc = self._assign("utc", utc, self._utc_from_epoch(arg))
-                case str() if (m := self._ATOM_RE.fullmatch(arg)):
-                    key = self._assign(
-                        "key", key, self._coerce_key(m["key"])
-                    )
-                    utc = self._assign(
-                        "utc", utc, self._utc_from_str(m["utc"])
-                    )
+                case str() if m := self._ATOM_RE.fullmatch(arg):
+                    key = self._assign("key", key, self._coerce_key(m["key"]))
+                    utc = self._assign("utc", utc, self._utc_from_str(m["utc"]))
                     identity = self._assign(
                         "id", identity, self._coerce_id(m["id"])
                     )
@@ -196,7 +192,9 @@ class Atom:
         object.__setattr__(
             self,
             "_str",
-            self.CLASS_SEPARATOR.join([self._str_from_utc(utc), str(key), str(identity)]),
+            self.CLASS_SEPARATOR.join(
+                [self._str_from_utc(utc), str(key), str(identity)]
+            ),
         )
 
     # ------------------------------------------------------------------
@@ -277,7 +275,9 @@ class Atom:
     @classmethod
     def matches(cls, value: str) -> bool:
         """Return True if *value* is exactly a serialized atom of this class."""
-        return isinstance(value, str) and cls._ATOM_RE.fullmatch(value) is not None
+        return (
+            isinstance(value, str) and cls._ATOM_RE.fullmatch(value) is not None
+        )
 
     @classmethod
     def found_in(cls, text: str) -> bool:
