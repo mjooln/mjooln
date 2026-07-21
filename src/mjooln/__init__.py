@@ -48,6 +48,7 @@ __all__ = [
     "Molecule",
     "Molecules",
     "Trunk",
+    "Store",
     "MjoolnException",
     "CryptError",
     "SpaceError",

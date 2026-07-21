@@ -23,15 +23,19 @@ class Path(str):
         return cls.WINDOWS
 
     def __new__(cls, *args, **kwargs):
+        # Handle Path instances (glass pattern)
+        if len(args) == 1 and isinstance(args[0], cls):
+            return args[0]
+
+        if None in args:
+            raise ValueError("Invalid argument None")
+
         # Handle empty args
         if not args:
             joined = os.getcwd()
         else:
             joined = os.path.join(*[str(arg) for arg in args])
 
-        # Handle Path instances (glass pattern)
-        if len(args) == 1 and isinstance(args[0], cls):
-            return args[0]
 
         # Expand ~ and make absolute
         path_str = cls._normalize(str(joined))

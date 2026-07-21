@@ -5,6 +5,7 @@ from .serializer import Serializer
 from .path import Path
 from .folder import Folder
 from .file import File
+from .store import Store
 
 
 __all__ = [
@@ -12,4 +13,5 @@ __all__ = [
     "Path",
     "Folder",
     "File",
+    "Store",
 ]
