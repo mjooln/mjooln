@@ -1,3 +1,6 @@
+# Copyright 2020 Vemund Halmø Aarstrand
+# SPDX-License-Identifier: Apache-2.0
+
 """Store: a Folder with a persistent identity, discoverable by name from
 anywhere via a central registry."""
 

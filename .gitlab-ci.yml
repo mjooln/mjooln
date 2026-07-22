@@ -24,7 +24,7 @@ test:
   stage: test
   parallel:
     matrix:
-      - PY_VERSION: [ "3.11", "3.12", "3.13", "3" ]
+      - PY_VERSION: [ "3.11", "3.12", "3.13", "3.14", "3" ]
   image: "python:${PY_VERSION}"
   script:
     - uv run pytest

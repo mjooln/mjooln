@@ -1,3 +1,6 @@
+# Copyright 2020 Vemund Halmø Aarstrand
+# SPDX-License-Identifier: Apache-2.0
+
 """Atom: a slim, immutable, sortable identifier combining a way, a time
 instant and a space. See the Atom class docstring for details."""
 

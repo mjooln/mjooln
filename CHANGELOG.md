@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [v0.11.2]
+
+### Added
+
+- Apache-2.0 license headers added to all Python files (src/ and tests/)
+- Python 3.14 support (classifier added, CI test matrix expanded)
+
+### Changed
+
+- CI now tests against Python 3.11, 3.12, 3.13, 3.14, and latest (3)
+
 ## [v0.11.1]
 
 ### Added
@@ -20,7 +31,6 @@
 ## [v0.11.0] [BREAKING]
 
 Considerable rewrite.
-
 ## [v0.10.1]
 
 ### Added
