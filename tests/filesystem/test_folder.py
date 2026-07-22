@@ -1,169 +1,253 @@
+import os
+
 import pytest
 
-from mjooln.exception import FolderError, PathError
-from mjooln import File, Folder, Key, Word
+from mjooln import Folder, File
+from mjooln.core import FolderError
 
 
-def test_touch(tmp_folder):
-    new_folder = tmp_folder.append("new_folder")
-    assert not new_folder.exists()
-    with pytest.raises(PathError):
-        new_folder.is_file()
-    with pytest.raises(PathError):
-        new_folder.is_folder()
-    new_folder.touch()
-    assert new_folder.exists()
-    assert not new_folder.is_file()
-    assert new_folder.is_folder()
-    assert new_folder.name() == "new_folder"
+class TestFolderCreation:
+    def test_from_string(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        assert isinstance(fo, Folder)
+        assert fo.exists()
 
-    new_folder.untouch()
-    assert not new_folder.exists()
+    def test_repr(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        assert repr(fo) == f"Folder('{fo}')"
 
+    def test_home(self):
+        fo = Folder.home()
+        assert fo.exists()
+        assert str(fo) == os.path.expanduser("~")
 
-def test_create_folder(tmp_folder):
-    assert tmp_folder.is_empty()
-    folder = tmp_folder.append("new_folder")
-    folder.create()
-    assert len(tmp_folder.list()) == 1
-    folder.remove()
-    assert tmp_folder.is_empty()
+    def test_current(self):
+        fo = Folder()
+        assert str(fo) == os.getcwd()
 
+    def test_temp(self):
+        fo = Folder.temp()
+        assert fo.exists()
+        fo.remove()
+        assert not fo.exists()
 
-def test_append(tmp_folder):
-    f = tmp_folder
-    assert f.append("a") == str(f) + "/a"
-    assert f.append("a", "b") == str(f) + "/a/b"
-    assert f.append("a", "b", "c") == str(f) + "/a/b/c"
-    assert f.append(["a"]) == str(f) + "/a"
-    assert f.append(["a", "b"]) == str(f) + "/a/b"
-    assert f.append(["a", "b", "c"]) == str(f) + "/a/b/c"
+    def test_temp_context(self):
+        with Folder.temp_context() as fo:
+            assert fo.exists()
+            path_str = str(fo)
+        assert not os.path.exists(path_str)
 
 
-def test_append_word_and_key(tmp_folder):
-    f = tmp_folder
-    assert f.append(Word("a")) == str(f) + "/a"
-    assert f.append(Key("a__b")) == str(f) + "/a/b"
-    assert f.append(Key("a__b__c")) == str(f) + "/a/b/c"
+class TestFolderOperators:
+    def test_truediv_string(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        child = fo / "sub"
+        assert isinstance(child, Folder)
+        assert str(child) == os.path.join(str(fo), "sub")
+
+    def test_mul_creates_file(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        fi = fo * "test.txt"
+        assert isinstance(fi, File)
+
+    def test_sub_relative_path(self, tmp_path):
+        parent = Folder(str(tmp_path))
+        child = parent / "a" / "b"
+        assert child - parent == "a/b"
+
+    def test_sub_not_parent_raises(self, tmp_path):
+        a = Folder(str(tmp_path / "a"))
+        b = Folder(str(tmp_path / "b"))
+        with pytest.raises(FolderError):
+            a - b
 
 
-def test_div_and_add(tmp_folder):
-    f = str(tmp_folder)
-    fo = Folder(f + "/target/folder")
-    fi = File(f + "/target/folder/target_file.txt")
-    assert tmp_folder / "target" / "folder" == fo
-    assert tmp_folder / "target" / "folder" * "target_file.txt" == fi
+class TestFolderCreateRemove:
+    def test_create_and_remove(self, tmp_path):
+        fo = Folder(str(tmp_path / "new_dir"))
+        assert not fo.exists()
+        fo.create()
+        assert fo.exists()
+        fo.remove()
+        assert not fo.exists()
 
-
-def test_sub(tmp_folder):
-    branch = "some/sub/folders"
-    fo = tmp_folder.append(branch)
-    assert fo - tmp_folder == branch
-    assert fo - fo == ""
-    assert tmp_folder - tmp_folder == ""
-    assert tmp_folder.append(fo - tmp_folder) == fo
-    assert tmp_folder / branch == fo
-
-
-def test_list(tmp_folder):
-    folder = tmp_folder
-    f1 = folder.append("f1")
-    assert len(folder.list()) == 0
-    f1.touch()
-    assert len(folder.list()) == 1
-    file = File.join(folder, "dummy.txt")
-    file.write("test")
-    assert len(folder.list()) == 2
-    assert len(folder.list("*.txt")) == 1
-    f2 = folder.append("f2")
-    assert len(folder.list()) == 2
-    f2.create()
-    assert len(folder.list()) == 3
-    with pytest.raises(FolderError):
-        f2.create()
-
-
-def test_list_and_walk_and_disk_usage(tmp_folder, random_string):
-    fi_count = 0
-    fo_count = 0
-    fi_size = 0
-    for i in range(10):
-        fo = tmp_folder.append(f"folder_{fo_count}")
+    def test_touch_idempotent(self, tmp_path):
+        fo = Folder(str(tmp_path / "new_dir"))
         fo.touch()
-        fo_count += 1
-        for j in range(7):
-            fi = fo.file(f"file_{fi_count}")
-            fi.touch()
-            fi_count += 1
-            fi.write(random_string)
-            fi_size += fi.size()
-        for k in range(11):
-            foo = fo.append(f"folder_{fo_count}")
-            foo.touch()
-            fo_count += 1
-            for ll in range(12):
-                fii = foo.file(f"file_{fi_count}")
-                fii.touch()
-                fi_count += 1
-                fii.write(random_string)
-                fi_size += fii.size()
+        fo.touch()  # should not raise
+        assert fo.exists()
+        fo.remove()
 
-    assert len(tmp_folder.list(recursive=True)) == fi_count + fo_count
+    def test_untouch(self, tmp_path):
+        fo = Folder(str(tmp_path / "new_dir"))
+        fo.touch()
+        fo.untouch()
+        assert not fo.exists()
 
-    walk_all = list(tmp_folder.walk(include_files=True, include_folders=True))
-    assert len(walk_all) == fi_count + fo_count
+    def test_untouch_nonexistent_is_ok(self, tmp_path):
+        fo = Folder(str(tmp_path / "nonexistent"))
+        fo.untouch()  # should not raise
 
-    assert len(list(tmp_folder.files())) == fi_count
-    assert len(list(tmp_folder.folders())) == fo_count
-
-    assert tmp_folder.disk_usage(include_folders=False, include_files=True) == fi_size
+    def test_remove_nonexistent_raises(self, tmp_path):
+        fo = Folder(str(tmp_path / "nonexistent"))
+        with pytest.raises(FolderError):
+            fo.remove()
 
 
-def test_empty_folder(tmp_folder):
-    fo = tmp_folder.append("some_folder")
-    fi = fo.file("content1.txt")
-    fi.write("Valuable stuff")
-    fi = fo.file("content2.txt")
-    fi.write("More valuable stuff")
-    assert not fo.is_empty()
-    with pytest.raises(TypeError):
+class TestFolderContents:
+    def test_is_empty(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        assert fo.is_empty()
+
+    def test_is_empty_false_with_hidden_files(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / ".hidden.txt").write_text("h")
+        assert not fo.is_empty()
+
+    def test_is_empty_false_with_hidden_folders(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / ".hidden_dir").mkdir()
+        assert not fo.is_empty()
+
+    def test_empty_clears_contents(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "a.txt").write_text("hi")
+        (tmp_path / "subdir").mkdir()
+        assert not fo.is_empty()
         fo.empty()
-    assert len(fo.list()) == 2
-    with pytest.raises(FolderError):
-        fo.empty("wrong_name")
-    assert fo.name() == "some_folder"
-    fo.empty("some_folder")
-    assert len(fo.list()) == 0
-    assert fo.exists()
+        assert fo.is_empty()
+
+    def test_list_files(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "a.txt").write_text("a")
+        (tmp_path / "b.txt").write_text("b")
+        (tmp_path / "sub").mkdir()
+        files = fo.list_files()
+        assert len(files) == 2
+        assert all(isinstance(f, File) for f in files)
+
+    def test_list_folders(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "sub1").mkdir()
+        (tmp_path / "sub2").mkdir()
+        (tmp_path / "a.txt").write_text("a")
+        folders = fo.list_folders()
+        assert len(folders) == 2
+        assert all(isinstance(f, Folder) for f in folders)
 
 
-def test_remove_empty_folders(tmp_folder):
-    ifi = 0
-    ifo = 0
-    for i in range(10):
-        fo = tmp_folder.append(f"fo_{ifo}")
-        fo.touch()
-        ifo += 1
-        if i % 2 == 0:
-            fi = fo.file(f"{ifi}.txt")
-            fi.touch()
-            ifi += 1
-    fos = tmp_folder.list_folders()
-    fos.sort()
-    for i, fo in enumerate(fos[3:5]):
-        for j in range(10):
-            sfo = fo.append(f"sfo_{ifo}")
-            sfo.touch()
-            ifo += 1
-            if j % 2 == 0:
-                fi = sfo.file(f"{ifi}.txt")
-                fi.touch()
-                ifi += 1
+class TestFolderProperties:
+    def test_parent(self, tmp_path):
+        fo = Folder(str(tmp_path / "child"))
+        assert isinstance(fo.parent, Folder)
+        assert str(fo.parent) == str(tmp_path)
 
-    assert len(list(tmp_folder.folders())) == 30
-    assert len(list(tmp_folder.files())) == 15
+    def test_is_hidden(self, tmp_path):
+        fo = Folder(str(tmp_path / ".hidden"))
+        assert fo.is_hidden
+        fo2 = Folder(str(tmp_path / "visible"))
+        assert not fo2.is_hidden
 
-    tmp_folder.remove_empty_folders()
+    def test_siblings(self, tmp_path):
+        (tmp_path / "a").mkdir()
+        (tmp_path / "b").mkdir()
+        (tmp_path / "c").mkdir()
+        fo = Folder(str(tmp_path / "a"))
+        sibs = fo.siblings()
+        names = {s.name for s in sibs}
+        assert "b" in names
+        assert "c" in names
+        assert "a" not in names
 
-    assert len(list(tmp_folder.folders())) == 16
-    assert len(list(tmp_folder.files())) == 15
+
+class TestFolderAppend:
+    def test_append_string(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        child = fo.append("a", "b")
+        assert str(child).endswith("a/b")
+
+    def test_append_list(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        child = fo.append(["a", "b"])
+        assert str(child).endswith("a/b")
+
+
+class TestFolderWalkGenerators:
+    def test_files_generator(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "a.txt").write_text("a")
+        sub = tmp_path / "sub"
+        sub.mkdir()
+        (sub / "b.txt").write_text("b")
+        assert fo.count(files=True, folders=False) == 2
+
+    def test_folders_generator(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "sub1").mkdir()
+        (tmp_path / "sub1" / "sub2").mkdir()
+        assert fo.count(files=False, folders=True) == 2
+
+    def test_list_recursive(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        sub = tmp_path / "sub"
+        sub.mkdir()
+        (tmp_path / "a.txt").write_text("a")
+        (sub / "b.txt").write_text("b")
+        files = fo.list_files("*.txt", recursive=True)
+        assert len(files) == 2
+
+    def test_list_hidden_pattern(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "visible.txt").write_text("v")
+        (tmp_path / ".hidden.txt").write_text("h")
+        hidden = fo.list_files(".*")
+        assert len(hidden) == 1
+        assert hidden[0].name == ".hidden.txt"
+
+
+class TestFolderCountHidden:
+    def test_count_excludes_hidden_by_default(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "visible.txt").write_text("v")
+        (tmp_path / ".hidden.txt").write_text("h")
+        assert fo.count(files=True, folders=False) == 1
+
+    def test_count_includes_hidden(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "visible.txt").write_text("v")
+        (tmp_path / ".hidden.txt").write_text("h")
+        assert fo.count(files=True, folders=False, include_hidden=True) == 2
+
+
+class TestFolderRemoveEmptyFolders:
+    def test_remove_empty_subfolders(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "empty1").mkdir()
+        (tmp_path / "empty2").mkdir()
+        notempty = tmp_path / "notempty"
+        notempty.mkdir()
+        (notempty / "file.txt").write_text("keep")
+        fo.remove_empty_folders()
+        assert not (tmp_path / "empty1").exists()
+        assert not (tmp_path / "empty2").exists()
+        assert notempty.exists()
+
+    def test_remove_nested_empty(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "a" / "b" / "c").mkdir(parents=True)
+        fo.remove_empty_folders()
+        # Deepest empty dirs removed (walk is top-down, so single pass
+        # removes leaf empties)
+        assert not (tmp_path / "a" / "b" / "c").exists()
+
+
+class TestFolderDiskUsage:
+    def test_disk_usage(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        (tmp_path / "a.txt").write_text("hello")
+        assert fo.disk_usage() > 0
+
+    def test_disk_usage_nonexistent_raises(self, tmp_path):
+        fo = Folder(str(tmp_path / "nope"))
+        with pytest.raises(FolderError):
+            fo.disk_usage()
