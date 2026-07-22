@@ -244,10 +244,14 @@ wheels = [
 
 [[package]]
 name = "mjooln"
-version = "0.11.0"
+version = "0.11.1"
 source = { editable = "." }
 
 [package.optional-dependencies]
+all = [
+    { name = "cryptography" },
+    { name = "pyyaml" },
+]
 encryption = [
     { name = "cryptography" },
 ]
@@ -268,9 +272,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "cryptography", marker = "extra == 'encryption'", specifier = ">=46.0.3" },
+    { name = "mjooln", extras = ["encryption", "yaml"], marker = "extra == 'all'" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0.3" },
 ]
-provides-extras = ["encryption", "yaml"]
+provides-extras = ["encryption", "yaml", "all"]
 
 [package.metadata.requires-dev]
 dev = [

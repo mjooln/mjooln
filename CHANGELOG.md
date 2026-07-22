@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## [v0.11.1]
+
+### Added
+
+- `all` extra (`pip install mjooln[all]`), bundling `encryption` and `yaml`
+- `Store.unmake()` (renamed from `remove()`) and `Store.empty()`, which
+  preserves store identity across a full content wipe
+- Module READMEs for `core`, `filesystem`, `encryption`, referenced from
+  the main README
+- Proactive name-collision check in `Store.make()`
+
+### Changed
+
+- `Store` now extends `Folder` directly instead of composing one
+- Docstrings across the codebase rewritten as plain prose (Sphinx syntax
+  removed, since Sphinx docs are no longer part of this project)
+
 ## [v0.11.0] [BREAKING]
 
 Considerable rewrite.
