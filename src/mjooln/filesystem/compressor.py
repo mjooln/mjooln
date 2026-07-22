@@ -1,0 +1,76 @@
+# Copyright 2020 Vemund Halmø Aarstrand
+# SPDX-License-Identifier: Apache-2.0
+
+"""Compressor: streaming compression/decompression for gz, bz2, xz."""
+
+import gzip
+import lzma
+import bz2
+import shutil
+
+from mjooln.core.settings import FILESYSTEM__DEFAULT_COMPRESSION
+
+
+class Compressor:
+    """Compression/decompression, used internally by File. Streaming
+    methods are memory-efficient for large files; the byte methods are
+    for small in-memory data."""
+
+    GZ = "gz"
+    BZ2 = "bz2"
+    XZ = "xz"
+
+    COMPRESSIONS = [GZ, BZ2, XZ]
+
+    COMPRESSION_TOOL = {
+        GZ: gzip,  # Fastest, Low
+        BZ2: bz2,  # Medium, Medium
+        XZ: lzma,  # Slow, High
+    }
+
+    @classmethod
+    def compress_file(
+        cls,
+        input_path,
+        output_path,
+        tool: str = FILESYSTEM__DEFAULT_COMPRESSION,
+        chunk_size: int = 8192,
+    ):
+        """Compress file using streaming (memory efficient)"""
+        tool_ = cls.COMPRESSION_TOOL[tool]
+
+        with open(input_path, "rb") as f_in:
+            with tool_.open(output_path, "wb") as f_out:
+                shutil.copyfileobj(f_in, f_out, length=chunk_size)
+
+    @classmethod
+    def decompress_file(
+        cls,
+        input_path,
+        output_path,
+        tool: str = FILESYSTEM__DEFAULT_COMPRESSION,
+        chunk_size: int = 8192,
+    ):
+        """Decompress file using streaming"""
+        tool_ = cls.COMPRESSION_TOOL[tool]
+
+        with tool_.open(input_path, "rb") as f_in:
+            with open(output_path, "wb") as f_out:
+                shutil.copyfileobj(f_in, f_out, length=chunk_size)
+
+    # Keep in-memory methods for small data
+    @classmethod
+    def compress_bytes(
+        cls, data: bytes, tool: str = FILESYSTEM__DEFAULT_COMPRESSION
+    ) -> bytes:
+        """Compress bytes in memory (for small data)"""
+        tool_ = cls.COMPRESSION_TOOL[tool]
+        return tool_.compress(data)
+
+    @classmethod
+    def decompress_bytes(
+        cls, data: bytes, tool: str = FILESYSTEM__DEFAULT_COMPRESSION
+    ) -> bytes:
+        """Decompress bytes in memory (for small data)"""
+        tool_ = cls.COMPRESSION_TOOL[tool]
+        return tool_.decompress(data)

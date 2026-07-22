@@ -1,43 +1,45 @@
 [project]
 name = "mjooln"
-version = "0.10.1"
-description = "Local File handling for Data Engineers"
+version = "0.11.0"
+description = "Environmentally Friendly File Handling"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 authors = [
   { name = "Vemund Halmø Aarstrand", email = "vemundaa@gmail.com" },
 ]
 keywords = [
-  "json",
-  "path",
   "file",
   "folder",
-  "file handling",
-  "encryption",
+  "path",
+  "storage",
+  "toml",
+  "json",
   "compression",
-  "aes",
-  "gzip",
+  "encryption",
   "uuid",
   "utc",
-  "data engineer",
-  "data lake",
-  "microservice",
 ]
-dependencies = [
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Topic :: System :: Filesystems",
+  "Topic :: Utilities",
+]
+
+dependencies = []
+
+[project.urls]
+Repository = "https://gitlab.com/vemundaa/mjooln"
+
+[project.optional-dependencies]
+encryption = [
     "cryptography>=46.0.3",
-    "python-dateutil>=2.9.0.post0",
-    "pytz>=2025.2",
-    "pyyaml>=6.0.3",
-    "simplejson>=3.20.2",
 ]
-
-## These were Poetry's homepage / repository / documentation
-#[project.urls]
-#Homepage = "https://mjooln.readthedocs.org"
-#Repository = "https://gitlab.com/vemundaa/mjooln"
-#Documentation = "https://mjooln.readthedocs.org"
-
+yaml = [
+    "pyyaml>=6.0.3",
+]
 
 [build-system]
 requires = ["uv_build"]
@@ -45,23 +47,19 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "cryptography>=46.0.3",
+    "ipython>=8.0.0",
     "mypy>=1.18.2",
-    "pandas>=2.3.3",
     "pytest>=9.0.1",
+    "pyyaml>=6.0.3",
     "ruff>=0.14.4",
-]
-docs = [
-    "sphinx>=8.2.3",
-    "sphinx-rtd-theme>=3.0.2",
 ]
 
 [tool.ruff]
-line-length = 88
+line-length = 80
 target-version = "py311"
-exclude = ["experimental"]
 
 [tool.mypy]
-exclude = ["experimental"]
 
 [[tool.uv.index]]
 name = "testpypi"

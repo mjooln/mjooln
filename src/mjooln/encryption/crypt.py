@@ -1,55 +1,58 @@
-# Copyright (c) 2020 Vemund Halmø Aarstrand
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+# Copyright 2020 Vemund Halmø Aarstrand
+# SPDX-License-Identifier: Apache-2.0
+
+"""Crypt: AES file encryption via Fernet. Requires
+pip install mjooln[encryption]."""
 
 import base64
 import os
 
-from cryptography.fernet import Fernet, InvalidToken
-from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+try:
+    from cryptography.fernet import Fernet, InvalidToken
+    from cryptography.hazmat.backends import default_backend
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-from mjooln.exception import CryptError
+    _CRYPTOGRAPHY_AVAILABLE = True
+except ImportError:
+    _CRYPTOGRAPHY_AVAILABLE = False
+
+from mjooln.core import CryptError
+
+
+def _require_cryptography():
+    """Raise CryptError with an install hint if cryptography isn't available."""
+    if not _CRYPTOGRAPHY_AVAILABLE:
+        raise CryptError(
+            "The 'cryptography' package is required for encryption. "
+            "Install it with: pip install mjooln[encryption]"
+        )
 
 
 class Crypt:
-    """Wrapper for best practice key generation and AES 128 encryption
+    """Wraps Fernet (AES-128-CBC with HMAC-SHA256 authentication and
+    PKCS7 padding) for key generation and encryption. Requires
+    ``pip install mjooln[encryption]``.
 
-    From `Fernet Docs <https://cryptography.io/en/latest/fernet/>`_:
-    HMAC using SHA256 for authentication, and PKCS7 padding.
-    Uses AES in CBC mode with a 128-bit key for encryption, and PKCS7 padding.
+    Example::
+
+        key = Crypt.generate_key()
+        encrypted = Crypt.encrypt(b"hello", key)
+        Crypt.decrypt(encrypted, key)
+            b'hello'
     """
 
     # TODO: Do QA on cryptographic strength
 
     @classmethod
     def generate_key(cls) -> bytes:
-        """Generates URL-safe base64-encoded random key with length 44"""
+        """Generate a URL-safe base64-encoded random key (length 44)."""
+        _require_cryptography()
         return Fernet.generate_key()
 
     @classmethod
     def salt(cls) -> bytes:
-        """Generates URL-safe base64-encoded random string with length 24
-
-        :return: bytes
-        """
+        """Generate a URL-safe base64-encoded random salt (length 24)."""
 
         # Used 18 instead of standard 16 since encode otherwise leaves
         # two trailing equal signs (==) in the resulting string
@@ -57,13 +60,9 @@ class Crypt:
 
     @classmethod
     def key_from_password(cls, salt: bytes, password: str) -> bytes:
-        """Generates URL-safe base64-encoded random string with length 44
-
-        :type salt: bytes
-        :type password: str
-        :return: bytes
-        """
-
+        """Derive a URL-safe base64-encoded key (length 44) from a salt
+        and password using PBKDF2/SHA256."""
+        _require_cryptography()
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),
             length=32,
@@ -75,12 +74,8 @@ class Crypt:
 
     @classmethod
     def encrypt(cls, data: bytes, key: bytes) -> bytes:
-        """Encrypts input data with the given key
-
-        :type data: bytes
-        :type key: bytes
-        :return: bytes
-        """
+        """Encrypt *data* with *key*. Raises CryptError if *key* is None."""
+        _require_cryptography()
         if key is None:
             raise CryptError("Encryption key missing, cannot encrypt")
         fernet = Fernet(key)
@@ -88,12 +83,9 @@ class Crypt:
 
     @classmethod
     def decrypt(cls, data: bytes, key: bytes) -> bytes:
-        """Decrypts input data with the given key
-
-        :type data: bytes
-        :type key: bytes
-        :return: bytes
-        """
+        """Decrypt *data* with *key*. Raises CryptError if *key* is None,
+        or if *data*/*key* are invalid."""
+        _require_cryptography()
         if key is None:
             raise CryptError("Encryption key missing, cannot encrypt")
         fernet = Fernet(key)

@@ -1,9 +1,9 @@
-.PHONY: help sync test lint format typecheck clean ensure-clean-git
+.PHONY: help sync test lint format typecheck typecheck-and-commit clean ensure-clean-git lint-and-commit ci-lint format-and-commit ci-format lft repl
 
 ensure-clean-git:
 	@echo "Checking for clean git working tree..."
 	@if ! git diff --quiet || ! git diff --cached --quiet; then \
-		echo "Error: working tree not clean. Commit or stash changes before running 'make lint' or 'make format'."; \
+		echo "Error: working tree not clean. Commit or stash changes before running 'make lft', or any of its subscripts: lint-and-commit, format-and-commit, typecheck-and-commit."; \
 		exit 1; \
 	fi
 
@@ -18,8 +18,9 @@ help:
 	@echo "  format              - format code (uses ruff/black via uv)"
 	@echo "  format-and-commit   - format then commit fixes if any (requires clean git tree)"
 	@echo "  ci-format           - check formatting (CI mode)"
-	@echo "  lft                 - run sync, lint-and-commit and format-and-commit (dev convenience)"
-	@echo "  typecheck           - run mypy (currently commented out)"
+	@echo "  typecheck           - run mypy"
+	@echo "  typecheck-and-commit - run typecheck, then commit if any changes (requires clean git tree)"
+	@echo "  lft                 - run sync, lint-and-commit, format-and-commit, and typecheck-and-commit (dev convenience)"
 	@echo "  clean               - remove python build/test artifacts and .venv (commented out)"
 	@echo "  ensure-clean-git    - helper: fail if git working tree has uncommitted changes"
 	@echo "Examples:"
@@ -30,6 +31,9 @@ help:
 sync:
 	@echo "Syncing dependencies with uv..."
 	uv sync
+
+repl:
+	uv run ipython -i scripts/mj.py
 
 test: sync
 	@echo "Running tests..."
@@ -59,12 +63,15 @@ ci-format:
 	@echo "Running ruff black formatting (CI mode)"
 	uv run ruff format --check src tests
 
-lft: sync ensure-clean-git lint-and-commit format-and-commit
-	@echo " -> Skipping typecheck for now"
+typecheck-and-commit: ensure-clean-git typecheck
+	@echo "Committing mypy typecheck fixes if any..."
+	@git diff --quiet || git commit -am "Apply mypy typecheck fixes"
 
 typecheck:
 	@echo "Running mypy..."
 	uv run mypy src
+
+lft: sync ensure-clean-git lint-and-commit format-and-commit typecheck-and-commit
 
 clean-pytest:
 	@echo "Clean pytest cache"

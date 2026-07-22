@@ -1,190 +1,88 @@
 import os
-
-import pytest
-
-from mjooln.exception import PathError
-from mjooln import Path, Zulu
-
-_num_items = 3
+from datetime import datetime, timezone
 
 
-# TODO: Add check for is_empty, is_null and delete, with exceptions
+from mjooln import Path, Folder, File
 
 
-def _make(folder, subfolder, name, is_folder, exists):
-    paths = []
-    for i in range(_num_items):
-        if subfolder:
-            folder = os.path.join(folder, subfolder)
-        else:
-            folder = folder
-        path = os.path.join(folder, name.format(i))
-        if exists and is_folder:
-            if not os.path.exists(path):
-                os.makedirs(path)
-        if exists and not is_folder:
-            if not os.path.exists(folder):
-                os.makedirs(folder)
-            with open(path, "w") as f:
-                f.write("Some simple text")
-        paths.append(Path(path))
-    return paths
+class TestPathCreation:
+    def test_absolute_string(self, tmp_path):
+        p = Path(str(tmp_path))
+        assert str(p) == str(tmp_path)
+        assert isinstance(p, Path)
+
+    def test_relative_becomes_absolute(self):
+        p = Path("some_relative_dir")
+        assert os.path.isabs(str(p))
+
+    def test_tilde_expansion(self):
+        p = Path("~/something")
+        assert not str(p).startswith("~")
+        assert str(p).startswith(os.path.expanduser("~"))
+
+    def test_glass_pattern(self, tmp_path):
+        p1 = Path(str(tmp_path))
+        p2 = Path(p1)
+        assert p1 is p2
+
+    def test_no_args_gives_cwd(self):
+        p = Path()
+        assert str(p) == os.getcwd()
+
+    def test_repr(self, tmp_path):
+        p = Path(str(tmp_path))
+        assert repr(p) == f"Path('{p}')"
 
 
-@pytest.fixture()
-def paths(tmp_folder):
-    paths = {}
-    paths["files"] = _make(tmp_folder, "", "file_{}.txt", False, True)
-    paths["not_files"] = _make(tmp_folder, "", "not_file_{}.txt", False, False)
-    paths["folders"] = _make(tmp_folder, "", "folder_{}", True, True)
-    paths["not_folders"] = _make(tmp_folder, "", "not_folder_{}", True, False)
-    subfolder = paths["folders"][0]
-    for i in range(_num_items):
-        paths["files_in_folder"] = _make(
-            tmp_folder, subfolder, "file_in_folder_{}.txt", False, True
-        )
-        paths["not_files_in_folder"] = _make(
-            tmp_folder, subfolder, "not_file_in_folder_{}.txt", False, False
-        )
-        paths["folders_in_folder"] = _make(
-            tmp_folder, subfolder, "folder_in_folder_{}", True, True
-        )
-        paths["not_folders_in_folder"] = _make(
-            tmp_folder, subfolder, "not_folder_in_folder_{}", True, False
-        )
-
-    yield paths
+class TestPathPlatform:
+    def test_platform_returns_string(self):
+        assert Path.platform() in ("linux", "osx", "windows")
 
 
-def test_slashes():
-    assert Path("/") == "/"
-    assert Path("\\") == "/"
-    if Path.platform() == Path.WINDOWS:
-        assert Path("C:\\dev\\dummy") == "C:/dev/dummy"
-        assert Path("C:/dev\\dummy") == "C:/dev/dummy"
-    else:
-        assert Path("\\dev\\dummy") == "/dev/dummy"
-        assert Path("/dev\\dummy") == "/dev/dummy"
+class TestPathConversions:
+    def test_as_folder(self, tmp_path):
+        p = Path(str(tmp_path))
+        fo = p.as_folder()
+        assert isinstance(fo, Folder)
+        assert str(fo) == str(p)
+
+    def test_as_file(self, tmp_path):
+        fi_path = tmp_path / "test.txt"
+        fi_path.touch()
+        p = Path(str(fi_path))
+        fi = p.as_file()
+        assert isinstance(fi, File)
 
 
-def test_drives():
-    if Path.platform() == Path.WINDOWS:
-        assert Path("C:/dev/dummy").mountpoint() == "C:"
-    # TODO: Add these tests if changing drive handling
-    # assert Path('/dev/dummy').drive() == ''
-    # assert Path('dev/dummy').drive() == ''
+class TestPathTimestamps:
+    def test_modified_returns_zulu(self, tmp_path):
+        fi = tmp_path / "test.txt"
+        fi.write_text("hello")
+        p = Path(str(fi))
+        dt = p.modified()
+        assert isinstance(dt, datetime)
+        assert dt.tzinfo == timezone.utc
+
+    def test_accessed_returns_zulu(self, tmp_path):
+        fi = tmp_path / "test.txt"
+        fi.write_text("hello")
+        p = Path(str(fi))
+        dt = p.accessed()
+        assert isinstance(dt, datetime)
+        assert dt.tzinfo == timezone.utc
+
+    def test_created_returns_zulu(self, tmp_path):
+        fi = tmp_path / "test.txt"
+        fi.write_text("hello")
+        p = Path(str(fi))
+        dt = p.created()
+        assert isinstance(dt, datetime)
+        assert dt.tzinfo == timezone.utc
 
 
-def test_network_drive():
-    nd = Path("\\\\some network drive")
-    assert nd == "//some network drive"
-    assert nd.is_network_drive()
-    assert nd.on_network_drive()
-
-
-def test_name():
-    assert Path("this/is/a/path.txt").name() == "path.txt"
-    assert Path("another/path/here").name() == "here"
-
-
-def test_tilde():
-    home = os.path.expanduser("~")
-    home_path = Path(home)
-    assert Path("~") == home_path
-
-    sth_at_home = os.path.expanduser("~/somewhere/at_home.txt")
-    sth_at_home_path = Path(sth_at_home)
-    assert Path("~/somewhere/at_home.txt") == sth_at_home_path
-
-
-def test_parts():
-    if Path.platform() == Path.WINDOWS:
-        assert Path("C:/dev/dummy").parts() == ["C:", "dev", "dummy"]
-    assert Path("/how/to/do/this").parts() == ["how", "to", "do", "this"]
-    assert Path("/and\\odd/slashes").parts() == ["and", "odd", "slashes"]
-
-
-# def test_ending():
-#     assert Path('def.txt').extensions() == ['txt']
-#     assert Path('/help/me/something.txt.gz').extensions() == ['txt', 'gz']
-#     with pytest.raises(PathError):
-#         Path('file_with_odd_extensions.csv.odd.gz').extension()
-#
-#     assert Path('csvfile.csv').extension() == 'csv'
-#     assert Path('csvfile.csv.gz').extension() == 'csv'
-#     assert Path('csvfile.csv.aes').extension() == 'csv'
-#     assert Path('csvfile.csv.gz.aes').extension() == 'csv'
-
-# def test_clean(Paths):
-#     assert len(glob.glob(os.Path.join(cfg.TESTDIR, '*'))) > 0
-#     Path(cfg.TESTDIR).empty()
-#     assert len(glob.glob(os.Path.join(cfg.TESTDIR, '*'))) == 0
-
-
-def test_exists_and_is_type(paths):
-    for f in paths["not_files"]:
-        p = Path.glass(f)
-        assert not p.exists()
-        with pytest.raises(PathError):
-            p.is_file()
-        with pytest.raises(PathError):
-            p.is_folder()
-
-    for f in paths["not_folders"]:
-        p = Path.glass(f)
-        assert not p.exists()
-        with pytest.raises(PathError):
-            p.is_file()
-        with pytest.raises(PathError):
-            p.is_folder()
-
-    for f in paths["files"]:
-        p = Path.glass(f)
-        assert p.exists()
-        assert p.is_file()
-        assert not p.is_folder()
-
-    for f in paths["folders"]:
-        p = Path.glass(f)
-        assert p.exists()
-        assert not p.is_file()
-        assert p.is_folder()
-
-    for f in paths["not_files_in_folder"]:
-        p = Path.glass(f)
-        assert not p.exists()
-        with pytest.raises(PathError):
-            p.is_file()
-        with pytest.raises(PathError):
-            p.is_folder()
-
-    for f in paths["not_folders_in_folder"]:
-        p = Path.glass(f)
-        assert not p.exists()
-        with pytest.raises(PathError):
-            p.is_file()
-        with pytest.raises(PathError):
-            p.is_folder()
-
-    for f in paths["files_in_folder"]:
-        p = Path.glass(f)
-        assert p.exists()
-        assert p.is_file()
-        assert not p.is_folder()
-
-    for f in paths["folders_in_folder"]:
-        p = Path.glass(f)
-        assert p.exists()
-        assert not p.is_file()
-        assert p.is_folder()
-
-
-def test_created_and_modified(paths):
-    for f in paths["files"] + paths["folders"]:
-        c = f.created()
-        m = f.modified()
-        n = Zulu.now()
-        assert n > c
-        assert n - c < Zulu.delta(seconds=5)
-        assert n > m
-        assert n - m < Zulu.delta(seconds=5)
+class TestPathSize:
+    def test_size(self, tmp_path):
+        fi = tmp_path / "test.txt"
+        fi.write_text("hello")
+        p = Path(str(fi))
+        assert p.size() == 5

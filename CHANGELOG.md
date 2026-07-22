@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v0.11.0] [BREAKING]
+
+Considerable rewrite.
+
 ## [v0.10.1]
 
 ### Added

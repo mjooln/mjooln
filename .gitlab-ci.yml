@@ -16,15 +16,15 @@ lint_format_typecheck:
   stage: lint_format_typecheck
   image: python:3
   script:
-    - make lint
-    - make format
+    - make ci-lint
+    - make ci-format
     - make typecheck
 
 test:
   stage: test
   parallel:
     matrix:
-      - PY_VERSION: [ "3.11", "3" ]
+      - PY_VERSION: [ "3.11", "3.12", "3.13", "3" ]
   image: "python:${PY_VERSION}"
   script:
     - uv run pytest
@@ -56,7 +56,6 @@ testpypi install:
     - echo "Print mjooln version"
     - python -c "import mjooln; print(mjooln.__version__)"
     - echo "Install dependencies for test"
-    - pip install pandas
     - pip install pytest
 
   script:
