@@ -1,4 +1,4 @@
-# Copyright 2020 Vemund Halmø Aarstrand
+# Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
 """Atom: a slim, immutable, sortable identifier combining a way, a time
