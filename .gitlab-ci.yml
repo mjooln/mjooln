@@ -34,6 +34,7 @@ testpypi deploy:
   stage: testpypi deploy
   only:
     - master
+  when: manual
   script:
     - python --version
     - uv --version
