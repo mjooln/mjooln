@@ -54,11 +54,10 @@ Example: `20260814T143022Z___setup.py___GITCOMMIT_A1B2C3D.mjc`
 
 ## Open items
 
-- **⚠️ YubiKey manual test**: hardware-key unlock (`enroll()`/`derive()`
-  via FIDO2 `hmac-secret`) is implemented and unit-tested, but has **not
-  yet been manually tested against a physical YubiKey 5C**. Must be
-  verified (touch/PIN prompts, derivation stability, re-enrollment) before
-  relying on hardware-protected key files for backups.
+- **YubiKey manual test**: ✓ verified 2026-08-14 against a physical
+  YubiKey 5C — enroll, derive, unlock roundtrip and derivation stability
+  all confirmed (touch prompts working). Remaining: re-enrollment and
+  error-recovery scenarios, and testing on Linux/Windows.
 - Decide backup target layout (flat folder vs. mirrored tree)
 - Decide whether metadata (branch, full hash) needs a manifest file or if
   the Atom encoding is sufficient
