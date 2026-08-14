@@ -7,9 +7,13 @@ import os
 import shutil
 import logging
 import tempfile
+from typing import TYPE_CHECKING, List
 
 from .path import Path
 from mjooln.core import FolderError, PathError, FileError, Atom
+
+if TYPE_CHECKING:
+    from mjooln.filesystem.file import File
 
 
 class Folder(Path):
@@ -236,6 +240,10 @@ class Folder(Path):
         from mjooln import File
 
         for root, fos, fis in os.walk(str(self)):
+            if not include_hidden and include_visible:
+                fos[:] = [x for x in fos if not x.startswith(".")]
+            elif include_hidden and not include_visible:
+                fos[:] = [x for x in fos if x.startswith(".")]
             if include_folders:
                 for x in fos:
                     try:
@@ -331,3 +339,33 @@ class Folder(Path):
         """Generator yielding the Atom for each atom file in this folder."""
         for file in self.atom_files(include_hidden=include_hidden):
             yield Atom(file.stub)
+
+    def encrypt(self, key) -> "List[File]":
+        """Recursively encrypt every file in this folder to a ``.mjc``
+        File (Cipher envelope), replacing the originals. Hidden files and
+        folders (e.g. ``.git``, ``.store``) are left untouched, as are
+        already-encrypted files, so an interrupted run can be restarted.
+        *key* may be raw/base64 bytes or an unlocked MasterKey. Returns
+        the list of new encrypted Files."""
+        if not self.exists():
+            raise FolderError(f"Cannot encrypt non-existent folder: {self}")
+        self._logger.debug(f"Encrypt folder: {self}")
+        return [
+            fi.encrypt(key)
+            for fi in self.walk(include_hidden=False, include_folders=False)
+            if not fi.is_encrypted
+        ]
+
+    def decrypt(self, key) -> "List[File]":
+        """Reverse of encrypt(): recursively decrypt every encrypted file
+        in this folder, replacing the encrypted versions. Hidden and
+        unencrypted files are left untouched. Returns the list of new
+        decrypted Files."""
+        if not self.exists():
+            raise FolderError(f"Cannot decrypt non-existent folder: {self}")
+        self._logger.debug(f"Decrypt folder: {self}")
+        return [
+            fi.decrypt(key)
+            for fi in self.walk(include_hidden=False, include_folders=False)
+            if fi.is_encrypted
+        ]

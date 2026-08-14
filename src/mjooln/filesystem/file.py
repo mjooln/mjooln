@@ -9,11 +9,16 @@ import hashlib
 import logging
 import os
 import shutil
+import warnings
 
-from mjooln.core.settings import ENCRYPTION__SALT, ENCRYPTION__DEFAULT
+from mjooln.core.settings import (
+    ENCRYPTION__SALT,
+    ENCRYPTION__DEFAULT,
+    ENCRYPTION__CIPHER,
+)
 
 from mjooln.core import FileError
-from mjooln.encryption import Crypt
+from mjooln.encryption import Cipher, Crypt, MasterKey
 from mjooln.filesystem.compressor import Compressor
 
 from mjooln.filesystem.serializer import Serializer
@@ -37,15 +42,16 @@ class File(Path):
         fi.read()
             'Hello world'
 
-        crypt_key = Crypt.generate_key()
-        fi = fi.encrypt(crypt_key)   # -> my_file.txt.gz.aes
-        fi.read(crypt_key=crypt_key)
+        key = Cipher.generate_key()
+        fi = fi.encrypt(key)     # -> my_file.txt.gz.mjc
+        fi.read(key=key)
             'Hello world'
 
-    A ``password`` may be used instead of ``crypt_key`` -- it is combined
-    with a built-in class salt via PBKDF2/SHA256. For real security,
-    generate your own salt with ``Crypt.salt()`` and derive keys with
-    ``Crypt.key_from_password()``.
+    Encryption uses Cipher (AES-256-GCM envelopes, ``.mjc``). *key* may
+    be raw/base64 bytes or an unlocked MasterKey. A ``password`` may be
+    used instead of a key -- a random per-encryption salt is stored in
+    the envelope. Legacy ``.aes`` files (Crypt/Fernet) can still be read
+    and decrypted, with a DeprecationWarning.
     """
 
     _salt = ENCRYPTION__SALT
@@ -59,19 +65,88 @@ class File(Path):
 
     @classmethod
     def _crypt_key(
-        cls, crypt_key: bytes | None = None, password: str | None = None
+        cls,
+        crypt_key: "bytes | MasterKey | None" = None,
+        password: str | None = None,
     ):
-        """Resolve a crypt_key from either a crypt_key or a password (not both)."""
+        """Resolve a legacy crypt_key from either a crypt_key or a
+        password (not both)."""
         if crypt_key is None and password is None:
-            raise FileError("crypt_key or password missing")
+            raise FileError("key or password missing")
         elif crypt_key is not None and password is not None:
-            raise FileError("Use either crypt_key or password.")
+            raise FileError("Use either key or password, not both.")
         if crypt_key is not None:
+            if isinstance(crypt_key, MasterKey):
+                raise FileError(
+                    f"MasterKey requires the new encryption format "
+                    f"(.{ENCRYPTION__CIPHER}), not legacy "
+                    f".{ENCRYPTION__DEFAULT}"
+                )
             return crypt_key
         elif password is not None:
             return Crypt.key_from_password(cls._salt, password)
         else:
             raise FileError("FATAL: This should be unreachable")
+
+    @staticmethod
+    def _resolve_key(key, crypt_key):
+        """Resolve *key* from key or the deprecated crypt_key alias."""
+        if crypt_key is not None:
+            warnings.warn(
+                "The 'crypt_key' argument is deprecated; use 'key'",
+                DeprecationWarning,
+                stacklevel=3,
+            )
+            if key is not None:
+                raise FileError(
+                    "Use either key or crypt_key (deprecated), not both"
+                )
+            return crypt_key
+        return key
+
+    def _warn_legacy(self):
+        """Emit the legacy .aes format deprecation warning."""
+        warnings.warn(
+            f"The '{ENCRYPTION__DEFAULT}' encryption format is "
+            f"deprecated; new encryption uses "
+            f"'{ENCRYPTION__CIPHER}' (Cipher envelopes)",
+            DeprecationWarning,
+            stacklevel=3,
+        )
+
+    @staticmethod
+    def _cipher_encrypt(
+        data: bytes,
+        key: "bytes | MasterKey | None" = None,
+        password: str | None = None,
+    ) -> bytes:
+        """Encrypt *data* with a key, MasterKey or password (exactly one)."""
+        if key is not None and password is not None:
+            raise FileError("Use either key or password, not both.")
+        if isinstance(key, MasterKey):
+            return key.encrypt(data)
+        if key is not None:
+            return Cipher.encrypt(data, key)
+        if password is not None:
+            return Cipher.encrypt_with_password(data, password)
+        raise FileError("key or password missing")
+
+    @staticmethod
+    def _cipher_decrypt(
+        data: bytes,
+        key: "bytes | MasterKey | None" = None,
+        password: str | None = None,
+    ) -> bytes:
+        """Decrypt *data* with a key, MasterKey or password (exactly one)."""
+        if key is not None and password is not None:
+            raise FileError("Use either key or password, not both.")
+        if isinstance(key, MasterKey):
+            return key.decrypt(data)
+        if key is not None:
+            return Cipher.decrypt(data, key)
+        if password is not None:
+            return Cipher.decrypt_with_password(data, password)
+        raise FileError("key or password missing")
 
     def __new__(cls, *args, **kwargs) -> "File":
         """Create a new File instance (glass pattern: an existing File is
@@ -105,14 +180,23 @@ class File(Path):
     def extension(self) -> str | None:
         """The last extension, without the leading dot, or None if there isn't one."""
         if self.suffix:
-            return self.extensions[0]
+            return self.extensions[-1]
         else:
             return None
 
     @property
     def is_encrypted(self):
-        """True if the file name ends with the encryption extension."""
-        return ENCRYPTION__DEFAULT in self.extensions
+        """True if the file name has an encryption extension
+        (``.mjc``, or legacy ``.aes``)."""
+        return (
+            ENCRYPTION__CIPHER in self.extensions
+            or ENCRYPTION__DEFAULT in self.extensions
+        )
+
+    @property
+    def _is_cipher(self):
+        """True if the file name has the Cipher envelope extension."""
+        return ENCRYPTION__CIPHER in self.extensions
 
     @property
     def is_compressed(self):
@@ -199,25 +283,36 @@ class File(Path):
         self,
         data,
         mode="w",
+        key: "bytes | MasterKey | None" = None,
         crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
-        """Write *data* to the file. For encryption, pass either
-        ``crypt_key`` or ``password`` (not both, and only if the file name
-        has the encryption extension); raises FileError otherwise."""
-
-        if self.is_encrypted:
-            crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
-
+        """Write *data* to the file. For encryption (file name has the
+        ``.mjc`` or legacy ``.aes`` extension), pass either ``key`` (raw/
+        base64 bytes or a MasterKey) or ``password`` (not both); raises
+        FileError otherwise. ``crypt_key`` is a deprecated alias for
+        ``key``."""
+        key = self._resolve_key(key, crypt_key)
         self.folder.touch()
-        if self.is_compressed:
-            if self.is_encrypted:
-                self._write_compressed_and_encrypted(data, crypt_key=crypt_key)
-            else:
-                self._write_compressed(data)
+        if self._is_cipher:
+            if not isinstance(data, bytes):
+                data = data.encode()
+            if self.is_compressed:
+                data = gzip.compress(data)
+            self._write(
+                self._cipher_encrypt(data, key=key, password=password),
+                mode="wb",
+            )
         elif self.is_encrypted:
-            self._write_encrypted(data, crypt_key=crypt_key)
+            self._warn_legacy()
+            legacy_key = self._crypt_key(crypt_key=key, password=password)
+            if self.is_compressed:
+                self._write_compressed_and_encrypted(data, crypt_key=legacy_key)
+            else:
+                self._write_encrypted(data, crypt_key=legacy_key)
+        elif self.is_compressed:
+            self._write_compressed(data)
         else:
             self._write(data, mode=mode)
 
@@ -225,26 +320,36 @@ class File(Path):
         self,
         data: dict,
         human: bool = False,
+        key: "bytes | MasterKey | None" = None,
         crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Serialize *data* to JSON and write it (see write() for the
-        crypt_key/password rules). If *human*, format for readability."""
+        key/password rules). If *human*, format for readability."""
         data = Serializer.json_dumps(data, human=human)
-        self.write(data, mode="w", crypt_key=crypt_key, password=password)
+        self.write(
+            data, mode="w", key=key, crypt_key=crypt_key, password=password
+        )
 
     def write_yaml(
         self,
         data: dict,
+        key: "bytes | MasterKey | None" = None,
         crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Serialize *data* to YAML and write it (see write() for the
-        crypt_key/password rules). Requires ``pip install mjooln[yaml]``."""
+        key/password rules). Requires ``pip install mjooln[yaml]``."""
         yaml_str = Serializer.yaml_dumps(data)
-        self.write(yaml_str, mode="w", crypt_key=crypt_key, password=password)
+        self.write(
+            yaml_str,
+            mode="w",
+            key=key,
+            crypt_key=crypt_key,
+            password=password,
+        )
 
     def _write(self, data, mode="w"):
         with open(self, mode=mode) as f:
@@ -276,62 +381,77 @@ class File(Path):
     def read(
         self,
         mode="r",
+        key: "bytes | MasterKey | None" = None,
         crypt_key: bytes | None = None,
         password: str | None = None,
         *args,
         **kwargs,
     ):
         """Read and return the file's contents (str, or bytes if *mode*
-        is binary). For an encrypted file, pass either ``crypt_key`` or
-        ``password`` (not both); raises FileError otherwise, or if the
-        file does not exist."""
+        is binary). For an encrypted file, pass either ``key`` (raw/
+        base64 bytes or a MasterKey) or ``password`` (not both); raises
+        FileError otherwise, or if the file does not exist. ``crypt_key``
+        is a deprecated alias for ``key``."""
+        key = self._resolve_key(key, crypt_key)
         if not self.exists():
             raise FileError(
                 f"Cannot read from file that does not exist: {self}"
             )
-        if self.is_encrypted:
-            crypt_key = self._crypt_key(crypt_key=crypt_key, password=password)
+        if self._is_cipher:
+            decrypted = self._cipher_decrypt(
+                self._read(mode="rb"), key=key, password=password
+            )
+            if self.is_compressed:
+                decrypted = gzip.decompress(decrypted)
+            if "b" not in mode:
+                return decrypted.decode()
+            return decrypted
 
-        if self.is_compressed:
-            if self.is_encrypted:
-                data = self._read_compressed_and_encrypted(crypt_key)
-                if "b" not in mode:
-                    data = data.decode()
+        if self.is_encrypted:
+            self._warn_legacy()
+            legacy_key = self._crypt_key(crypt_key=key, password=password)
+            if self.is_compressed:
+                data = self._read_compressed_and_encrypted(legacy_key)
             else:
-                data = self._read_compressed(mode=mode)
-                if "b" not in mode:
-                    data = data.decode()
+                data = self._read_encrypted(crypt_key=legacy_key)
+            if "b" not in mode:
+                data = data.decode()
+        elif self.is_compressed:
+            data = self._read_compressed(mode=mode)
+            if "b" not in mode:
+                data = data.decode()
         else:
-            if self.is_encrypted:
-                data = self._read_encrypted(crypt_key=crypt_key)
-                if "b" not in mode:
-                    data = data.decode()
-            else:
-                data = self._read(mode=mode)
+            data = self._read(mode=mode)
 
         return data
 
     def read_json(
         self,
+        key: "bytes | MasterKey | None" = None,
         crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Read the file and parse it as JSON, returning a dict (see
-        read() for the crypt_key/password rules)."""
-        data = self.read(mode="r", crypt_key=crypt_key, password=password)
+        read() for the key/password rules)."""
+        data = self.read(
+            mode="r", key=key, crypt_key=crypt_key, password=password
+        )
         return Serializer.json_loads(data)
 
     def read_yaml(
         self,
+        key: "bytes | MasterKey | None" = None,
         crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Read the file and parse it as YAML, returning a dict (see
-        read() for the crypt_key/password rules). Requires
+        read() for the key/password rules). Requires
         ``pip install mjooln[yaml]``."""
-        data = self.read(mode="r", crypt_key=crypt_key, password=password)
+        data = self.read(
+            mode="r", key=key, crypt_key=crypt_key, password=password
+        )
         return Serializer.yaml_loads(data)
 
     def _read(self, mode="r"):
@@ -476,32 +596,63 @@ class File(Path):
             self.delete()
         return File(new_file)
 
-    def encrypt(self, crypt_key: bytes, delete_original: bool = True):
-        """Encrypt the file to a new ``.aes`` File, deleting the original
-        by default. Raises FileError if already encrypted."""
+    def encrypt(
+        self,
+        key: "bytes | MasterKey | None" = None,
+        delete_original: bool = True,
+        crypt_key: bytes | None = None,
+    ):
+        """Encrypt the file to a new ``.mjc`` File (Cipher envelope),
+        deleting the original by default. *key* may be raw/base64 bytes
+        or an unlocked MasterKey. Raises FileError if already encrypted.
+        ``crypt_key`` is a deprecated alias for ``key``."""
+        key = self._resolve_key(key, crypt_key)
+        if key is None:
+            raise FileError("key missing, cannot encrypt")
         if self.is_encrypted:
             raise FileError(f"File is already encrypted: {self}")
         self._logger.debug(f"Encrypt file: {self}")
-        encrypted_file = File(f"{self}.{ENCRYPTION__DEFAULT}")
+        encrypted_file = File(f"{self}.{ENCRYPTION__CIPHER}")
         data = self._read(mode="rb")
-        encrypted = Crypt.encrypt(data, crypt_key)
-        encrypted_file._write(encrypted, mode="wb")
+        encrypted_file._write(self._cipher_encrypt(data, key=key), mode="wb")
         if delete_original:
             self.delete()
         return encrypted_file
 
-    def decrypt(self, crypt_key: bytes, delete_original: bool = True):
+    def decrypt(
+        self,
+        key: "bytes | MasterKey | None" = None,
+        delete_original: bool = True,
+        crypt_key: bytes | None = None,
+    ):
         """Decrypt the file to a new File, deleting the encrypted original
-        by default. Raises FileError if not encrypted."""
+        by default. Handles ``.mjc`` (Cipher) and legacy ``.aes`` (Crypt,
+        with a DeprecationWarning). Raises FileError if not encrypted.
+        ``crypt_key`` is a deprecated alias for ``key``."""
+        key = self._resolve_key(key, crypt_key)
+        if key is None:
+            raise FileError("key missing, cannot decrypt")
         if not self.is_encrypted:
             raise FileError(f"File is not encrypted: {self}")
 
         self._logger.debug(f"Decrypt file: {self}")
-        decrypted_file: File = File(
-            str(self).replace("." + ENCRYPTION__DEFAULT, "")
-        )
-        data = self._read(mode="rb")
-        decrypted = Crypt.decrypt(data, crypt_key)
+        if self._is_cipher:
+            decrypted_file = File(
+                str(self).replace("." + ENCRYPTION__CIPHER, "")
+            )
+            decrypted = self._cipher_decrypt(self._read(mode="rb"), key=key)
+        else:
+            self._warn_legacy()
+            if isinstance(key, MasterKey):
+                raise FileError(
+                    f"MasterKey requires the new encryption format "
+                    f"(.{ENCRYPTION__CIPHER}), not legacy "
+                    f".{ENCRYPTION__DEFAULT}"
+                )
+            decrypted_file = File(
+                str(self).replace("." + ENCRYPTION__DEFAULT, "")
+            )
+            decrypted = Crypt.decrypt(self._read(mode="rb"), key)
         decrypted_file._write(decrypted, mode="wb")
         if delete_original:
             self.delete()

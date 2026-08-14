@@ -1,11 +1,12 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-"""Crypt: AES file encryption via Fernet. Requires
-pip install mjooln[encryption]."""
+"""Crypt: legacy AES file encryption via Fernet, deprecated in favor of
+Cipher. Requires pip install mjooln[encryption]."""
 
 import base64
 import os
+import warnings
 
 try:
     from cryptography.fernet import Fernet, InvalidToken
@@ -29,10 +30,20 @@ def _require_cryptography():
         )
 
 
+def _warn_deprecated():
+    """Emit the Crypt deprecation warning."""
+    warnings.warn(
+        "Crypt is deprecated; use Cipher (AES-256-GCM envelopes) instead",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+
 class Crypt:
-    """Wraps Fernet (AES-128-CBC with HMAC-SHA256 authentication and
-    PKCS7 padding) for key generation and encryption. Requires
-    ``pip install mjooln[encryption]``.
+    """Deprecated: use Cipher instead. Wraps Fernet (AES-128-CBC with
+    HMAC-SHA256 authentication and PKCS7 padding) for key generation and
+    encryption. Kept for reading data encrypted with earlier versions.
+    Requires ``pip install mjooln[encryption]``.
 
     Example::
 
@@ -47,12 +58,14 @@ class Crypt:
     @classmethod
     def generate_key(cls) -> bytes:
         """Generate a URL-safe base64-encoded random key (length 44)."""
+        _warn_deprecated()
         _require_cryptography()
         return Fernet.generate_key()
 
     @classmethod
     def salt(cls) -> bytes:
         """Generate a URL-safe base64-encoded random salt (length 24)."""
+        _warn_deprecated()
 
         # Used 18 instead of standard 16 since encode otherwise leaves
         # two trailing equal signs (==) in the resulting string
@@ -62,6 +75,7 @@ class Crypt:
     def key_from_password(cls, salt: bytes, password: str) -> bytes:
         """Derive a URL-safe base64-encoded key (length 44) from a salt
         and password using PBKDF2/SHA256."""
+        _warn_deprecated()
         _require_cryptography()
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),
@@ -75,6 +89,7 @@ class Crypt:
     @classmethod
     def encrypt(cls, data: bytes, key: bytes) -> bytes:
         """Encrypt *data* with *key*. Raises CryptError if *key* is None."""
+        _warn_deprecated()
         _require_cryptography()
         if key is None:
             raise CryptError("Encryption key missing, cannot encrypt")
@@ -85,6 +100,7 @@ class Crypt:
     def decrypt(cls, data: bytes, key: bytes) -> bytes:
         """Decrypt *data* with *key*. Raises CryptError if *key* is None,
         or if *data*/*key* are invalid."""
+        _warn_deprecated()
         _require_cryptography()
         if key is None:
             raise CryptError("Encryption key missing, cannot encrypt")

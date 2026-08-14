@@ -69,10 +69,15 @@ Encryption requires the `encryption` extra — see
 [`mjooln.encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md):
 
 ```python
-fi = fi.encrypt(crypt_key)
-fi.read(crypt_key=crypt_key)
-fi = fi.decrypt(crypt_key)
+fi = fi.encrypt(key)          # -> *.mjc (Cipher envelope)
+fi.read(key=key)
+fi = fi.decrypt(key)
 ```
+
+`key` may be raw/base64 bytes or an unlocked `MasterKey`; `read()`/
+`write()` also accept `password=`. Whole folders can be encrypted
+recursively with `Folder.encrypt(key)` / `Folder.decrypt(key)` (hidden
+entries such as `.git` are skipped).
 
 ## `Store`
 

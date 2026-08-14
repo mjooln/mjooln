@@ -4,6 +4,7 @@
 from .exception import (
     MjoolnException,
     CryptError,
+    CipherError,
     AtomError,
     PathError,
     FolderError,
@@ -18,6 +19,7 @@ from .toml import Toml
 __all__ = [
     "MjoolnException",
     "CryptError",
+    "CipherError",
     "StoreError",
     "AtomError",
     "PathError",

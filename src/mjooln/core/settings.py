@@ -57,6 +57,7 @@ _DEFAULT = {
     "encryption": {
         "salt": _DEFAULT_SALT,
         "default": "aes",
+        "cipher": "mjc",
         "memory_limit": 100 * 1024 * 1024,  # 100 MB
     },
 }
@@ -128,7 +129,10 @@ FILESYSTEM__YAML_EXTENSION: str = _get_value("filesystem", "yaml_extension")
 
 _salt: bytes | str = _get_value("encryption", "salt")
 ENCRYPTION__SALT: bytes = _salt if isinstance(_salt, bytes) else _salt.encode()
+# Extension for legacy Crypt (Fernet) encrypted files
 ENCRYPTION__DEFAULT: str = _get_value("encryption", "default")
+# Extension for Cipher (AES-256-GCM envelope) encrypted files
+ENCRYPTION__CIPHER: str = _get_value("encryption", "cipher")
 ENCRYPTION__MEMORY_LIMIT: int = int(_get_value("encryption", "memory_limit"))
 
 # TODO: Make test on all defaults being variables and vice versa

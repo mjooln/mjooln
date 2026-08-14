@@ -254,3 +254,64 @@ class TestFolderDiskUsage:
         fo = Folder(str(tmp_path / "nope"))
         with pytest.raises(FolderError):
             fo.disk_usage()
+
+
+class TestFolderEncryption:
+    @pytest.fixture
+    def tree(self, tmp_path):
+        """Folder with nested files, a hidden file and a hidden folder."""
+        fo = Folder(str(tmp_path / "data"))
+        fo.file("a.txt").write("alpha")
+        sub = fo / "sub"
+        sub.touch()
+        sub.file("b.txt").write("beta")
+        fo.file(".hidden.txt").write("hidden")
+        git = fo / ".git"
+        git.touch()
+        git.file("config").write("git stuff")
+        return fo
+
+    def test_encrypt_decrypt_roundtrip(self, tree):
+        from mjooln import Cipher
+
+        key = Cipher.generate_key()
+        encrypted = tree.encrypt(key)
+        assert len(encrypted) == 2
+        assert all(fi.extension == "mjc" for fi in encrypted)
+        assert not tree.file("a.txt").exists()
+        decrypted = tree.decrypt(key)
+        assert len(decrypted) == 2
+        assert tree.file("a.txt").read() == "alpha"
+        assert (tree / "sub").file("b.txt").read() == "beta"
+
+    def test_encrypt_skips_hidden(self, tree):
+        from mjooln import Cipher
+
+        key = Cipher.generate_key()
+        tree.encrypt(key)
+        assert tree.file(".hidden.txt").read() == "hidden"
+        assert (tree / ".git").file("config").read() == "git stuff"
+
+    def test_encrypt_skips_already_encrypted(self, tree):
+        from mjooln import Cipher
+
+        key = Cipher.generate_key()
+        first = tree.encrypt(key)
+        assert len(first) == 2
+        second = tree.encrypt(key)
+        assert second == []
+
+    def test_encrypt_with_master_key(self, tree):
+        from mjooln import MasterKey
+
+        master = MasterKey.generate()
+        tree.encrypt(master)
+        tree.decrypt(master)
+        assert tree.file("a.txt").read() == "alpha"
+
+    def test_encrypt_nonexistent_raises(self, tmp_path):
+        from mjooln import Cipher
+
+        fo = Folder(str(tmp_path / "nope"))
+        with pytest.raises(FolderError):
+            fo.encrypt(Cipher.generate_key())

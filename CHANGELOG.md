@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## [Unreleased]
+
+## [v0.12.0]
+
+### Added
+
+- `Cipher`: versioned AES-256-GCM envelope encryption (fresh DEK per
+  call, self-describing authenticated header) with raw-key and
+  password (scrypt, random per-encryption salt) modes
+- `MasterKey` and `KeyFile`: enterprise-style key management -- a
+  master key stored encrypted in a TOML key file, protected by a
+  password or a FIDO2 hardware key (e.g. YubiKey 5) via `hmac-secret`
+- `hardware-key` extra (`pip install mjooln[hardware-key]`) bundling
+  `fido2`; also added to the `all` extra
+- `CipherError` exception
+- `File.encrypt()`/`decrypt()` and `read()`/`write()` now use `Cipher`
+  envelopes (`.mjc` extension); `key` accepts raw/base64 bytes or an
+  unlocked `MasterKey`, and password mode stores a random salt in the
+  envelope instead of using the shared built-in salt
+- `Folder.encrypt()`/`decrypt()`: recursive in-place folder encryption,
+  skipping hidden entries (e.g. `.git`, `.store`) and already-processed
+  files
+- `encryption.cipher` setting (`mjc`) for the new file extension
+
+### Deprecated
+
+- `Crypt` (use `Cipher`); all methods emit `DeprecationWarning`
+- Legacy `.aes` files: still read/decrypted by `File`, with a
+  `DeprecationWarning`; new encryption always writes `.mjc`
+- The `crypt_key` argument on `File` methods (use `key`)
+
 ## [v0.11.2]
 
 ### Added
