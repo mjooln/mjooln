@@ -35,11 +35,17 @@ class TestCreate:
     def test_create_is_valid_toml(self, key_path):
         KeyFile.create(key_path, password="hunter2")
         data = Toml.read(key_path)
-        assert data["format_version"] == 1
-        assert data["protection"] == "password"
+        assert data["format_version"] == 2
         assert len(bytes.fromhex(data["key_id"])) == 16
-        assert set(data["kdf"]) == {"salt", "log2_n", "r", "p"}
-        assert set(data["wrapped"]) == {"nonce", "key"}
+        slot = data["slots"]["password"]
+        assert slot["protection"] == "password"
+        assert set(slot["kdf"]) == {"salt", "log2_n", "r", "p"}
+        assert set(slot["wrapped"]) == {"nonce", "key"}
+
+    def test_create_custom_label(self, key_path):
+        KeyFile.create(key_path, password="hunter2", label="recovery")
+        data = Toml.read(key_path)
+        assert set(data["slots"]) == {"recovery"}
 
     def test_create_existing_fails(self, key_path):
         KeyFile.create(key_path, password="hunter2")
@@ -105,7 +111,7 @@ class TestUnlock:
     def test_unlock_kdf_params_out_of_bounds_fails(self, key_path):
         KeyFile.create(key_path, password="hunter2")
         data = Toml.read(key_path)
-        data["kdf"]["log2_n"] = 30
+        data["slots"]["password"]["kdf"]["log2_n"] = 30
         Toml.write(key_path, data)
         with pytest.raises(CipherError, match="out of bounds"):
             KeyFile(key_path).unlock(password="hunter2")
@@ -116,6 +122,111 @@ class TestUnlock:
         encrypted = a.unlock(password="pw").encrypt(b"data")
         with pytest.raises(CipherError, match="different master key"):
             b.unlock(password="pw").decrypt(encrypted)
+
+    def test_unlock_unknown_label_fails(self, key_path):
+        KeyFile.create(key_path, password="hunter2")
+        with pytest.raises(CipherError, match="No such protector slot"):
+            KeyFile(key_path).unlock(password="hunter2", label="nope")
+
+    def test_unlock_reads_legacy_v1_file(self, key_path):
+        """A hand-written v1 (pre-slots) file must still unlock."""
+        KeyFile.create(key_path, password="hunter2")
+        data = Toml.read(key_path)
+        slot = data["slots"]["password"]
+        legacy = {
+            "format_version": 1,
+            "key_id": data["key_id"],
+            "created": data["created"],
+            "protection": slot["protection"],
+            "kdf": slot["kdf"],
+            "wrapped": slot["wrapped"],
+        }
+        Toml.write(key_path, legacy)
+        master = KeyFile(key_path).unlock(password="hunter2")
+        assert master.decrypt(master.encrypt(b"x")) == b"x"
+
+
+class TestProtectors:
+    def test_add_protector_unlocks_with_new_slot(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2")
+        kf.add_protector(
+            "backup", password="other-pw", unlock_password="hunter2"
+        )
+        master = kf.unlock(password="other-pw")
+        assert master.decrypt(master.encrypt(b"x")) == b"x"
+
+    def test_add_protector_keeps_original_slot(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2")
+        kf.add_protector(
+            "backup", password="other-pw", unlock_password="hunter2"
+        )
+        assert kf.unlock(password="hunter2") is not None
+
+    def test_add_protector_duplicate_label_fails(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2")
+        with pytest.raises(CipherError, match="already exists"):
+            kf.add_protector(
+                "password", password="other-pw", unlock_password="hunter2"
+            )
+
+    def test_add_protector_invalid_label_fails(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2")
+        with pytest.raises(CipherError, match="Invalid protector label"):
+            kf.add_protector(
+                "bad label!", password="pw", unlock_password="hunter2"
+            )
+
+    def test_add_protector_wrong_unlock_credential_fails(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2")
+        with pytest.raises(CipherError):
+            kf.add_protector(
+                "backup", password="other-pw", unlock_password="wrong"
+            )
+
+    def test_remove_protector(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2")
+        kf.add_protector(
+            "backup", password="other-pw", unlock_password="hunter2"
+        )
+        kf.remove_protector("backup", unlock_password="hunter2")
+        assert [p["label"] for p in kf.list_protectors()] == ["password"]
+        with pytest.raises(CipherError):
+            kf.unlock(password="other-pw")
+
+    def test_remove_protector_unknown_label_fails(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2")
+        kf.add_protector(
+            "backup", password="other-pw", unlock_password="hunter2"
+        )
+        with pytest.raises(CipherError, match="No such protector slot"):
+            kf.remove_protector("nope", unlock_password="hunter2")
+
+    def test_remove_last_protector_fails(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2")
+        with pytest.raises(CipherError, match="last protector slot"):
+            kf.remove_protector("password", unlock_password="hunter2")
+
+    def test_list_protectors(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2", label="primary")
+        kf.add_protector(
+            "backup", password="other-pw", unlock_password="hunter2"
+        )
+        labels = {p["label"] for p in kf.list_protectors()}
+        assert labels == {"primary", "backup"}
+        for p in kf.list_protectors():
+            assert p["protection"] == "password"
+
+    def test_add_remove_uses_atomic_write(self, key_path):
+        """No leftover temp files after slot mutations."""
+        kf = KeyFile.create(key_path, password="hunter2")
+        kf.add_protector(
+            "backup", password="other-pw", unlock_password="hunter2"
+        )
+        kf.remove_protector("backup", unlock_password="hunter2")
+        leftovers = [
+            f for f in os.listdir(key_path.parent) if f.startswith(".")
+        ]
+        assert leftovers == []
 
 
 class TestHardware:

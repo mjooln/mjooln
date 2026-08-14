@@ -29,7 +29,7 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.12.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.13.0`; license is Apache-2.0; requires Python >= 3.11.
 
 ### Core (`core/`)
 - **Atom**: Lightweight, immutable identifier combining a *way* (lowercase

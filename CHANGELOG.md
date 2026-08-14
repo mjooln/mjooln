@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [v0.13.0]
+
+### Added
+
+- `KeyFile`: multi-protector key slots -- a key file can now be
+  protected by several independent protectors at once (e.g. two
+  YubiKeys plus a recovery password), any one of which unlocks the
+  same master key
+  - `create(..., label=...)` names the first slot
+  - `add_protector()`/`remove_protector()`/`list_protectors()` manage
+    additional slots; the last remaining slot cannot be removed
+  - `unlock(..., label=...)` can target one named slot, or try all
+    matching slots in turn
+  - key files are now written atomically (temp file + `os.replace()`)
+  - format bumped to `format_version = 2`; existing `format_version = 1`
+    key files are still read transparently as a single implicit slot
+
 ## [v0.12.0]
 
 ### Added
