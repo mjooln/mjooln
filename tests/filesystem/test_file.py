@@ -3,7 +3,7 @@
 
 import pytest
 
-from mjooln import File, Folder, Crypt
+from mjooln import File, Folder, Cipher, Crypt, MasterKey
 from mjooln.core import FileError
 
 
@@ -49,6 +49,7 @@ class TestFileProperties:
         assert not File(str(tmp_path / "test.txt")).is_compressed
 
     def test_is_encrypted(self, tmp_path):
+        assert File(str(tmp_path / "test.txt.mjc")).is_encrypted
         assert File(str(tmp_path / "test.txt.aes")).is_encrypted
         assert not File(str(tmp_path / "test.txt")).is_encrypted
 
@@ -307,7 +308,7 @@ class TestFileCompression:
     def test_compress_encrypted_raises(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
         fi.write("data")
-        key = Crypt.generate_key()
+        key = Cipher.generate_key()
         enc = fi.encrypt(key)
         with pytest.raises(FileError):
             enc.compress()
@@ -316,7 +317,7 @@ class TestFileCompression:
         fi = File(str(tmp_path / "test.txt"))
         fi.write("data")
         compressed = fi.compress()
-        key = Crypt.generate_key()
+        key = Cipher.generate_key()
         enc = compressed.encrypt(key)
         with pytest.raises(FileError):
             enc.decompress()
@@ -333,54 +334,120 @@ class TestFileEncryption:
     def test_encrypt_decrypt(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
         fi.write("secret data")
-        key = Crypt.generate_key()
+        key = Cipher.generate_key()
         encrypted = fi.encrypt(key)
         assert encrypted.is_encrypted
+        assert encrypted.extension == "mjc"
         assert not fi.exists()
         decrypted = encrypted.decrypt(key)
         assert decrypted.read() == "secret data"
 
+    def test_encrypt_decrypt_with_master_key(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("master secret")
+        master = MasterKey.generate()
+        encrypted = fi.encrypt(master)
+        assert encrypted.extension == "mjc"
+        assert encrypted.decrypt(master).read() == "master secret"
+
     def test_encrypt_already_encrypted_raises(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
         fi.write("data")
-        key = Crypt.generate_key()
+        key = Cipher.generate_key()
         enc = fi.encrypt(key)
         with pytest.raises(FileError):
             enc.encrypt(key)
 
+    def test_write_read_encrypted(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.mjc"))
+        key = Cipher.generate_key()
+        fi.write("secret", key=key)
+        assert fi.read(key=key) == "secret"
+
     def test_write_read_encrypted_with_password(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.aes"))
+        fi = File(str(tmp_path / "test.txt.mjc"))
         fi.write("secret", password="mypass")
         assert fi.read(password="mypass") == "secret"
 
+    def test_write_read_encrypted_with_master_key(self, tmp_path):
+        fi = File(str(tmp_path / "data.json.mjc"))
+        master = MasterKey.generate()
+        fi.write_json({"a": 1}, key=master)
+        assert fi.read_json(key=master) == {"a": 1}
+
     def test_write_read_compressed_encrypted(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.gz.aes"))
-        key = Crypt.generate_key()
-        fi.write("secret compressed", crypt_key=key)
-        assert fi.read(crypt_key=key) == "secret compressed"
+        fi = File(str(tmp_path / "test.txt.gz.mjc"))
+        key = Cipher.generate_key()
+        fi.write("secret compressed", key=key)
+        assert fi.read(key=key) == "secret compressed"
 
     def test_decrypt_not_encrypted_raises(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
         fi.write("plain")
-        key = Crypt.generate_key()
+        key = Cipher.generate_key()
         with pytest.raises(FileError):
             fi.decrypt(key)
 
     def test_encrypt_keep_original(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
         fi.write("data")
-        key = Crypt.generate_key()
+        key = Cipher.generate_key()
         enc = fi.encrypt(key, delete_original=False)
         assert enc.exists()
         assert fi.exists()
 
     def test_encrypt_missing_key_raises(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.aes"))
+        fi = File(str(tmp_path / "test.txt.mjc"))
         with pytest.raises(FileError):
             fi.write("data")
 
     def test_encrypt_both_key_and_password_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.mjc"))
+        key = Cipher.generate_key()
+        with pytest.raises(FileError):
+            fi.write("data", key=key, password="pass")
+
+    def test_crypt_key_alias_is_deprecated(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.mjc"))
+        key = Cipher.generate_key()
+        with pytest.warns(DeprecationWarning, match="crypt_key"):
+            fi.write("aliased", crypt_key=key)
+        with pytest.warns(DeprecationWarning, match="crypt_key"):
+            assert fi.read(crypt_key=key) == "aliased"
+
+
+class TestFileLegacyEncryption:
+    def test_write_read_aes_warns_and_works(self, tmp_path):
         fi = File(str(tmp_path / "test.txt.aes"))
         key = Crypt.generate_key()
-        with pytest.raises(FileError):
-            fi.write("data", crypt_key=key, password="pass")
+        with pytest.warns(DeprecationWarning, match="deprecated"):
+            fi.write("legacy secret", key=key)
+        with pytest.warns(DeprecationWarning, match="deprecated"):
+            assert fi.read(key=key) == "legacy secret"
+
+    def test_read_aes_with_password(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.aes"))
+        with pytest.warns(DeprecationWarning):
+            fi.write("secret", password="mypass")
+        with pytest.warns(DeprecationWarning):
+            assert fi.read(password="mypass") == "secret"
+
+    def test_decrypt_aes(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.aes"))
+        key = Crypt.generate_key()
+        with pytest.warns(DeprecationWarning):
+            fi.write("old data", key=key)
+        with pytest.warns(DeprecationWarning):
+            decrypted = fi.decrypt(key)
+        assert decrypted.read() == "old data"
+        assert not decrypted.is_encrypted
+
+    def test_decrypt_aes_with_master_key_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.aes"))
+        key = Crypt.generate_key()
+        with pytest.warns(DeprecationWarning):
+            fi.write("old data", key=key)
+        master = MasterKey.generate()
+        with pytest.warns(DeprecationWarning):
+            with pytest.raises(FileError, match="MasterKey"):
+                fi.decrypt(master)

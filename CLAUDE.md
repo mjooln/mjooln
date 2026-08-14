@@ -29,7 +29,7 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.11.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.12.0`; license is Apache-2.0; requires Python >= 3.11.
 
 ### Core (`core/`)
 - **Atom**: Lightweight, immutable identifier combining a *way* (lowercase
@@ -66,12 +66,18 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
 - **Folder**: Directory operations — `create()`/`touch()`/`untouch()`/
   `remove()`/`empty()`, `list()`/`list_files()`/`list_folders()`/`walk()`,
   `atom_files()`/`atoms()` (files whose stub matches `Atom`), `size()`,
-  `temp()`/`temp_context()`, `/` operator to append path segments
+  `temp()`/`temp_context()`, `/` operator to append path segments,
+  `encrypt()`/`decrypt()` (recursive in-place file encryption, skipping
+  hidden entries and already-processed files)
 - **File**: Extends `Path`. Read/write with optional streaming compression
-  (`gz`/`bz2`/`xz` via `Compressor`) and optional AES encryption (via
-  `Crypt`, requires `pip install mjooln[encryption]`); JSON built in,
+  (`gz`/`bz2`/`xz` via `Compressor`) and optional AES encryption (requires
+  `pip install mjooln[encryption]`); JSON built in,
   YAML optional (`pip install mjooln[yaml]`); `checksum()`, `copy()`,
-  `compress()`/`decompress()`, `encrypt()`/`decrypt()`
+  `compress()`/`decompress()`, `encrypt()`/`decrypt()`. Encryption uses
+  `Cipher` envelopes (`.mjc`); `key` accepts raw/base64 bytes or an
+  unlocked `MasterKey`, `read()`/`write()` also take `password=`.
+  Legacy `.aes` (Crypt) files are still read/decrypted with a
+  `DeprecationWarning`; `crypt_key` is a deprecated alias for `key`
 - **Serializer**: JSON/YAML (de)serialization helpers used by `File`
 - **Compressor**: Streaming compression/decompression for `gz`, `bz2`, `xz`
 - **Store**: Extends `Folder`. A folder that carries a persistent identity
@@ -93,15 +99,34 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
     by default like any other hidden entry
 
 ### Encryption (`encryption/`)
-- **Crypt**: AES-128 via Fernet; requires `pip install mjooln[encryption]`
+- **Cipher**: Versioned AES-256-GCM envelope encryption (recommended);
+  requires `pip install mjooln[encryption]`. Each call encrypts with a
+  fresh random DEK, wrapped by the caller's key and stored in a
+  self-describing, authenticated envelope header (magic `MJCE`, format
+  version, algorithm/KDF ids, salt, nonces)
+  - `Cipher.generate_key()`, `Cipher.encrypt()`/`decrypt()` (raw or
+    base64 32-byte key), `Cipher.encrypt_with_password()`/
+    `decrypt_with_password()` (scrypt, random per-encryption salt
+    stored in the envelope)
+- **MasterKey / KeyFile**: Enterprise-style key management. `KeyFile`
+  stores a master key encrypted in a TOML file, protected by a password
+  (scrypt) or a FIDO2 hardware key (YubiKey 5, `hmac-secret` extension,
+  requires `pip install mjooln[hardware-key]`). `unlock()` returns a
+  `MasterKey` whose `encrypt()`/`decrypt()` embed the key id in every
+  envelope so mismatches are reported clearly
+- **hardware** (`encryption/hardware.py`): FIDO2 helpers (`enroll()`,
+  `derive()`, `is_available()`); prompts for touch/PIN on the device
+- **Crypt**: Legacy AES-128 via Fernet, deprecated (all methods emit
+  `DeprecationWarning`); still used to read legacy `.aes` files
   - `Crypt.generate_key()`, `Crypt.key_from_password()` (PBKDF2/SHA256)
-  - Methods raise `CryptError` with install hint if `cryptography` is not
-    installed
+- All methods raise `CryptError`/`CipherError` with install hint if the
+  optional dependency is not installed
 
 ### Optional dependencies
 | Extra | Package | Enables |
 |---|---|---|
-| `[encryption]` | `cryptography>=46.0.3` | `Crypt` class; `File.encrypt()`/`decrypt()` |
+| `[encryption]` | `cryptography>=46.0.3` | `Cipher`/`MasterKey`/`KeyFile` and `Crypt`; `File.encrypt()`/`decrypt()` |
+| `[hardware-key]` | `cryptography`, `fido2>=2.0.0` | Hardware-key (FIDO2) protected `KeyFile` |
 | `[yaml]` | `pyyaml>=6.0.3` | `File.read_yaml()` / `File.write_yaml()` |
 
 There is currently no CLI entry point and no `Trunk` module — both are
