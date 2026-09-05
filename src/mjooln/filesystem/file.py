@@ -127,7 +127,7 @@ class File(Path):
     @property
     def is_encrypted(self):
         """True if the file name has the Cipher envelope extension (``.mjc``)."""
-        return Compressor.ENCRYPTION_EXTENSION in self.extensions
+        return Cipher.EXTENSION in self.extensions
 
     @property
     def is_compressed(self):
@@ -490,7 +490,7 @@ class File(Path):
         if self.is_encrypted:
             raise FileError(f"File is already encrypted: {self}")
         self._logger.debug(f"Encrypt file: {self}")
-        encrypted_file = File(f"{self}.{Compressor.ENCRYPTION_EXTENSION}")
+        encrypted_file = File(f"{self}.{Cipher.EXTENSION}")
         data = self._read(mode="rb")
         encrypted_file._write(self._cipher_encrypt(data, key=key), mode="wb")
         if delete_original:
@@ -510,9 +510,7 @@ class File(Path):
             raise FileError(f"File is not encrypted: {self}")
 
         self._logger.debug(f"Decrypt file: {self}")
-        decrypted_file = File(
-            str(self).replace("." + Compressor.ENCRYPTION_EXTENSION, "")
-        )
+        decrypted_file = File(str(self).replace("." + Cipher.EXTENSION, ""))
         decrypted = self._cipher_decrypt(self._read(mode="rb"), key=key)
         decrypted_file._write(decrypted, mode="wb")
         if delete_original:

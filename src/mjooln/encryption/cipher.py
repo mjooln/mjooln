@@ -202,6 +202,10 @@ class Cipher:
             b'hello'
     """
 
+    #: File extension for the Cipher envelope format. Part of the format
+    #: itself, not user configuration.
+    EXTENSION = "mjc"
+
     @classmethod
     def generate_key(cls) -> bytes:
         """Generate a urlsafe-base64-encoded random 256-bit key
