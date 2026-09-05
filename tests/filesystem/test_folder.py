@@ -48,10 +48,16 @@ class TestFolderOperators:
         assert isinstance(child, Folder)
         assert str(child) == os.path.join(str(fo), "sub")
 
-    def test_mul_creates_file(self, tmp_path):
+    def test_folder_creates_file(self, tmp_path):
         fo = Folder(str(tmp_path))
-        fi = fo * "test.txt"
+        fi = fo.file("test.txt")
         assert isinstance(fi, File)
+
+    def test_folder_method_creates_folder(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        sub = fo.folder("sub")
+        assert isinstance(sub, Folder)
+        assert str(sub) == os.path.join(str(fo), "sub")
 
     def test_relative_to_descendant(self, tmp_path):
         parent = Folder(str(tmp_path))

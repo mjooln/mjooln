@@ -152,7 +152,7 @@ class Store(Folder):
             )
         if cls.is_store(folder):
             raise FileExistsError(f"Store already exists: {folder}")
-        if not Atom._WAY_RE.fullmatch(folder.name):
+        if not Atom.is_way(folder.name):
             raise StoreError(
                 f"Store folder name must only contain lowercase a-z, digits and underscores. Name must not start or end with underscore. Folder name is: {folder.name}"
             )

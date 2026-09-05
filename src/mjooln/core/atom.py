@@ -313,6 +313,13 @@ class Atom:
     # Scanner classmethods
 
     @classmethod
+    def is_way(cls, value: str) -> bool:
+        """Return True if *value* is a valid way for this class."""
+        return (
+            isinstance(value, str) and cls._WAY_RE.fullmatch(value) is not None
+        )
+
+    @classmethod
     def matches(cls, value: str) -> bool:
         """Return True if *value* is exactly a serialized atom of this class."""
         return (

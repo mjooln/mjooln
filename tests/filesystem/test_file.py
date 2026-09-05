@@ -193,7 +193,7 @@ class TestFileMoveCopy:
         src.write("new content")
         dest = Folder(str(tmp_path / "dest"))
         dest.touch()
-        existing = dest * "test.txt"
+        existing = dest.file("test.txt")
         existing.write("old content")
         with pytest.raises(FileError):
             src.move(dest)
@@ -205,7 +205,7 @@ class TestFileMoveCopy:
         src.write("new content")
         dest = Folder(str(tmp_path / "dest"))
         dest.touch()
-        existing = dest * "test.txt"
+        existing = dest.file("test.txt")
         existing.write("old content")
         with pytest.raises(FileError):
             src.copy(dest)

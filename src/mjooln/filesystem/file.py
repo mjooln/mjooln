@@ -372,7 +372,7 @@ class File(Path):
         if "/" in new_name:
             new_path = File(new_name)
         else:
-            new_path = self.folder * new_name
+            new_path = self.folder.file(new_name)
         os.rename(self, new_path)
         return new_path
 
@@ -389,9 +389,9 @@ class File(Path):
             raise FileError(f"Cannot move non existent file: {self}")
         new_folder.touch()
         if new_name:
-            new_file = new_folder * new_name
+            new_file = new_folder.file(new_name)
         else:
-            new_file = new_folder * self.name
+            new_file = new_folder.file(self.name)
         if not overwrite and new_file.exists():
             raise FileError(
                 "Target file already exists. Use overwrite=True to allow overwrite"
@@ -415,9 +415,9 @@ class File(Path):
             )
         new_folder.touch()
         if new_name:
-            new_file = new_folder * new_name
+            new_file = new_folder.file(new_name)
         else:
-            new_file = new_folder * self.name
+            new_file = new_folder.file(self.name)
         if not overwrite and new_file.exists():
             raise FileError(
                 f"Target file exists: {new_file}; Use overwrite=True to allow overwrite"

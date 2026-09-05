@@ -56,14 +56,6 @@ class Folder(Path):
             return self.append("/".join(str(item) for item in other))
         return NotImplemented
 
-    def __mul__(self, other):
-        """``folder * "name"`` is shorthand for ``folder.file("name")``."""
-        from mjooln.filesystem import File
-
-        if isinstance(other, str) or isinstance(other, File):
-            return self.file(other)
-        return NotImplemented
-
     def relative_to(self, other: "Folder | str") -> str:
         """Return this folder's path relative to *other*. Raises
         FolderError if this folder is not ``other`` or a descendant of
@@ -123,6 +115,11 @@ class Folder(Path):
         from mjooln import File
 
         return File(str(self).removesuffix("/") + "/" + name)
+
+    def folder(self, name: str) -> "Folder":
+        """Return a Folder for a single path segment *name* inside this
+        folder."""
+        return Folder(str(self).removesuffix("/") + "/" + name)
 
     def is_empty(self):
         """True if the folder has no files or folders (hidden included).
