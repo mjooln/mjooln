@@ -11,12 +11,6 @@ from typing import cast
 import re
 import uuid
 
-from mjooln.core.settings import (
-    PRIMITIVES__WAY_SEPARATOR,
-    PRIMITIVES__STRAND_SEPARATOR,
-    PRIMITIVES__WORD_SEPARATOR,
-)
-
 
 class Atom:
     """Slim, immutable identifier built from a time instant, a way and a space.
@@ -93,6 +87,12 @@ class Atom:
     #: Accepted input formats for a time string, in parse-preference order.
     TIME_FORMATS = ("%Y%m%dT%H%M%Su%fZ", "%Y%m%dT%H%M%SZ", "%Y%m%dTZ")
 
+    #: Separators of the naming grammar. Part of the persistence format
+    #: (baked into filenames and serialized atoms), not user configuration.
+    WORD_SEPARATOR = "_"
+    STRAND_SEPARATOR = "__"
+    WAY_SEPARATOR = "___"
+
     #: Lowercase letters, digits, and single/double underscores.
     #: Triple or more consecutive underscores are forbidden (reserved as
     #: WAY_SEPARATOR).  No leading or trailing underscore.
@@ -103,7 +103,9 @@ class Atom:
     #: No leading or trailing underscore.
     SPACE_REGEX = r"[A-Z0-9](?:[A-Z0-9]|_[A-Z0-9])*"
     #: Full serialized atom (unanchored; use _ATOM_RE for full-match).
-    REGEX = rf"{TIME_REGEX}{PRIMITIVES__WAY_SEPARATOR}{WAY_REGEX}{PRIMITIVES__WAY_SEPARATOR}{SPACE_REGEX}"
+    REGEX = (
+        rf"{TIME_REGEX}{WAY_SEPARATOR}{WAY_REGEX}{WAY_SEPARATOR}{SPACE_REGEX}"
+    )
 
     #: Exception type raised by scanner methods on this class.
     #: Override in subclasses to raise a domain-specific error.
@@ -114,14 +116,14 @@ class Atom:
     _SPACE_RE = re.compile(rf"^{SPACE_REGEX}$")
     # Anchored — used for exact match in __init__ and matches().
     _ATOM_RE = re.compile(
-        rf"^(?P<time>{TIME_REGEX}){PRIMITIVES__WAY_SEPARATOR}"
-        rf"(?P<way>{WAY_REGEX}){PRIMITIVES__WAY_SEPARATOR}"
+        rf"^(?P<time>{TIME_REGEX}){WAY_SEPARATOR}"
+        rf"(?P<way>{WAY_REGEX}){WAY_SEPARATOR}"
         rf"(?P<space>{SPACE_REGEX})$"
     )
     # Unanchored — used for search / finditer in scanner classmethods.
     _SEARCH_RE = re.compile(
-        rf"(?P<time>{TIME_REGEX}){PRIMITIVES__WAY_SEPARATOR}"
-        rf"(?P<way>{WAY_REGEX}){PRIMITIVES__WAY_SEPARATOR}"
+        rf"(?P<time>{TIME_REGEX}){WAY_SEPARATOR}"
+        rf"(?P<way>{WAY_REGEX}){WAY_SEPARATOR}"
         rf"(?P<space>{SPACE_REGEX})"
     )
 
@@ -131,7 +133,7 @@ class Atom:
     def __init_subclass__(cls, **kwargs: object) -> None:
         """Recompile all regex constants whenever a subclass overrides them."""
         super().__init_subclass__(**kwargs)
-        cs = PRIMITIVES__WAY_SEPARATOR
+        cs = cls.WAY_SEPARATOR
         cls._WAY_RE = re.compile(rf"^{cls.WAY_REGEX}$")
         cls._TIME_RE = re.compile(rf"^{cls.TIME_REGEX}$")
         cls._SPACE_RE = re.compile(rf"^{cls.SPACE_REGEX}$")
@@ -229,7 +231,7 @@ class Atom:
         object.__setattr__(
             self,
             "_str",
-            PRIMITIVES__WAY_SEPARATOR.join(
+            self.WAY_SEPARATOR.join(
                 [self._str_from_time(time), str(way), str(space)]
             ),
         )
@@ -375,14 +377,12 @@ class Atom:
     @property
     def strands(self) -> list[str]:
         """The way split into strands (components separated by strand separator)."""
-        return self._way.split(PRIMITIVES__STRAND_SEPARATOR)
+        return self._way.split(self.STRAND_SEPARATOR)
 
     @property
     def words(self) -> list[list[str]]:
         """The way split into words: each strand is further split by word separator."""
-        return [
-            strand.split(PRIMITIVES__WORD_SEPARATOR) for strand in self.strands
-        ]
+        return [strand.split(self.WORD_SEPARATOR) for strand in self.strands]
 
     # ------------------------------------------------------------------
     # Dunders

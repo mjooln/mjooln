@@ -8,7 +8,6 @@ encryption extension, in that strict order."""
 import re
 
 from mjooln.core import Atom, FileError
-from mjooln.core.settings import ENCRYPTION__CIPHER
 from mjooln.filesystem.compressor import Compressor
 from mjooln.filesystem.file import File
 from mjooln.filesystem.folder import Folder
@@ -71,7 +70,7 @@ class AtomFile(File):
         encryption: str | None = None
         compression: str | None = None
 
-        if remaining and remaining[-1] == ENCRYPTION__CIPHER:
+        if remaining and remaining[-1] == Compressor.ENCRYPTION_EXTENSION:
             encryption = remaining.pop()
         if remaining and remaining[-1] in Compressor.COMPRESSIONS:
             compression = remaining.pop()
@@ -96,7 +95,7 @@ class AtomFile(File):
             if (
                 not _DATA_EXTENSION_RE.fullmatch(data_extension)
                 or data_extension in Compressor.COMPRESSIONS
-                or data_extension == ENCRYPTION__CIPHER
+                or data_extension == Compressor.ENCRYPTION_EXTENSION
             ):
                 raise FileError(
                     f"Not a valid AtomFile name (invalid data extension "
@@ -133,7 +132,7 @@ class AtomFile(File):
         if compression is not None:
             name += f".{compression}"
         if encrypted:
-            name += f".{ENCRYPTION__CIPHER}"
+            name += f".{Compressor.ENCRYPTION_EXTENSION}"
         return cls(Folder(folder).file(name))
 
     @property

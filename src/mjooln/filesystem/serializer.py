@@ -6,8 +6,6 @@
 import json
 from typing import Any, Dict
 
-from mjooln.core.settings import PRIMITIVES__STRAND_SEPARATOR
-
 try:
     import yaml as _yaml  # type: ignore[import-untyped]
 
@@ -28,7 +26,8 @@ def _require_yaml():
 class Serializer:
     """JSON/YAML (de)serialization helpers, used internally by File."""
 
-    SEP = PRIMITIVES__STRAND_SEPARATOR
+    #: Matches Atom.STRAND_SEPARATOR; part of the persistence format.
+    SEP = "__"
 
     @classmethod
     def to_flat(cls, data: Dict[str, Any], sep: str = SEP) -> Dict[str, Any]:
