@@ -41,11 +41,18 @@ reviewable.
    `FILESYSTEM__DEFAULT_COMPRESSION` applies only when creating new
    compressed output without an explicit tool.
 9. **`AtomFile` validates structurally, not by whitelist:** the stem
-   must be a valid `Atom`; trailing extensions may be at most one known
-   compression ext then at most one known encryption ext; exactly one
-   unknown extension must remain — that is the data extension, whatever
-   it is. Allowed-extension whitelists are future folder/store policy,
-   not file grammar.
+   must be a valid `Atom`, optionally followed by at most one data
+   extension (first, open but constrained to the word/strand grammar:
+   lowercase, digits, single underscores — `txt` and `some_ext` are
+   valid), then optionally one registered compression extension
+   (strict: `gz`/`bz2`/`xz`), then optionally `mjc` last. A bare
+   `<atom>` with no extension is valid, but an extensionless file can
+   be neither compressed nor encrypted. The file may be hidden
+   (leading dot) or not. The data extension is otherwise completely
+   open — allowed-extension whitelists are future `AtomStore` policy,
+   not file grammar. The payoff is predictability: `extension`,
+   `is_compressed`, and `is_encrypted` have one reliable meaning on an
+   `AtomFile`.
 
 ---
 
@@ -288,26 +295,56 @@ New class in `filesystem` (own module, `atom_file.py`), extending
 `File`.
 
 ### 7.1 Grammar (Decision 9)
-A filename is a valid `AtomFile` iff:
-- the stem (name up to the first `.`) parses as an `Atom`;
-- reading the extension chain from the end: optionally one encryption
-  extension (`mjc`), before that optionally one compression extension
-  (`gz`/`bz2`/`xz`), and exactly one remaining extension — the data
-  extension (any token that is not a compression/encryption extension).
+A filename is a valid `AtomFile` iff, in order:
+- an optional leading dot (the file may be hidden or not; hiddenness
+  is orthogonal to the rest of the grammar);
+- the stem (name up to the first `.` after any leading dot) parses as
+  an `Atom`;
+- optionally **one** data extension, which must come first: matching
+  the word/strand grammar (starts with a lowercase letter; lowercase
+  letters, digits, and single underscores; no leading/trailing/double
+  underscores — `txt`, `json`, `some_ext` are valid). It must not be a
+  registered compression or encryption extension (that would make
+  parsing ambiguous);
+- then optionally **one** registered compression extension (strict:
+  `gz`/`bz2`/`xz`) — only allowed if a data extension is present;
+- then optionally the encryption extension `mjc`, which must be last —
+  only allowed if a data extension is present.
 
-Canonical forms: `<atom>.<data>`, `<atom>.<data>.<comp>`,
-`<atom>.<data>.mjc`, `<atom>.<data>.<comp>.mjc`.
+A bare `<atom>` (or hidden `.<atom>`) with no extensions is valid; an
+extensionless file can be neither compressed nor encrypted.
 
-Rejected: no data extension (`<atom>.gz`, `<atom>.mjc`), two data
-extensions (`<atom>.json.txt`), two compression extensions, compression
-after encryption, non-atom stem. Construction of an invalid name raises
-`FileError` (or a new `AtomFileError` — decide once, at implementation).
+Parse deterministically from the end: strip `mjc` if last, then one
+compression extension if next; if anything was stripped, exactly one
+extension must remain and satisfy the word/strand grammar; otherwise
+zero or one such extension may remain.
+
+Canonical forms: `<atom>`, `<atom>.<data>`, `<atom>.<data>.<comp>`,
+`<atom>.<data>.mjc`, `<atom>.<data>.<comp>.mjc` — each optionally with
+a leading dot.
+
+Rejected: compression or encryption without a data extension
+(`<atom>.gz`, `<atom>.mjc`, `<atom>.gz.mjc`), reserved data extension
+(`<atom>.gz.gz`, `<atom>.mjc.gz`), two data extensions
+(`<atom>.json.txt`), two compression extensions, compression after
+encryption (`<atom>.json.mjc.gz`), data extension violating word/strand
+grammar (`<atom>.JSON`, `<atom>._txt`, `<atom>.some__ext`), non-atom
+stem. Construction of an invalid name raises `FileError` (or a new
+`AtomFileError` — decide once, at implementation).
+
+Rationale for the open-but-structured data extension: a future
+`AtomStore` can impose requirements on it (whitelists, per-store
+policy), while `AtomFile` itself stays policy-free yet fully
+predictable.
 
 ### 7.2 API
-- Properties: `atom` (an `Atom`), `data_extension`, `compression`
-  (`str | None`), `encryption` (`str | None`); `is_compressed`/
-  `is_encrypted` inherited from `File` must agree with the parsed
-  grammar.
+- Properties: `atom` (an `Atom`), `extension` (the data extension, or
+  `None` if extensionless — overriding `File.extension` so it reliably
+  means the payload type, never `gz`/`mjc`), `compression`
+  (`str | None`), `encryption` (`str | None`); `extensions` keeps the
+  full chain; `is_hidden` inherited; `is_compressed`/`is_encrypted`
+  must agree with the parsed grammar (positional, not scan-anywhere;
+  always False when extensionless).
 - Classmethods: `AtomFile.matches(name) -> bool` (validity check
   without constructing) and a builder
   `AtomFile.build(folder, atom, data_extension, compression=None,
@@ -319,15 +356,18 @@ after encryption, non-atom stem. Construction of an invalid name raises
 - `Folder.atom_files()` returns `AtomFile` instances (skipping files
   whose full name fails the grammar — note this is stricter than the
   current stub-only check; adjust tests accordingly).
-- `AtomFolder` registry internals may stay on plain `File` (registry
-  files are `<atom>` with no data extension by design — they are *not*
-  `AtomFile`s; leave them as-is and note this in a comment).
+- `AtomFolder` registry internals may stay on plain `File`, but note
+  that bare `<atom>` registry files are now valid `AtomFile`s under the
+  extensionless rule — no special exclusion is needed.
 
 ### 7.4 Tests
 New `tests/filesystem/test_atom_file.py`: each canonical form parses
-with correct properties; each rejected form raises; `matches()` agrees
-with the constructor; `Folder.atom_files()` returns `AtomFile`s and
-skips near-misses (`<atom>.gz`, non-atom stems).
+with correct properties (including bare `<atom>` and hidden variants);
+each rejected form raises (including compression/encryption without a
+data extension, word/strand grammar violations, and reserved-as-data
+extensions); `matches()` agrees with the constructor;
+`Folder.atom_files()` returns `AtomFile`s and skips near-misses
+(`<atom>.gz`, non-atom stems).
 
 ### Verification
 Full suite green.

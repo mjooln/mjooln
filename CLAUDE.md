@@ -32,6 +32,21 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
 `src/mjooln/__init__.py`. Version is `0.13.0`; license is Apache-2.0; requires Python >= 3.11.
 
 ### Core (`core/`)
+- **Primitives — word, strand, way**: the core naming grammar, used by
+  `Atom` today and intended for wider use later (e.g. file extension
+  rules, store policy). Separators are configurable via the settings
+  `primitives` group; defaults below:
+  - *word*: lowercase letters and digits, no underscores (`sensor`,
+    `t2`). Word separator: `_`
+  - *strand*: one or more words joined by single underscores
+    (`some_ext`, `outdoor_temp`). Strand separator: `__`
+  - *way*: one or more strands joined by double underscores
+    (`house__kitchen__temp`). Must start with a lowercase letter; no
+    leading or trailing underscore; triple or more consecutive
+    underscores are forbidden — `___` is the way separator, reserved
+    for the serialized atom form `<time>___<way>___<space>`
+  - Enforced by `Atom.WAY_REGEX`; `atom.strands` and `atom.words` split
+    a way back into its parts
 - **Atom**: Lightweight, immutable identifier combining a *way* (lowercase
   string identifier), a UTC *time* instant, and a generated *space* (short
   random uppercase suffix). Serializes as `<time>___<way>___<space>`, e.g.
