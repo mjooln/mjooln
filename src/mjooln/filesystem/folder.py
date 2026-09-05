@@ -329,7 +329,7 @@ class Folder(Path):
     def encrypt(self, key) -> "List[File]":
         """Recursively encrypt every file in this folder to a ``.mjc``
         File (Cipher envelope), replacing the originals. Hidden files and
-        folders (e.g. ``.git``, ``.store``) are left untouched, as are
+        folders (e.g. ``.git``, ``.atom``) are left untouched, as are
         already-encrypted files, so an interrupted run can be restarted.
         *key* may be raw/base64 bytes or an unlocked MasterKey. Returns
         the list of new encrypted Files."""

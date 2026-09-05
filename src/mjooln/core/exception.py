@@ -42,7 +42,7 @@ class FileError(MjoolnException):
     pass
 
 
-class StoreError(MjoolnException):
-    """Raised by Store."""
+class AtomFolderError(MjoolnException):
+    """Raised by AtomFolder."""
 
     pass

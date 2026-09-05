@@ -1,6 +1,6 @@
 # `mjooln.filesystem`
 
-File and folder handling: `Path`, `Folder`, `File`, `Store`, plus the
+File and folder handling: `Path`, `Folder`, `File`, `AtomFolder`, plus the
 `Serializer` and `Compressor` helpers used internally by `File`.
 
 ## `Path`
@@ -79,39 +79,39 @@ fi = fi.decrypt(key)
 recursively with `Folder.encrypt(key)` / `Folder.decrypt(key)` (hidden
 entries such as `.git` are skipped).
 
-## `Store`
+## `AtomFolder`
 
-A `Store` is a `Folder` that carries a persistent identity (`.atom`),
+An `AtomFolder` is a `Folder` that carries a persistent identity (`.atom`),
 independent of its path, and can be found by name from anywhere via a
-central registry kept at `~/.mjooln/store/<name>`.
+central registry kept at `~/.mjooln/atom/<name>`.
 
 ```python
-from mjooln import Store
+from mjooln import AtomFolder
 
-store = Store.make("~/projects/my_data")   # turns a folder into a store
-store.file("readme.txt").write("hello")
+af = AtomFolder.make("~/projects/my_data")   # turns a folder into an atom folder
+af.file("readme.txt").write("hello")
 
-Store.is_store("~/projects/my_data")        # True
-Store.get("my_data")                        # resolve by name, from anywhere
-Store.search("~/projects")                  # find all stores under a root
+AtomFolder.is_atom_folder("~/projects/my_data")  # True
+AtomFolder.get("my_data")                        # resolve by name, from anywhere
+AtomFolder.search("~/projects")                  # find all atom folders under a root
 
-store.empty()                               # wipe contents, store status is preserved
-store.unmake()                              # strip store status; contents untouched
+af.empty()                               # wipe contents, atom folder status is preserved
+af.unmake()                              # strip atom folder status; contents untouched
 ```
 
-Because `Store` extends `Folder`, it works like a regular folder --
-`store.list()`, `store.file(...)`, `store.walk()` all work directly, and
-the hidden `.store` marker folder is excluded from listings like any
+Because `AtomFolder` extends `Folder`, it works like a regular folder --
+`af.list()`, `af.file(...)`, `af.walk()` all work directly, and
+the hidden `.atom` marker folder is excluded from listings like any
 other hidden entry.
 
-`store.empty()` overrides `Folder.empty()`: it still recursively deletes
-everything in the folder, but restores the store's identity from the
+`af.empty()` overrides `Folder.empty()`: it still recursively deletes
+everything in the folder, but restores the atom folder's identity from the
 central registry afterward (plain `Folder.empty()` would otherwise wipe
-the hidden `.store` marker along with everything else). `store.unmake()`
+the hidden `.atom` marker along with everything else). `af.unmake()`
 only removes the local and central registry -- the folder and *all* of
 its contents, including any other hidden files, are left untouched.
 
-`Store.make()` raises `StoreError` if the chosen name is already
+`AtomFolder.make()` raises `AtomFolderError` if the chosen name is already
 registered to a *different* folder — this guards against two unrelated
 folders silently colliding on the same name in the central registry.
 

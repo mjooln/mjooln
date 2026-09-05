@@ -70,7 +70,7 @@ automatically.
 
 ## `Toml`
 
-Minimal TOML read/write, used internally for settings and by `Store`-like
+Minimal TOML read/write, used internally for settings and by `AtomFolder`-like
 use cases needing simple config files:
 
 ```python
@@ -102,4 +102,4 @@ The home folder defaults to `~/.mjooln` and can be overridden with the
 
 All custom exceptions inherit from `MjoolnException`:
 `CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
-`StoreError`.
+`AtomFolderError`.

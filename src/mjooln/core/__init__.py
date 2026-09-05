@@ -8,7 +8,7 @@ from .exception import (
     PathError,
     FolderError,
     FileError,
-    StoreError,
+    AtomFolderError,
 )
 
 from .atom import Atom
@@ -17,7 +17,7 @@ from .toml import Toml
 __all__ = [
     "MjoolnException",
     "CipherError",
-    "StoreError",
+    "AtomFolderError",
     "AtomError",
     "PathError",
     "FolderError",

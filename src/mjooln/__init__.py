@@ -16,12 +16,19 @@ from mjooln.core import (
     PathError,
     FolderError,
     FileError,
-    StoreError,
+    AtomFolderError,
     Atom,
     Toml,
 )
 from mjooln.encryption import Cipher, MasterKey, KeyFile
-from mjooln.filesystem import Path, Folder, File, Serializer, Store, Compressor
+from mjooln.filesystem import (
+    Path,
+    Folder,
+    File,
+    Serializer,
+    AtomFolder,
+    Compressor,
+)
 
 
 __all__ = [
@@ -32,7 +39,7 @@ __all__ = [
     "Folder",
     "File",
     "Serializer",
-    "Store",
+    "AtomFolder",
     "Compressor",
     "Atom",
     "Toml",
@@ -42,5 +49,5 @@ __all__ = [
     "PathError",
     "FolderError",
     "FileError",
-    "StoreError",
+    "AtomFolderError",
 ]

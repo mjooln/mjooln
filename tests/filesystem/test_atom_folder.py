@@ -3,9 +3,9 @@
 
 import pytest
 
-from mjooln import Folder, Store
+from mjooln import Folder, AtomFolder
 from mjooln.core import settings
-from mjooln.core.exception import StoreError
+from mjooln.core.exception import AtomFolderError
 
 
 @pytest.fixture(autouse=True)
@@ -23,185 +23,187 @@ def root(tmp_path):
     return Folder(str(root))
 
 
-class TestStoreMake:
+class TestAtomFolderMake:
     def test_make_creates_marker(self, root):
         folder = root / "my_store"
         folder.create()
-        s = Store.make(folder)
-        assert isinstance(s, Store)
-        assert Store.is_store(folder)
+        s = AtomFolder.make(folder)
+        assert isinstance(s, AtomFolder)
+        assert AtomFolder.is_atom_folder(folder)
         assert s.name == "my_store"
 
     def test_make_raises_if_already_store(self, root):
         folder = root / "my_store"
         folder.create()
-        Store.make(folder)
+        AtomFolder.make(folder)
         with pytest.raises(FileExistsError):
-            Store.make(folder)
+            AtomFolder.make(folder)
 
     def test_make_raises_if_parent_missing(self, root):
         folder = root / "missing_parent" / "my_store"
         with pytest.raises(FileNotFoundError):
-            Store.make(folder)
+            AtomFolder.make(folder)
 
     def test_make_raises_on_invalid_name(self, root):
-        folder = root / "My-Store"
+        folder = root / "My-AtomFolder"
         folder.create()
-        with pytest.raises(StoreError):
-            Store.make(folder)
+        with pytest.raises(AtomFolderError):
+            AtomFolder.make(folder)
 
 
-class TestStoreOpen:
+class TestAtomFolderOpen:
     def test_open_existing_store(self, root):
         folder = root / "my_store"
         folder.create()
-        Store.make(folder)
+        AtomFolder.make(folder)
 
-        s = Store(folder)
+        s = AtomFolder(folder)
         assert s.name == "my_store"
 
     def test_open_reuses_same_atom(self, root):
         folder = root / "my_store"
         folder.create()
-        s1 = Store.make(folder)
-        s2 = Store(folder)
+        s1 = AtomFolder.make(folder)
+        s2 = AtomFolder(folder)
         assert s1.atom == s2.atom
 
     def test_open_non_store_raises(self, root):
         folder = root / "not_a_store"
         folder.create()
-        with pytest.raises(StoreError):
-            Store(folder)
+        with pytest.raises(AtomFolderError):
+            AtomFolder(folder)
 
     def test_store_is_a_folder(self, root):
         folder = root / "my_store"
         folder.create()
-        s = Store.make(folder)
+        s = AtomFolder.make(folder)
         assert isinstance(s, Folder)
         assert s == Folder(folder)
 
     def test_store_lists_like_folder_and_ignores_marker(self, root):
         folder = root / "my_store"
         folder.create()
-        s = Store.make(folder)
+        s = AtomFolder.make(folder)
         s.file("data.txt").write("hello")
         names = [f.name for f in s.list()]
         assert names == ["data.txt"]
 
 
-class TestStoreGetAndSearch:
+class TestAtomFolderGetAndSearch:
     def test_get_by_name(self, root):
         folder = root / "my_store"
         folder.create()
-        Store.make(folder)
+        AtomFolder.make(folder)
 
-        found = Store.get("my_store")
+        found = AtomFolder.get("my_store")
         assert found is not None
         assert found == Folder(folder)
 
     def test_get_unknown_name_returns_none(self):
-        assert Store.get("does_not_exist") is None
+        assert AtomFolder.get("does_not_exist") is None
 
     def test_search_finds_store(self, root):
         folder = root / "my_store"
         folder.create()
-        Store.make(folder)
+        AtomFolder.make(folder)
 
-        found = Store.search(root)
+        found = AtomFolder.search(root)
         assert len(found) == 1
         assert found[0].name == "my_store"
 
     def test_search_does_not_descend_into_store(self, root):
         folder = root / "my_store"
         folder.create()
-        Store.make(folder)
+        AtomFolder.make(folder)
         (folder / "sub").create()
 
-        found = Store.search(root)
+        found = AtomFolder.search(root)
         assert len(found) == 1
 
 
-class TestStoreUnmake:
+class TestAtomFolderUnmake:
     def test_unmake_deletes_marker_and_central_registry(self, root):
         folder = root / "my_store"
         folder.create()
-        s = Store.make(folder)
+        s = AtomFolder.make(folder)
         s.unmake()
 
-        assert not Store.is_store(folder)
-        assert Store.get("my_store") is None
+        assert not AtomFolder.is_atom_folder(folder)
+        assert AtomFolder.get("my_store") is None
         assert folder.exists()
 
     def test_unmake_leaves_content_and_junk_files_in_place(self, root):
         folder = root / "my_store"
         folder.create()
-        s = Store.make(folder)
+        s = AtomFolder.make(folder)
         s.file("data.txt").write("hello")
         folder.file(".DS_Store").write("junk")
 
         s.unmake()
 
-        assert not Store.is_store(folder)
+        assert not AtomFolder.is_atom_folder(folder)
         assert folder.file("data.txt").exists()
         assert folder.file(".DS_Store").exists()
 
 
-class TestStoreEmpty:
+class TestAtomFolderEmpty:
     def test_empty_wipes_content_but_restores_store_status(self, root):
         folder = root / "my_store"
         folder.create()
-        s = Store.make(folder)
+        s = AtomFolder.make(folder)
         s.file("data.txt").write("hello")
         atom_before = s.atom
 
         s.empty()
 
-        assert Store.is_store(folder)
+        assert AtomFolder.is_atom_folder(folder)
         assert not folder.file("data.txt").exists()
-        reopened = Store(folder)
+        reopened = AtomFolder(folder)
         assert reopened.atom == atom_before
-        assert Store.get("my_store") == folder
+        assert AtomFolder.get("my_store") == folder
 
 
-class TestStoreCollision:
+class TestAtomFolderCollision:
     def test_make_raises_on_name_collision(self, root, tmp_path):
         folder_a = root / "shared_name"
         folder_a.create()
-        Store.make(folder_a)
+        AtomFolder.make(folder_a)
 
         other_root = Folder(str(tmp_path / "other_root"))
         other_root.create()
         folder_b = other_root / "shared_name"
         folder_b.create()
 
-        with pytest.raises(StoreError, match="shared_name"):
-            Store.make(folder_b)
+        with pytest.raises(AtomFolderError, match="shared_name"):
+            AtomFolder.make(folder_b)
 
         # Rejected folder must not be left half-initialized as a store
-        assert not Store.is_store(folder_b)
+        assert not AtomFolder.is_atom_folder(folder_b)
 
     def test_name_collision_raises(self, root, tmp_path):
         folder_a = root / "shared_name"
         folder_a.create()
-        Store.make(folder_a)
+        AtomFolder.make(folder_a)
 
         other_root = Folder(str(tmp_path / "other_root"))
         other_root.create()
         folder_b = other_root / "shared_name"
         folder_b.create()
-        (folder_b / Store._MARKER).create()
+        (folder_b / AtomFolder._MARKER).create()
         # Seed folder_b's local registry with an unrelated atom so it
         # collides with folder_a's central registry entry.
         from mjooln.core import Atom
 
         bogus_atom = Atom("shared_name")
-        (folder_b / Store._MARKER).file(str(bogus_atom)).write(str(folder_b))
+        (folder_b / AtomFolder._MARKER).file(str(bogus_atom)).write(
+            str(folder_b)
+        )
 
-        with pytest.raises(StoreError):
-            Store(folder_b)
+        with pytest.raises(AtomFolderError):
+            AtomFolder(folder_b)
 
 
-class TestStoreRegistryTrimming:
+class TestAtomFolderRegistryTrimming:
     def test_latest_atom_file_trims_excess(self, root):
         from mjooln.core import Atom
 
@@ -210,15 +212,15 @@ class TestStoreRegistryTrimming:
         base_epoch = 1_600_000_000.0
         atoms = [
             Atom("shared_name", base_epoch + i)
-            for i in range(Store._MAX_REGISTRY_FILES + 3)
+            for i in range(AtomFolder._MAX_REGISTRY_FILES + 3)
         ]
         for atom in atoms:
             registry.file(str(atom)).write(str(root))
 
-        latest = Store._latest_atom_file(registry)
+        latest = AtomFolder._latest_atom_file(registry)
 
         remaining = list(registry.atom_files())
-        assert len(remaining) == Store._MAX_REGISTRY_FILES
+        assert len(remaining) == AtomFolder._MAX_REGISTRY_FILES
         assert latest is not None
         assert Atom(latest.stub) == atoms[-1]
         remaining_atoms = {Atom(f.stub) for f in remaining}

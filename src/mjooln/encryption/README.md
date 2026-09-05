@@ -91,7 +91,7 @@ fi = fi.decrypt(key)          # -> secret.txt
 ```
 
 A whole folder tree can be encrypted and decrypted in place; hidden
-files and folders (e.g. `.git`, `.store`) and already-encrypted files
+files and folders (e.g. `.git`, `.atom`) and already-encrypted files
 are skipped:
 
 ```python

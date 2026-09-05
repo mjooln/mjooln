@@ -18,12 +18,12 @@ make typecheck     # Run mypy
 
 Run a single test file:
 ```bash
-uv run pytest tests/filesystem/test_store.py
+uv run pytest tests/filesystem/test_atom_folder.py
 ```
 
 Run a single test:
 ```bash
-uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_marker
+uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_make_creates_marker
 ```
 
 ## Architecture
@@ -70,7 +70,7 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   Home folder defaults to `~/.mjooln`; override with `MJOOLN__HOME` env var
 - **Exceptions**: All custom exceptions inherit from `MjoolnException`:
   `CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
-  `StoreError`
+  `AtomFolderError`
 
 ### Filesystem (`filesystem/`)
 - **Path**: `str` subclass wrapping a normalized, absolute path (expands
@@ -91,22 +91,22 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   unlocked `MasterKey`, `read()`/`write()` also take `password=`.
 - **Serializer**: JSON/YAML (de)serialization helpers used by `File`
 - **Compressor**: Streaming compression/decompression for `gz`, `bz2`, `xz`
-- **Store**: Extends `Folder`. A folder that carries a persistent identity
+- **AtomFolder**: Extends `Folder`. A folder that carries a persistent identity
   (`.atom`), independent of its path, and can be found by name from
-  anywhere via a central registry at `~/.mjooln/store/<name>`:
-  - `Store.make(folder)` — turn a folder into a store (raises on name
-    collision with an existing, differently-located store of the same name)
-  - `Store.get(name)` → `Store | None` — resolve a store by name
-  - `Store.search(root)` → `list[Store]` — find all stores under *root*
-  - `Store.is_store(folder)` — check without constructing
-  - `store.unmake()` — strip store status (removes local + central
+  anywhere via a central registry at `~/.mjooln/atom/<name>`:
+  - `AtomFolder.make(folder)` — turn a folder into an atom folder (raises on name
+    collision with an existing, differently-located atom folder of the same name)
+  - `AtomFolder.get(name)` → `AtomFolder | None` — resolve an atom folder by name
+  - `AtomFolder.search(root)` → `list[AtomFolder]` — find all atom folders under *root*
+  - `AtomFolder.is_atom_folder(folder)` — check without constructing
+  - `atom_folder.unmake()` — strip atom folder status (removes local + central
     registry only; the folder and all its contents, including any other
     hidden files, are left untouched on disk)
-  - `store.empty()` — overrides `Folder.empty()`: recursively deletes
-    contents like the parent method, but restores store identity from
+  - `atom_folder.empty()` — overrides `Folder.empty()`: recursively deletes
+    contents like the parent method, but restores atom folder identity from
     the central registry afterward (plain `Folder.empty()` would
-    otherwise also wipe the hidden `.store` marker)
-  - Since `.store` is a hidden marker folder, it's excluded from `list()`
+    otherwise also wipe the hidden `.atom` marker)
+  - Since `.atom` is a hidden marker folder, it's excluded from `list()`
     by default like any other hidden entry
 
 ### Encryption (`encryption/`)
@@ -138,5 +138,5 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
 | `[yaml]` | `pyyaml>=6.0.3` | `File.read_yaml()` / `File.write_yaml()` |
 
 There is currently no CLI entry point and no `Trunk` module — both are
-possible future additions built on top of `Store`, not yet implemented.
+possible future additions built on top of `AtomFolder`, not yet implemented.
 

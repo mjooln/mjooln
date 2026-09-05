@@ -12,7 +12,7 @@ handling. Two ideas make it more than a `pathlib` wrapper:
 
 - **`Atom`** — a identifier that is unique, sortable, human-readable, and
   can be found inside arbitrary text just by scanning for its shape.
-- **`Store`** — a folder with a persistent identity, so you can find it by
+- **`AtomFolder`** — a folder with a persistent identity, so you can find it by
   name from anywhere on disk without remembering its path.
 
 ## Install
@@ -50,21 +50,21 @@ arbitrary text -- handy for scanning file names:
 Atom.find_one(f"my_file_{a}.json.gz")  # == a
 ```
 
-### `Store`: a folder you can find by name, from anywhere
+### `AtomFolder`: a folder you can find by name, from anywhere
 
 ```python
-from mjooln import Store
+from mjooln import AtomFolder
 
-store = Store.make("~/projects/my_data")
-store.file("readme.txt").write("hello")
+af = AtomFolder.make("~/projects/my_data")
+af.file("readme.txt").write("hello")
 
 # ... later, from anywhere, without knowing the path:
-same_store = Store.get("my_data")
-[f.name for f in same_store.list()]
+same_af = AtomFolder.get("my_data")
+[f.name for f in same_af.list()]
 # ['readme.txt']
 ```
 
-`Store` is a subclass of `Folder`, so it behaves like one -- `list()`,
+`AtomFolder` is a subclass of `Folder`, so it behaves like one -- `list()`,
 `file()`, `walk()`, etc. all work directly on it.
 
 ### `Folder` and `File`: everyday file handling
@@ -87,7 +87,7 @@ fi.checksum()        # sha256 hex digest
 - [`core`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/core/README.md)
   — `Atom`, `Toml`, settings, exceptions
 - [`filesystem`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/filesystem/README.md)
-  — `Path`, `Folder`, `File`, `Store`, `Serializer`, `Compressor`
+  — `Path`, `Folder`, `File`, `AtomFolder`, `Serializer`, `Compressor`
 - [`encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md)
   — `Cipher`, `MasterKey`, `KeyFile` (optional, `pip install mjooln[encryption]`)
 
