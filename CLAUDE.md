@@ -29,7 +29,12 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.13.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.14.0`; license is Apache-2.0; requires Python >= 3.11.
+
+Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`. Support/
+advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
+`Toml`, and the exception hierarchy. `Path` is exported (it's the base of
+`File`/`Folder`) but is internal plumbing, not part of the primary API.
 
 ### Core (`core/`)
 - **Primitives — word, strand, way**: the core naming grammar, used by
@@ -78,8 +83,10 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
   `modified()` / `created()` / `accessed()` return UTC-aware `datetime`
 - **Folder**: Directory operations — `create()`/`touch()`/`untouch()`/
   `remove()`/`empty()`, `list()`/`list_files()`/`list_folders()`/`walk()`,
-  `atom_files()`/`atoms()` (files whose stub matches `Atom`), `size()`,
-  `temp()`/`temp_context()`, `/` operator to append path segments,
+  `atom_files()`/`atoms()` (`atom_files()` returns `AtomFile` instances --
+  files whose full name matches the `AtomFile` grammar), `size()`,
+  `temp()`/`temp_context()`, `file(name)`/`folder(name)` for single path
+  segments, `/` operator to append path segments (multi-segment joins),
   `encrypt()`/`decrypt()` (recursive in-place file encryption, skipping
   hidden entries and already-processed files)
 - **File**: Extends `Path`. Read/write with optional streaming compression
@@ -91,6 +98,21 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
   unlocked `MasterKey`, `read()`/`write()` also take `password=`.
 - **Serializer**: JSON/YAML (de)serialization helpers used by `File`
 - **Compressor**: Streaming compression/decompression for `gz`, `bz2`, `xz`
+- **AtomFile**: Extends `File`. A file whose name is structurally an `Atom`,
+  optionally followed by a data extension, a compression extension
+  (`gz`/`bz2`/`xz`), and an encryption extension (`mjc`), in strict order
+  (e.g. `<atom>`, `<atom>.json`, `<atom>.json.gz.mjc`). A bare `<atom>` with
+  no extensions is valid but cannot carry compression/encryption.
+  Construction from a name that doesn't match the grammar raises
+  `FileError`.
+  - `atom_file.extension` — the data extension only (overrides
+    `File.extension`, which would otherwise return the last extension
+    regardless of whether it's compression/encryption)
+  - `atom_file.compression` / `atom_file.encryption` — the compression/
+    encryption extension, or `None`
+  - `AtomFile.matches(name)` — validity check without constructing
+  - `AtomFile.build(folder, atom, data_extension=None, compression=None, encrypted=False)`
+    — build an `AtomFile` path
 - **AtomFolder**: Extends `Folder`. A folder that carries a persistent identity
   (`.atom`), independent of its path, and can be found by name from
   anywhere via a central registry at `~/.mjooln/atom/<name>`:
@@ -133,7 +155,7 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 ### Optional dependencies
 | Extra | Package | Enables |
 |---|---|---|
-| `[encryption]` | `cryptography>=46.0.3` | `Cipher`/`MasterKey`/`KeyFile` and `Crypt`; `File.encrypt()`/`decrypt()` |
+| `[encryption]` | `cryptography>=46.0.3` | `Cipher`/`MasterKey`/`KeyFile`; `File.encrypt()`/`decrypt()` |
 | `[hardware-key]` | `cryptography`, `fido2>=2.0.0` | Hardware-key (FIDO2) protected `KeyFile` |
 | `[yaml]` | `pyyaml>=6.0.3` | `File.read_yaml()` / `File.write_yaml()` |
 

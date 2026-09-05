@@ -82,12 +82,26 @@ fi = fi.compress()  # data.json.gz
 fi.checksum()        # sha256 hex digest
 ```
 
+### `AtomFile`: files structurally named after an `Atom`
+
+```python
+from mjooln import AtomFile, Atom
+
+fi = AtomFile.build(fo, Atom("sensor"), data_extension="json")
+fi.write_json({"hello": "world"})
+
+fi.atom          # the Atom this file's name is built from
+fi.extension     # 'json' -- the data extension, never gz/mjc
+
+list(fo.atom_files())  # -> [AtomFile(...)]
+```
+
 ## Modules
 
 - [`core`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/core/README.md)
   — `Atom`, `Toml`, settings, exceptions
 - [`filesystem`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/filesystem/README.md)
-  — `Path`, `Folder`, `File`, `AtomFolder`, `Serializer`, `Compressor`
+  — `Path`, `Folder`, `File`, `AtomFile`, `AtomFolder`, `Serializer`, `Compressor`
 - [`encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md)
   — `Cipher`, `MasterKey`, `KeyFile` (optional, `pip install mjooln[encryption]`)
 
