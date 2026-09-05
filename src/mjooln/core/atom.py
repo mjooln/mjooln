@@ -7,7 +7,7 @@ instant and a space. See the Atom class docstring for details."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import cast
+from typing import Final, cast
 import re
 import uuid
 
@@ -88,10 +88,12 @@ class Atom:
     TIME_FORMATS = ("%Y%m%dT%H%M%Su%fZ", "%Y%m%dT%H%M%SZ", "%Y%m%dTZ")
 
     #: Separators of the naming grammar. Part of the persistence format
-    #: (baked into filenames and serialized atoms), not user configuration.
-    WORD_SEPARATOR = "_"
-    STRAND_SEPARATOR = "__"
-    WAY_SEPARATOR = "___"
+    #: (baked into filenames and serialized atoms), not user configuration
+    #: or a subclass extension point -- unlike WAY_REGEX/TIME_REGEX/
+    #: SPACE_REGEX below, these must not vary.
+    WORD_SEPARATOR: Final = "_"
+    STRAND_SEPARATOR: Final = "__"
+    WAY_SEPARATOR: Final = "___"
 
     #: Lowercase letters, digits, and single/double underscores.
     #: Triple or more consecutive underscores are forbidden (reserved as
