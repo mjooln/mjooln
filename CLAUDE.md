@@ -59,8 +59,6 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   - `Atom.find(text)` → `list[Atom]`
   - `Atom.find_one(text)` → `Atom`
   - Subclasses can override `WAY_REGEX` / `TIME_REGEX` / `SPACE_REGEX`
-- **Atoms**: Ordered, list-like collection of `Atom` instances (`append()`,
-  `unique()`, iteration, indexing/slicing)
 - **Toml**: Minimal TOML read/write wrapper (`Toml.read(path)`,
   `Toml.write(path, data)`); read uses stdlib `tomllib`, write uses a small
   built-in serializer (no external TOML writer dependency)

@@ -1,7 +1,7 @@
 # `mjooln.core`
 
 Foundational building blocks used throughout the rest of the package:
-`Atom`/`Atoms` (identifiers), `Toml` (config read/write), the settings
+`Atom` (identifiers), `Toml` (config read/write), the settings
 module, and the shared exception hierarchy.
 
 ## `Atom`
@@ -67,18 +67,6 @@ Override `WAY_REGEX` / `TIME_REGEX` / `SPACE_REGEX` on a subclass to
 customize what's accepted; the compiled regexes and scanner methods
 (`matches`, `found_in`, `find`, `find_one`) pick up the change
 automatically.
-
-## `Atoms`
-
-An ordered, list-like collection of `Atom` instances:
-
-```python
-from mjooln import Atoms
-
-atoms = Atoms([Atom("sensor"), Atom("sensor")])
-atoms.append(Atom("sensor"))
-atoms.unique()
-```
 
 ## `Toml`
 

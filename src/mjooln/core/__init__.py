@@ -12,7 +12,6 @@ from .exception import (
 )
 
 from .atom import Atom
-from .atoms import Atoms
 from .toml import Toml
 
 __all__ = [
@@ -24,6 +23,5 @@ __all__ = [
     "FolderError",
     "FileError",
     "Atom",
-    "Atoms",
     "Toml",
 ]

@@ -85,7 +85,7 @@ fi.checksum()        # sha256 hex digest
 ## Modules
 
 - [`core`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/core/README.md)
-  — `Atom`, `Atoms`, `Toml`, settings, exceptions
+  — `Atom`, `Toml`, settings, exceptions
 - [`filesystem`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/filesystem/README.md)
   — `Path`, `Folder`, `File`, `Store`, `Serializer`, `Compressor`
 - [`encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md)
