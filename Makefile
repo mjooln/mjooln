@@ -21,6 +21,7 @@ help:
 	@echo "  typecheck           - run mypy"
 	@echo "  typecheck-and-commit - run typecheck, then commit if any changes (requires clean git tree)"
 	@echo "  lft                 - run sync, lint-and-commit, format-and-commit, and typecheck-and-commit (dev convenience)"
+	@echo "  repl                - start an ipython session with mjooln pre-imported"
 	@echo "  clean               - remove python build/test artifacts and .venv (commented out)"
 	@echo "  ensure-clean-git    - helper: fail if git working tree has uncommitted changes"
 	@echo "Examples:"
@@ -33,7 +34,7 @@ sync:
 	uv sync
 
 repl:
-	uv run ipython -i scripts/mj.py
+	uv run ipython -i scripts/_repl.py
 
 test: sync
 	@echo "Running tests..."
