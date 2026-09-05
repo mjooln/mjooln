@@ -105,7 +105,7 @@ Configuration is resolved, in order, from:
 3. Built-in defaults
 
 Groups: `primitives` (separators used by `Atom`), `filesystem` (json/yaml
-extensions, default compression), `encryption` (salt, default cipher).
+extensions, default compression), `encryption` (default cipher).
 
 The home folder defaults to `~/.mjooln` and can be overridden with the
 `MJOOLN__HOME` environment variable.
@@ -113,5 +113,5 @@ The home folder defaults to `~/.mjooln` and can be overridden with the
 ## Exceptions
 
 All custom exceptions inherit from `MjoolnException`:
-`CryptError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
+`CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
 `StoreError`.

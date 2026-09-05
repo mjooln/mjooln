@@ -11,12 +11,6 @@ class MjoolnException(Exception):
     pass
 
 
-class CryptError(MjoolnException):
-    """Raised by Crypt, mainly when a password or crypt_key is invalid."""
-
-    pass
-
-
 class CipherError(MjoolnException):
     """Raised by Cipher, MasterKey and KeyFile, mainly on invalid keys,
     passwords or ciphertext."""

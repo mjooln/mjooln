@@ -68,10 +68,10 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   (in order) environment variable `MJOOLN__<group>__<name>`, then
   `~/.mjooln/config.toml`, then built-in defaults. Groups: `primitives`
   (word/strand/way separators used by `Atom`), `filesystem` (json/yaml
-  extensions, default compression), `encryption` (salt, default cipher).
+  extensions, default compression), `encryption` (default cipher).
   Home folder defaults to `~/.mjooln`; override with `MJOOLN__HOME` env var
 - **Exceptions**: All custom exceptions inherit from `MjoolnException`:
-  `CryptError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
+  `CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
   `StoreError`
 
 ### Filesystem (`filesystem/`)
@@ -91,8 +91,6 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   `compress()`/`decompress()`, `encrypt()`/`decrypt()`. Encryption uses
   `Cipher` envelopes (`.mjc`); `key` accepts raw/base64 bytes or an
   unlocked `MasterKey`, `read()`/`write()` also take `password=`.
-  Legacy `.aes` (Crypt) files are still read/decrypted with a
-  `DeprecationWarning`; `crypt_key` is a deprecated alias for `key`
 - **Serializer**: JSON/YAML (de)serialization helpers used by `File`
 - **Compressor**: Streaming compression/decompression for `gz`, `bz2`, `xz`
 - **Store**: Extends `Folder`. A folder that carries a persistent identity
@@ -131,11 +129,8 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   envelope so mismatches are reported clearly
 - **hardware** (`encryption/hardware.py`): FIDO2 helpers (`enroll()`,
   `derive()`, `is_available()`); prompts for touch/PIN on the device
-- **Crypt**: Legacy AES-128 via Fernet, deprecated (all methods emit
-  `DeprecationWarning`); still used to read legacy `.aes` files
-  - `Crypt.generate_key()`, `Crypt.key_from_password()` (PBKDF2/SHA256)
-- All methods raise `CryptError`/`CipherError` with install hint if the
-  optional dependency is not installed
+- All methods raise `CipherError` with an install hint if the optional
+  dependency is not installed
 
 ### Optional dependencies
 | Extra | Package | Enables |

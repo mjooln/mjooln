@@ -3,7 +3,7 @@
 
 import pytest
 
-from mjooln import File, Folder, Cipher, Crypt, MasterKey
+from mjooln import File, Folder, Cipher, MasterKey
 from mjooln.core import FileError
 
 
@@ -41,8 +41,8 @@ class TestFileProperties:
         assert fi.extension is None
 
     def test_extensions_multiple(self, tmp_path):
-        fi = File(str(tmp_path / "test.json.gz.aes"))
-        assert fi.extensions == ["json", "gz", "aes"]
+        fi = File(str(tmp_path / "test.json.gz.mjc"))
+        assert fi.extensions == ["json", "gz", "mjc"]
 
     def test_is_compressed(self, tmp_path):
         assert File(str(tmp_path / "test.txt.gz")).is_compressed
@@ -50,11 +50,10 @@ class TestFileProperties:
 
     def test_is_encrypted(self, tmp_path):
         assert File(str(tmp_path / "test.txt.mjc")).is_encrypted
-        assert File(str(tmp_path / "test.txt.aes")).is_encrypted
         assert not File(str(tmp_path / "test.txt")).is_encrypted
 
     def test_stub(self, tmp_path):
-        fi = File(str(tmp_path / "myfile.json.gz.aes"))
+        fi = File(str(tmp_path / "myfile.json.gz.mjc"))
         assert fi.stub == "myfile"
 
     def test_stub_hidden(self, tmp_path):
@@ -439,48 +438,3 @@ class TestFileEncryption:
         key = Cipher.generate_key()
         with pytest.raises(FileError):
             fi.write("data", key=key, password="pass")
-
-    def test_crypt_key_alias_is_deprecated(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.mjc"))
-        key = Cipher.generate_key()
-        with pytest.warns(DeprecationWarning, match="crypt_key"):
-            fi.write("aliased", crypt_key=key)
-        with pytest.warns(DeprecationWarning, match="crypt_key"):
-            assert fi.read(crypt_key=key) == "aliased"
-
-
-class TestFileLegacyEncryption:
-    def test_write_read_aes_warns_and_works(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.aes"))
-        key = Crypt.generate_key()
-        with pytest.warns(DeprecationWarning, match="deprecated"):
-            fi.write("legacy secret", key=key)
-        with pytest.warns(DeprecationWarning, match="deprecated"):
-            assert fi.read(key=key) == "legacy secret"
-
-    def test_read_aes_with_password(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.aes"))
-        with pytest.warns(DeprecationWarning):
-            fi.write("secret", password="mypass")
-        with pytest.warns(DeprecationWarning):
-            assert fi.read(password="mypass") == "secret"
-
-    def test_decrypt_aes(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.aes"))
-        key = Crypt.generate_key()
-        with pytest.warns(DeprecationWarning):
-            fi.write("old data", key=key)
-        with pytest.warns(DeprecationWarning):
-            decrypted = fi.decrypt(key)
-        assert decrypted.read() == "old data"
-        assert not decrypted.is_encrypted
-
-    def test_decrypt_aes_with_master_key_raises(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.aes"))
-        key = Crypt.generate_key()
-        with pytest.warns(DeprecationWarning):
-            fi.write("old data", key=key)
-        master = MasterKey.generate()
-        with pytest.warns(DeprecationWarning):
-            with pytest.raises(FileError, match="MasterKey"):
-                fi.decrypt(master)

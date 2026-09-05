@@ -89,7 +89,7 @@ fi.checksum()        # sha256 hex digest
 - [`filesystem`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/filesystem/README.md)
   — `Path`, `Folder`, `File`, `Store`, `Serializer`, `Compressor`
 - [`encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md)
-  — `Crypt` (optional, `pip install mjooln[encryption]`)
+  — `Cipher`, `MasterKey`, `KeyFile` (optional, `pip install mjooln[encryption]`)
 
 See [`docs/PRINCIPLES.md`](docs/PRINCIPLES.md) for the design rationale
 behind the project.
