@@ -69,21 +69,8 @@ Enrollment and unlock prompt for touch (and PIN, if the device has
 one). Any FIDO2 authenticator with `hmac-secret` works, e.g. the
 YubiKey 5 series.
 
-## `Crypt` (legacy)
-
-The original API, kept for backwards compatibility. Wraps
-[Fernet](https://cryptography.io/en/latest/fernet/) (AES-128-CBC
-with HMAC-SHA256 authentication and PKCS7 padding):
-
-```python
-from mjooln import Crypt
-
-key = Crypt.generate_key()
-key = Crypt.key_from_password(salt=Crypt.salt(), password="correct horse")
-```
-
-If the `cryptography` package isn't installed, `Crypt` and `Cipher`
-methods raise `CryptError`/`CipherError` with an install hint rather
+If the `cryptography` package isn't installed, `Cipher`, `MasterKey`
+and `KeyFile` methods raise `CipherError` with an install hint rather
 than failing with an opaque `ImportError`.
 
 ## Encrypting files
@@ -104,7 +91,7 @@ fi = fi.decrypt(key)          # -> secret.txt
 ```
 
 A whole folder tree can be encrypted and decrypted in place; hidden
-files and folders (e.g. `.git`, `.store`) and already-encrypted files
+files and folders (e.g. `.git`, `.atom`) and already-encrypted files
 are skipped:
 
 ```python
@@ -112,7 +99,3 @@ fo = Folder("~/projects/my_data")
 fo.encrypt(key)               # every file -> *.mjc
 fo.decrypt(key)               # back to plaintext
 ```
-
-Legacy `.aes` files (Crypt/Fernet) can still be read and decrypted;
-doing so emits a `DeprecationWarning`. The `crypt_key` argument is a
-deprecated alias for `key`.

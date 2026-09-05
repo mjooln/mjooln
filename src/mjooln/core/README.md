@@ -1,7 +1,7 @@
 # `mjooln.core`
 
 Foundational building blocks used throughout the rest of the package:
-`Atom`/`Atoms` (identifiers), `Toml` (config read/write), the settings
+`Atom` (identifiers), `Toml` (config read/write), the settings
 module, and the shared exception hierarchy.
 
 ## `Atom`
@@ -68,21 +68,9 @@ customize what's accepted; the compiled regexes and scanner methods
 (`matches`, `found_in`, `find`, `find_one`) pick up the change
 automatically.
 
-## `Atoms`
-
-An ordered, list-like collection of `Atom` instances:
-
-```python
-from mjooln import Atoms
-
-atoms = Atoms([Atom("sensor"), Atom("sensor")])
-atoms.append(Atom("sensor"))
-atoms.unique()
-```
-
 ## `Toml`
 
-Minimal TOML read/write, used internally for settings and by `Store`-like
+Minimal TOML read/write, used internally for settings and by `AtomFolder`-like
 use cases needing simple config files:
 
 ```python
@@ -105,7 +93,7 @@ Configuration is resolved, in order, from:
 3. Built-in defaults
 
 Groups: `primitives` (separators used by `Atom`), `filesystem` (json/yaml
-extensions, default compression), `encryption` (salt, default cipher).
+extensions, default compression), `encryption` (default cipher).
 
 The home folder defaults to `~/.mjooln` and can be overridden with the
 `MJOOLN__HOME` environment variable.
@@ -113,5 +101,5 @@ The home folder defaults to `~/.mjooln` and can be overridden with the
 ## Exceptions
 
 All custom exceptions inherit from `MjoolnException`:
-`CryptError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
-`StoreError`.
+`CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
+`AtomFolderError`.

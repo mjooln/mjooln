@@ -1,13 +1,13 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-"""Store: a Folder with a persistent identity, discoverable by name from
-anywhere via a central registry."""
+"""AtomFolder: a Folder with a persistent identity, discoverable by name
+from anywhere via a central registry."""
 
 import os
 import logging
 
-from mjooln.core import Atom, StoreError
+from mjooln.core import Atom, AtomFolderError
 from mjooln.core import settings
 from .file import File
 from .folder import Folder
@@ -15,25 +15,25 @@ from .folder import Folder
 _logger = logging.getLogger(__name__)
 
 
-class Store(Folder):
+class AtomFolder(Folder):
     """A Folder that carries a persistent identity (its ``atom``),
     independent of its path, and can be found by name from anywhere via a
-    central registry kept at ``~/.mjooln/store/<name>``.
+    central registry kept at ``~/.mjooln/atom/<name>``.
 
     Example::
 
-        store = Store.make("~/projects/my_data")
-        store.file("readme.txt").write("hello")
+        af = AtomFolder.make("~/projects/my_data")
+        af.file("readme.txt").write("hello")
 
         # ... later, from anywhere, without knowing the path:
-        same_store = Store.get("my_data")
+        same_af = AtomFolder.get("my_data")
 
-    Since Store extends Folder, it behaves like one -- list(), file(),
-    walk(), etc. all work directly on it, and the hidden ``.store``
+    Since AtomFolder extends Folder, it behaves like one -- list(), file(),
+    walk(), etc. all work directly on it, and the hidden ``.atom``
     marker folder is excluded from listings like any other hidden entry.
     """
 
-    WORD = "store"
+    WORD = "atom"
     _MARKER = "." + WORD
     _MAX_REGISTRY_FILES = 10
 
@@ -42,16 +42,16 @@ class Store(Folder):
         self._atom = self._get_atom()
 
     def __repr__(self):
-        return f"Store('{self}')"
+        return f"AtomFolder('{self}')"
 
     @property
     def atom(self) -> Atom:
-        """Atom identifying this store."""
+        """Atom identifying this atom folder."""
         return self._atom
 
     @classmethod
     def _central_registry(cls, name: str) -> Folder:
-        """The central registry folder for a store name."""
+        """The central registry folder for an atom folder name."""
         return Folder(settings.HOME) / cls.WORD / name
 
     @staticmethod
@@ -62,12 +62,12 @@ class Store(Folder):
         if not fis:
             return None
         fis.sort()
-        if len(fis) > Store._MAX_REGISTRY_FILES:
-            excess = fis[: -Store._MAX_REGISTRY_FILES]
+        if len(fis) > AtomFolder._MAX_REGISTRY_FILES:
+            excess = fis[: -AtomFolder._MAX_REGISTRY_FILES]
             for fi in excess:
-                fi.remove()
+                fi.delete()
                 _logger.debug(f"Removed excess registry file: {fi.name}")
-            fis = fis[-Store._MAX_REGISTRY_FILES :]
+            fis = fis[-AtomFolder._MAX_REGISTRY_FILES :]
         return fis[-1]
 
     @staticmethod
@@ -84,30 +84,34 @@ class Store(Folder):
         path = regfile.read().strip()
         if path != str(self):
             _logger.warning(
-                f"Store registry file {regfile.name} has path {path} "
-                f"but store folder is {self}."
+                f"Atom folder registry file {regfile.name} has path {path} "
+                f"but atom folder is {self}."
             )
             return None
         atom = Atom(regfile.stub)
         if atom.way != self.name:
             _logger.warning(
-                f"Store registry file {regfile.name} has atom "
-                f"{regfile.stub} but store folder is {self}."
+                f"Atom folder registry file {regfile.name} has atom "
+                f"{regfile.stub} but atom folder is {self}."
             )
             return None
         return atom
 
     def _get_atom(self) -> Atom:
-        """Resolve this store's atom, repairing or creating registry
-        entries as needed. Raises StoreError if this isn't a store, or
-        if the central registry belongs to a different store (name
-        collision)."""
+        """Resolve this atom folder's atom, repairing or creating registry
+        entries as needed. Raises AtomFolderError if this isn't an atom
+        folder, or if the central registry belongs to a different atom
+        folder (name collision)."""
         if not self._registry.exists():
-            raise StoreError(f"Not a store: {self}. Use Store.make()")
+            raise AtomFolderError(
+                f"Not an atom folder: {self}. Use AtomFolder.make()"
+            )
 
         atom = self._read_local_atom()
         if atom is None:
-            _logger.debug("No valid atom in store registry. Creating new.")
+            _logger.debug(
+                "No valid atom in atom folder registry. Creating new."
+            )
             atom = Atom(self.name)
             self._write_atom(self._registry, atom, str(self))
 
@@ -116,50 +120,51 @@ class Store(Folder):
         central_file = self._latest_atom_file(central_registry)
         if central_file is None:
             _logger.debug(
-                f"Central store registry empty for {self.name}. "
-                f"Populating from store registry."
+                f"Central atom folder registry empty for {self.name}. "
+                f"Populating from atom folder registry."
             )
             self._write_atom(central_registry, atom, str(self))
         else:
             central_atom = Atom(central_file.stub)
             if central_atom != atom:
-                raise StoreError(
-                    f"Central store registry file {central_file.name} has "
-                    f"atom {central_file.stub} but store atom is {atom}. "
-                    f"Central registry should match store registry. "
-                    f"This may indicate a store name collision. "
-                    f"Please check your store and central registry."
+                raise AtomFolderError(
+                    f"Central atom folder registry file {central_file.name} "
+                    f"has atom {central_file.stub} but atom folder atom is "
+                    f"{atom}. Central registry should match the atom folder "
+                    f"registry. This may indicate a name collision. Please "
+                    f"check your atom folder and central registry."
                 )
 
         return atom
 
     @classmethod
-    def is_store(cls, folder: Folder | str) -> bool:
-        """True if *folder* has been turned into a store (has a ``.store``
-        marker), without constructing a Store."""
+    def is_atom_folder(cls, folder: Folder | str) -> bool:
+        """True if *folder* has been turned into an atom folder (has an
+        ``.atom`` marker), without constructing an AtomFolder."""
         return (Folder(folder) / cls._MARKER).exists()
 
     @classmethod
-    def make(cls, folder: Folder | str) -> "Store":
-        """Turn *folder* into a store and return it. Raises
+    def make(cls, folder: Folder | str) -> "AtomFolder":
+        """Turn *folder* into an atom folder and return it. Raises
         FileNotFoundError if the parent folder doesn't exist,
-        FileExistsError if *folder* is already a store, and StoreError if
-        the name is invalid or already registered to a different folder."""
+        FileExistsError if *folder* is already an atom folder, and
+        AtomFolderError if the name is invalid or already registered to a
+        different folder."""
         folder = Folder(folder)
         if not folder.parent.exists():
             raise FileNotFoundError(
                 f"Parent folder does not exist: {folder.parent}"
             )
-        if cls.is_store(folder):
-            raise FileExistsError(f"Store already exists: {folder}")
-        if not Atom._WAY_RE.fullmatch(folder.name):
-            raise StoreError(
-                f"Store folder name must only contain lowercase a-z, digits and underscores. Name must not start or end with underscore. Folder name is: {folder.name}"
+        if cls.is_atom_folder(folder):
+            raise FileExistsError(f"Atom folder already exists: {folder}")
+        if not Atom.is_way(folder.name):
+            raise AtomFolderError(
+                f"Atom folder name must only contain lowercase a-z, digits and underscores. Name must not start or end with underscore. Folder name is: {folder.name}"
             )
         existing = cls._latest_atom_file(cls._central_registry(folder.name))
         if existing is not None:
-            raise StoreError(
-                f"Store name '{folder.name}' is already registered to "
+            raise AtomFolderError(
+                f"Atom folder name '{folder.name}' is already registered to "
                 f"another folder: {existing.read().strip()}. Choose a "
                 f"different name, or remove the stale central registry "
                 f"entry if that folder no longer exists."
@@ -168,9 +173,10 @@ class Store(Folder):
         return cls(folder)
 
     def unmake(self):
-        """Strip store status from this folder: removes the local and
-        central registries. The folder itself, and all of its contents
-        (including any other hidden files), are left untouched on disk."""
+        """Strip atom folder status from this folder: removes the local
+        and central registries. The folder itself, and all of its
+        contents (including any other hidden files), are left untouched
+        on disk."""
         self._registry.empty()
         self._registry.remove()
 
@@ -180,56 +186,57 @@ class Store(Folder):
             central_registry.remove()
         else:
             _logger.warning(
-                f"Central store registry does not exist: {central_registry}. This may indicate a problem with your store registry."
+                f"Central atom folder registry does not exist: {central_registry}. This may indicate a problem with your atom folder registry."
             )
 
     def empty(self):
-        """Recursively delete all contents of the store folder, like
-        Folder.empty(), but preserve store status: the store's atom is
+        """Recursively delete all contents of the atom folder, like
+        Folder.empty(), but preserve atom folder status: the atom is
         restored from the central registry afterward, since
-        Folder.empty() would otherwise also wipe the ``.store`` marker."""
+        Folder.empty() would otherwise also wipe the ``.atom`` marker."""
         central_registry = self._central_registry(self.name)
         central_file = self._latest_atom_file(central_registry)
         if central_file is None or Atom(central_file.stub) != self._atom:
-            raise StoreError(
-                f"Cannot empty store {self}: central registry entry is "
-                f"missing or does not match this store's atom. Refusing "
-                f"to empty, to avoid losing the store's identity."
+            raise AtomFolderError(
+                f"Cannot empty atom folder {self}: central registry entry "
+                f"is missing or does not match this atom folder's atom. "
+                f"Refusing to empty, to avoid losing the atom folder's "
+                f"identity."
             )
         super().empty()
         self._registry.create()
         self._write_atom(self._registry, self._atom, str(self))
 
     @classmethod
-    def get(cls, name: str) -> "Store | None":
-        """Resolve a store by name using the central registry, from
-        anywhere. Returns None if no store is registered under *name*."""
+    def get(cls, name: str) -> "AtomFolder | None":
+        """Resolve an atom folder by name using the central registry,
+        from anywhere. Returns None if none is registered under *name*."""
         central_registry = cls._central_registry(name)
         if not central_registry.exists():
             return None
         regfile = cls._latest_atom_file(central_registry)
         if regfile is None:
-            raise StoreError(
-                f"Central store registry is empty for store name: {name}. This may indicate a problem with your store registry."
+            raise AtomFolderError(
+                f"Central atom folder registry is empty for name: {name}. This may indicate a problem with your atom folder registry."
             )
 
         folder = regfile.read().strip()
         return cls(folder)
 
     @classmethod
-    def search(cls, root: Folder | str | None = None) -> list["Store"]:
-        """Find all stores under *root* (default: home folder). Does not
-        descend into a store's own contents once found."""
+    def search(cls, root: Folder | str | None = None) -> list["AtomFolder"]:
+        """Find all atom folders under *root* (default: home folder).
+        Does not descend into an atom folder's own contents once found."""
         if root is None:
             root = Folder.home()
         root = Folder(root)
-        _logger.debug(f"Searching for stores in {root}")
-        stores = []
+        _logger.debug(f"Searching for atom folders in {root}")
+        atom_folders = []
         for dirpath, dirnames, _ in os.walk(str(root), topdown=True):
             current = Folder(dirpath)
             if cls._MARKER in dirnames:
-                stores.append(cls(current))
+                atom_folders.append(cls(current))
                 dirnames.clear()
             else:
                 dirnames[:] = [d for d in dirnames if not d.startswith(".")]
-        return stores
+        return atom_folders

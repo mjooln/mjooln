@@ -48,21 +48,37 @@ class TestFolderOperators:
         assert isinstance(child, Folder)
         assert str(child) == os.path.join(str(fo), "sub")
 
-    def test_mul_creates_file(self, tmp_path):
+    def test_folder_creates_file(self, tmp_path):
         fo = Folder(str(tmp_path))
-        fi = fo * "test.txt"
+        fi = fo.file("test.txt")
         assert isinstance(fi, File)
 
-    def test_sub_relative_path(self, tmp_path):
+    def test_folder_method_creates_folder(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        sub = fo.folder("sub")
+        assert isinstance(sub, Folder)
+        assert str(sub) == os.path.join(str(fo), "sub")
+
+    def test_relative_to_descendant(self, tmp_path):
         parent = Folder(str(tmp_path))
         child = parent / "a" / "b"
-        assert child - parent == "a/b"
+        assert child.relative_to(parent) == "a/b"
 
-    def test_sub_not_parent_raises(self, tmp_path):
+    def test_relative_to_identical_returns_empty(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        assert fo.relative_to(fo) == ""
+
+    def test_relative_to_sibling_with_shared_prefix_raises(self, tmp_path):
+        a = Folder(str(tmp_path / "a"))
+        b = Folder(str(tmp_path / "ab"))
+        with pytest.raises(FolderError):
+            b.relative_to(a)
+
+    def test_relative_to_unrelated_raises(self, tmp_path):
         a = Folder(str(tmp_path / "a"))
         b = Folder(str(tmp_path / "b"))
         with pytest.raises(FolderError):
-            a - b
+            a.relative_to(b)
 
 
 class TestFolderCreateRemove:

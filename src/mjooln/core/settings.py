@@ -37,8 +37,6 @@ else:
 
 _CONFIG_FILE = os.path.join(HOME, "config.toml")
 
-_DEFAULT_SALT = b"O89ogfFYLGUts3BM1dat4vcQ"
-
 _DEFAULT = {
     "primitives": {
         "strict_operators": False,
@@ -55,8 +53,6 @@ _DEFAULT = {
         "compressor_memory_limit": 100 * 1024 * 1024,  # 100 MB
     },
     "encryption": {
-        "salt": _DEFAULT_SALT,
-        "default": "aes",
         "cipher": "mjc",
         "memory_limit": 100 * 1024 * 1024,  # 100 MB
     },
@@ -127,10 +123,6 @@ FILESYSTEM__YAML_EXTENSION: str = _get_value("filesystem", "yaml_extension")
 # [encryption]
 ########################################################################################
 
-_salt: bytes | str = _get_value("encryption", "salt")
-ENCRYPTION__SALT: bytes = _salt if isinstance(_salt, bytes) else _salt.encode()
-# Extension for legacy Crypt (Fernet) encrypted files
-ENCRYPTION__DEFAULT: str = _get_value("encryption", "default")
 # Extension for Cipher (AES-256-GCM envelope) encrypted files
 ENCRYPTION__CIPHER: str = _get_value("encryption", "cipher")
 ENCRYPTION__MEMORY_LIMIT: int = int(_get_value("encryption", "memory_limit"))

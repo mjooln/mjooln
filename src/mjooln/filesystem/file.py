@@ -4,21 +4,18 @@
 """File: read/write with optional compression and encryption, built on
 top of Path."""
 
-import gzip
 import hashlib
 import logging
 import os
 import shutil
-import warnings
 
 from mjooln.core.settings import (
-    ENCRYPTION__SALT,
-    ENCRYPTION__DEFAULT,
     ENCRYPTION__CIPHER,
+    FILESYSTEM__DEFAULT_COMPRESSION,
 )
 
 from mjooln.core import FileError
-from mjooln.encryption import Cipher, Crypt, MasterKey
+from mjooln.encryption import Cipher, MasterKey
 from mjooln.filesystem.compressor import Compressor
 
 from mjooln.filesystem.serializer import Serializer
@@ -50,11 +47,8 @@ class File(Path):
     Encryption uses Cipher (AES-256-GCM envelopes, ``.mjc``). *key* may
     be raw/base64 bytes or an unlocked MasterKey. A ``password`` may be
     used instead of a key -- a random per-encryption salt is stored in
-    the envelope. Legacy ``.aes`` files (Crypt/Fernet) can still be read
-    and decrypted, with a DeprecationWarning.
+    the envelope.
     """
-
-    _salt = ENCRYPTION__SALT
 
     _logger = logging.getLogger(f"{__name__}.File")
 
@@ -62,57 +56,6 @@ class File(Path):
     def at_home(cls, name: str):
         """Create a file path in the home folder."""
         return Folder.home().file(name)
-
-    @classmethod
-    def _crypt_key(
-        cls,
-        crypt_key: "bytes | MasterKey | None" = None,
-        password: str | None = None,
-    ):
-        """Resolve a legacy crypt_key from either a crypt_key or a
-        password (not both)."""
-        if crypt_key is None and password is None:
-            raise FileError("key or password missing")
-        elif crypt_key is not None and password is not None:
-            raise FileError("Use either key or password, not both.")
-        if crypt_key is not None:
-            if isinstance(crypt_key, MasterKey):
-                raise FileError(
-                    f"MasterKey requires the new encryption format "
-                    f"(.{ENCRYPTION__CIPHER}), not legacy "
-                    f".{ENCRYPTION__DEFAULT}"
-                )
-            return crypt_key
-        elif password is not None:
-            return Crypt.key_from_password(cls._salt, password)
-        else:
-            raise FileError("FATAL: This should be unreachable")
-
-    @staticmethod
-    def _resolve_key(key, crypt_key):
-        """Resolve *key* from key or the deprecated crypt_key alias."""
-        if crypt_key is not None:
-            warnings.warn(
-                "The 'crypt_key' argument is deprecated; use 'key'",
-                DeprecationWarning,
-                stacklevel=3,
-            )
-            if key is not None:
-                raise FileError(
-                    "Use either key or crypt_key (deprecated), not both"
-                )
-            return crypt_key
-        return key
-
-    def _warn_legacy(self):
-        """Emit the legacy .aes format deprecation warning."""
-        warnings.warn(
-            f"The '{ENCRYPTION__DEFAULT}' encryption format is "
-            f"deprecated; new encryption uses "
-            f"'{ENCRYPTION__CIPHER}' (Cipher envelopes)",
-            DeprecationWarning,
-            stacklevel=3,
-        )
 
     @staticmethod
     def _cipher_encrypt(
@@ -186,16 +129,7 @@ class File(Path):
 
     @property
     def is_encrypted(self):
-        """True if the file name has an encryption extension
-        (``.mjc``, or legacy ``.aes``)."""
-        return (
-            ENCRYPTION__CIPHER in self.extensions
-            or ENCRYPTION__DEFAULT in self.extensions
-        )
-
-    @property
-    def _is_cipher(self):
-        """True if the file name has the Cipher envelope extension."""
+        """True if the file name has the Cipher envelope extension (``.mjc``)."""
         return ENCRYPTION__CIPHER in self.extensions
 
     @property
@@ -209,8 +143,8 @@ class File(Path):
     @property
     def stub(self) -> str:
         """Base filename without any extensions (or leading dot if hidden)."""
-        # For .hidden_file.json.gz.aes -> hidden_file
-        # For my_file.json.gz.aes -> my_file
+        # For .hidden_file.json.gz.mjc -> hidden_file
+        # For my_file.json.gz.mjc -> my_file
         name = self.name
         if self.is_hidden:
             name = name[1:]  # Remove leading dot
@@ -284,33 +218,25 @@ class File(Path):
         data,
         mode="w",
         key: "bytes | MasterKey | None" = None,
-        crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Write *data* to the file. For encryption (file name has the
-        ``.mjc`` or legacy ``.aes`` extension), pass either ``key`` (raw/
-        base64 bytes or a MasterKey) or ``password`` (not both); raises
-        FileError otherwise. ``crypt_key`` is a deprecated alias for
-        ``key``."""
-        key = self._resolve_key(key, crypt_key)
+        ``.mjc`` extension), pass either ``key`` (raw/base64 bytes or a
+        MasterKey) or ``password`` (not both); raises FileError
+        otherwise."""
         self.folder.touch()
-        if self._is_cipher:
+        if self.is_encrypted:
             if not isinstance(data, bytes):
                 data = data.encode()
             if self.is_compressed:
-                data = gzip.compress(data)
+                tool = Compressor.tool_for_path(self)
+                assert tool is not None  # guaranteed by is_compressed above
+                data = Compressor.compress_bytes(data, tool=tool)
             self._write(
                 self._cipher_encrypt(data, key=key, password=password),
                 mode="wb",
             )
-        elif self.is_encrypted:
-            self._warn_legacy()
-            legacy_key = self._crypt_key(crypt_key=key, password=password)
-            if self.is_compressed:
-                self._write_compressed_and_encrypted(data, crypt_key=legacy_key)
-            else:
-                self._write_encrypted(data, crypt_key=legacy_key)
         elif self.is_compressed:
             self._write_compressed(data)
         else:
@@ -321,35 +247,25 @@ class File(Path):
         data: dict,
         human: bool = False,
         key: "bytes | MasterKey | None" = None,
-        crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Serialize *data* to JSON and write it (see write() for the
         key/password rules). If *human*, format for readability."""
         data = Serializer.json_dumps(data, human=human)
-        self.write(
-            data, mode="w", key=key, crypt_key=crypt_key, password=password
-        )
+        self.write(data, mode="w", key=key, password=password)
 
     def write_yaml(
         self,
         data: dict,
         key: "bytes | MasterKey | None" = None,
-        crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Serialize *data* to YAML and write it (see write() for the
         key/password rules). Requires ``pip install mjooln[yaml]``."""
         yaml_str = Serializer.yaml_dumps(data)
-        self.write(
-            yaml_str,
-            mode="w",
-            key=key,
-            crypt_key=crypt_key,
-            password=password,
-        )
+        self.write(yaml_str, mode="w", key=key, password=password)
 
     def _write(self, data, mode="w"):
         with open(self, mode=mode) as f:
@@ -359,20 +275,10 @@ class File(Path):
     def _write_compressed(self, content):
         if not isinstance(content, bytes):
             content = content.encode()
-        with gzip.open(self, mode="wb") as f:
+        tool = Compressor.tool_for_path(self)
+        assert tool is not None  # guaranteed by is_compressed above
+        with Compressor.COMPRESSION_TOOL[tool].open(self, mode="wb") as f:
             f.write(content)
-
-    def _write_encrypted(self, content, crypt_key=None):
-        if not isinstance(content, bytes):
-            content = content.encode()
-        with open(self, mode="wb") as f:
-            f.write(Crypt.encrypt(content, crypt_key))
-
-    def _write_compressed_and_encrypted(self, content, crypt_key=None):
-        if not isinstance(content, bytes):
-            content = content.encode()
-        with gzip.open(self, mode="wb") as f:
-            f.write(Crypt.encrypt(content, crypt_key))
 
     @staticmethod
     def _is_binary(mode):
@@ -382,7 +288,6 @@ class File(Path):
         self,
         mode="r",
         key: "bytes | MasterKey | None" = None,
-        crypt_key: bytes | None = None,
         password: str | None = None,
         *args,
         **kwargs,
@@ -390,33 +295,24 @@ class File(Path):
         """Read and return the file's contents (str, or bytes if *mode*
         is binary). For an encrypted file, pass either ``key`` (raw/
         base64 bytes or a MasterKey) or ``password`` (not both); raises
-        FileError otherwise, or if the file does not exist. ``crypt_key``
-        is a deprecated alias for ``key``."""
-        key = self._resolve_key(key, crypt_key)
+        FileError otherwise, or if the file does not exist."""
         if not self.exists():
             raise FileError(
                 f"Cannot read from file that does not exist: {self}"
             )
-        if self._is_cipher:
+        if self.is_encrypted:
             decrypted = self._cipher_decrypt(
                 self._read(mode="rb"), key=key, password=password
             )
             if self.is_compressed:
-                decrypted = gzip.decompress(decrypted)
+                tool = Compressor.tool_for_path(self)
+                assert tool is not None  # guaranteed by is_compressed above
+                decrypted = Compressor.decompress_bytes(decrypted, tool=tool)
             if "b" not in mode:
                 return decrypted.decode()
             return decrypted
 
-        if self.is_encrypted:
-            self._warn_legacy()
-            legacy_key = self._crypt_key(crypt_key=key, password=password)
-            if self.is_compressed:
-                data = self._read_compressed_and_encrypted(legacy_key)
-            else:
-                data = self._read_encrypted(crypt_key=legacy_key)
-            if "b" not in mode:
-                data = data.decode()
-        elif self.is_compressed:
+        if self.is_compressed:
             data = self._read_compressed(mode=mode)
             if "b" not in mode:
                 data = data.decode()
@@ -428,30 +324,24 @@ class File(Path):
     def read_json(
         self,
         key: "bytes | MasterKey | None" = None,
-        crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Read the file and parse it as JSON, returning a dict (see
         read() for the key/password rules)."""
-        data = self.read(
-            mode="r", key=key, crypt_key=crypt_key, password=password
-        )
+        data = self.read(mode="r", key=key, password=password)
         return Serializer.json_loads(data)
 
     def read_yaml(
         self,
         key: "bytes | MasterKey | None" = None,
-        crypt_key: bytes | None = None,
         password: str | None = None,
         **kwargs,
     ):
         """Read the file and parse it as YAML, returning a dict (see
         read() for the key/password rules). Requires
         ``pip install mjooln[yaml]``."""
-        data = self.read(
-            mode="r", key=key, crypt_key=crypt_key, password=password
-        )
+        data = self.read(mode="r", key=key, password=password)
         return Serializer.yaml_loads(data)
 
     def _read(self, mode="r"):
@@ -471,19 +361,10 @@ class File(Path):
                     break
 
     def _read_compressed(self, mode="rb"):
-        with gzip.open(self, mode=mode) as f:
+        tool = Compressor.tool_for_path(self)
+        assert tool is not None  # guaranteed by is_compressed above
+        with Compressor.COMPRESSION_TOOL[tool].open(self, mode=mode) as f:
             return f.read()
-
-    def _read_encrypted(self, crypt_key):
-        data = self._read(mode="rb")
-        decrypted = Crypt.decrypt(data, crypt_key)
-        return decrypted
-
-    def _read_compressed_and_encrypted(self, crypt_key):
-        with gzip.open(self, mode="rb") as f:
-            data = f.read()
-        decrypted = Crypt.decrypt(data, crypt_key)
-        return decrypted
 
     def rename(self, new_name: str) -> "File":
         """Rename the file on disk (in place) to *new_name* and return
@@ -491,7 +372,7 @@ class File(Path):
         if "/" in new_name:
             new_path = File(new_name)
         else:
-            new_path = self.folder * new_name
+            new_path = self.folder.file(new_name)
         os.rename(self, new_path)
         return new_path
 
@@ -508,9 +389,9 @@ class File(Path):
             raise FileError(f"Cannot move non existent file: {self}")
         new_folder.touch()
         if new_name:
-            new_file = new_folder * new_name
+            new_file = new_folder.file(new_name)
         else:
-            new_file = new_folder * self.name
+            new_file = new_folder.file(self.name)
         if not overwrite and new_file.exists():
             raise FileError(
                 "Target file already exists. Use overwrite=True to allow overwrite"
@@ -534,9 +415,9 @@ class File(Path):
             )
         new_folder.touch()
         if new_name:
-            new_file = new_folder * new_name
+            new_file = new_folder.file(new_name)
         else:
-            new_file = new_folder * self.name
+            new_file = new_folder.file(self.name)
         if not overwrite and new_file.exists():
             raise FileError(
                 f"Target file exists: {new_file}; Use overwrite=True to allow overwrite"
@@ -544,9 +425,14 @@ class File(Path):
         shutil.copyfile(self, new_file)
         return new_file
 
-    def compress(self, delete_original: bool = True):
-        """Compress the file to a new ``.gz`` File, deleting the original
-        by default. Raises FileError if already compressed or encrypted."""
+    def compress(
+        self,
+        tool: str = FILESYSTEM__DEFAULT_COMPRESSION,
+        delete_original: bool = True,
+    ):
+        """Compress the file to a new File using *tool* (``gz``/``bz2``/
+        ``xz``, default from settings), deleting the original by
+        default. Raises FileError if already compressed or encrypted."""
         if self.is_compressed:
             raise FileError(f"File already compressed: {self}")
         if self.is_encrypted:
@@ -554,10 +440,10 @@ class File(Path):
                 f"Cannot compress encrypted file: {self}. Decrypt file first"
             )
         self._logger.debug(f"Compress file: {self}")
-        new_file = File(f"{self}.gz")
+        new_file = File(f"{self}.{tool}")
         if new_file.exists():
-            self._logger.warning(f"Overwrite existing gz-file: {new_file}")
-        Compressor.compress_file(self, new_file)
+            self._logger.warning(f"Overwrite existing {tool}-file: {new_file}")
+        Compressor.compress_file(self, new_file, tool=tool)
         if delete_original:
             self.delete()
         return new_file
@@ -576,13 +462,11 @@ class File(Path):
                 f"Cannot decompress encrypted file: {self}. Decrypt file first."
             )
         self._logger.debug(f"Decompress file: {self}")
-        # Remove the actual compression extension from the filename
-        comp_ext = None
-        for ext in Compressor.COMPRESSIONS:
-            if ext in self.extensions:
-                comp_ext = ext
-                break
-        new_file = File(str(self).replace("." + (comp_ext or ""), ""))
+        # The compression extension must be the last extension on a
+        # non-encrypted file.
+        comp_ext = self.extension
+        assert comp_ext is not None  # guaranteed by is_compressed above
+        new_file = File(str(self).removesuffix(f".{comp_ext}"))
         if new_file.exists():
             if replace_if_exists:
                 self._logger.debug(f"Overwrite existing file: {new_file}")
@@ -591,7 +475,7 @@ class File(Path):
                     f"File already exists: '{new_file}'. "
                     f"Use replace_if_exists=True to ignore."
                 )
-        Compressor.decompress_file(self, new_file)
+        Compressor.decompress_file(self, new_file, tool=comp_ext)
         if delete_original:
             self.delete()
         return File(new_file)
@@ -600,13 +484,10 @@ class File(Path):
         self,
         key: "bytes | MasterKey | None" = None,
         delete_original: bool = True,
-        crypt_key: bytes | None = None,
     ):
         """Encrypt the file to a new ``.mjc`` File (Cipher envelope),
         deleting the original by default. *key* may be raw/base64 bytes
-        or an unlocked MasterKey. Raises FileError if already encrypted.
-        ``crypt_key`` is a deprecated alias for ``key``."""
-        key = self._resolve_key(key, crypt_key)
+        or an unlocked MasterKey. Raises FileError if already encrypted."""
         if key is None:
             raise FileError("key missing, cannot encrypt")
         if self.is_encrypted:
@@ -623,36 +504,17 @@ class File(Path):
         self,
         key: "bytes | MasterKey | None" = None,
         delete_original: bool = True,
-        crypt_key: bytes | None = None,
     ):
-        """Decrypt the file to a new File, deleting the encrypted original
-        by default. Handles ``.mjc`` (Cipher) and legacy ``.aes`` (Crypt,
-        with a DeprecationWarning). Raises FileError if not encrypted.
-        ``crypt_key`` is a deprecated alias for ``key``."""
-        key = self._resolve_key(key, crypt_key)
+        """Decrypt the file to a new File, deleting the encrypted
+        original by default. Raises FileError if not encrypted."""
         if key is None:
             raise FileError("key missing, cannot decrypt")
         if not self.is_encrypted:
             raise FileError(f"File is not encrypted: {self}")
 
         self._logger.debug(f"Decrypt file: {self}")
-        if self._is_cipher:
-            decrypted_file = File(
-                str(self).replace("." + ENCRYPTION__CIPHER, "")
-            )
-            decrypted = self._cipher_decrypt(self._read(mode="rb"), key=key)
-        else:
-            self._warn_legacy()
-            if isinstance(key, MasterKey):
-                raise FileError(
-                    f"MasterKey requires the new encryption format "
-                    f"(.{ENCRYPTION__CIPHER}), not legacy "
-                    f".{ENCRYPTION__DEFAULT}"
-                )
-            decrypted_file = File(
-                str(self).replace("." + ENCRYPTION__DEFAULT, "")
-            )
-            decrypted = Crypt.decrypt(self._read(mode="rb"), key)
+        decrypted_file = File(str(self).replace("." + ENCRYPTION__CIPHER, ""))
+        decrypted = self._cipher_decrypt(self._read(mode="rb"), key=key)
         decrypted_file._write(decrypted, mode="wb")
         if delete_original:
             self.delete()

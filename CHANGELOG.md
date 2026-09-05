@@ -2,6 +2,59 @@
 
 ## [Unreleased]
 
+## [v0.14.0]
+
+### Breaking changes
+
+- Removed `Crypt` (legacy Fernet-based `.aes` encryption), the
+  `crypt_key` alias, `CryptError`, and the `ENCRYPTION__SALT` /
+  `ENCRYPTION__DEFAULT` settings. Use `Cipher` (`.mjc`) instead; there
+  is no automatic migration path for old `.aes` files.
+- Removed `Atoms` (the thin `list[Atom]` wrapper). Use a plain
+  `list[Atom]`, or the scanner classmethods on `Atom`
+  (`Atom.find()`/`Atom.find_one()`) directly.
+- Renamed `Store` to `AtomFolder`, and `StoreError` to
+  `AtomFolderError`. The hidden marker folder is now `.atom` (was
+  `.store`), and the central registry moved from
+  `~/.mjooln/store/<name>` to `~/.mjooln/atom/<name>`. There is no
+  fallback for old `.store` markers or registry entries -- existing
+  stores must be re-`make()`d.
+  - `Store.is_store()` renamed to `AtomFolder.is_atom_folder()`.
+- Removed `Folder.__mul__` (the `folder * "name"` shorthand). Use
+  `folder.file("name")` instead.
+- Removed `Folder.__sub__` (the `folder - other` shorthand, which had
+  a path-boundary bug). Use `folder.relative_to(other)` instead.
+- Removed `Folder.children()` (it incorrectly returned the parent's
+  subfolders, not this folder's children).
+
+### Added
+
+- `AtomFile`: a `File` extending `Folder.atom_files()`'s discovery,
+  whose name is structurally an `Atom` optionally followed by a data
+  extension, a compression extension (`gz`/`bz2`/`xz`), and an
+  encryption extension (`mjc`), in strict order. `AtomFile.matches()`
+  and `AtomFile.build()` round out the API.
+  `Folder.atom_files()` now returns `AtomFile` instances (stricter
+  than the previous stub-only check).
+- `Atom.is_way(value)`: public classmethod to validate a way string,
+  replacing reach-ins into the private `Atom._WAY_RE`.
+- `Folder.folder(name)`: explicit single-segment counterpart to
+  `Folder.file(name)`.
+- `Folder.relative_to(other)`: path-boundary-safe replacement for the
+  removed `__sub__` operator.
+
+### Fixed
+
+- `AtomFolder`'s registry trimming no longer crashes (previously
+  called a nonexistent `File.remove()`; now uses `File.delete()`).
+- `File.decompress()` now correctly routes to the `bz2`/`xz` tools
+  (previously always used `gzip`, regardless of the file's actual
+  compression extension).
+- All `File` compression code paths (`compress()`, `write()`, `read()`)
+  now consistently route through `Compressor.tool_for_path()`, a
+  single source of truth for which compression tool a given path
+  implies.
+
 ## [v0.13.0]
 
 ### Added

@@ -18,20 +18,40 @@ make typecheck     # Run mypy
 
 Run a single test file:
 ```bash
-uv run pytest tests/filesystem/test_store.py
+uv run pytest tests/filesystem/test_atom_folder.py
 ```
 
 Run a single test:
 ```bash
-uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_marker
+uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_make_creates_marker
 ```
 
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.13.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.14.0`; license is Apache-2.0; requires Python >= 3.11.
+
+Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`. Support/
+advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
+`Toml`, and the exception hierarchy. `Path` is exported (it's the base of
+`File`/`Folder`) but is internal plumbing, not part of the primary API.
 
 ### Core (`core/`)
+- **Primitives — word, strand, way**: the core naming grammar, used by
+  `Atom` today and intended for wider use later (e.g. file extension
+  rules, store policy). Separators are configurable via the settings
+  `primitives` group; defaults below:
+  - *word*: lowercase letters and digits, no underscores (`sensor`,
+    `t2`). Word separator: `_`
+  - *strand*: one or more words joined by single underscores
+    (`some_ext`, `outdoor_temp`). Strand separator: `__`
+  - *way*: one or more strands joined by double underscores
+    (`house__kitchen__temp`). Must start with a lowercase letter; no
+    leading or trailing underscore; triple or more consecutive
+    underscores are forbidden — `___` is the way separator, reserved
+    for the serialized atom form `<time>___<way>___<space>`
+  - Enforced by `Atom.WAY_REGEX`; `atom.strands` and `atom.words` split
+    a way back into its parts
 - **Atom**: Lightweight, immutable identifier combining a *way* (lowercase
   string identifier), a UTC *time* instant, and a generated *space* (short
   random uppercase suffix). Serializes as `<time>___<way>___<space>`, e.g.
@@ -44,8 +64,6 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   - `Atom.find(text)` → `list[Atom]`
   - `Atom.find_one(text)` → `Atom`
   - Subclasses can override `WAY_REGEX` / `TIME_REGEX` / `SPACE_REGEX`
-- **Atoms**: Ordered, list-like collection of `Atom` instances (`append()`,
-  `unique()`, iteration, indexing/slicing)
 - **Toml**: Minimal TOML read/write wrapper (`Toml.read(path)`,
   `Toml.write(path, data)`); read uses stdlib `tomllib`, write uses a small
   built-in serializer (no external TOML writer dependency)
@@ -53,11 +71,11 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   (in order) environment variable `MJOOLN__<group>__<name>`, then
   `~/.mjooln/config.toml`, then built-in defaults. Groups: `primitives`
   (word/strand/way separators used by `Atom`), `filesystem` (json/yaml
-  extensions, default compression), `encryption` (salt, default cipher).
+  extensions, default compression), `encryption` (default cipher).
   Home folder defaults to `~/.mjooln`; override with `MJOOLN__HOME` env var
 - **Exceptions**: All custom exceptions inherit from `MjoolnException`:
-  `CryptError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
-  `StoreError`
+  `CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
+  `AtomFolderError`
 
 ### Filesystem (`filesystem/`)
 - **Path**: `str` subclass wrapping a normalized, absolute path (expands
@@ -65,8 +83,10 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   `modified()` / `created()` / `accessed()` return UTC-aware `datetime`
 - **Folder**: Directory operations — `create()`/`touch()`/`untouch()`/
   `remove()`/`empty()`, `list()`/`list_files()`/`list_folders()`/`walk()`,
-  `atom_files()`/`atoms()` (files whose stub matches `Atom`), `size()`,
-  `temp()`/`temp_context()`, `/` operator to append path segments,
+  `atom_files()`/`atoms()` (`atom_files()` returns `AtomFile` instances --
+  files whose full name matches the `AtomFile` grammar), `size()`,
+  `temp()`/`temp_context()`, `file(name)`/`folder(name)` for single path
+  segments, `/` operator to append path segments (multi-segment joins),
   `encrypt()`/`decrypt()` (recursive in-place file encryption, skipping
   hidden entries and already-processed files)
 - **File**: Extends `Path`. Read/write with optional streaming compression
@@ -76,26 +96,39 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   `compress()`/`decompress()`, `encrypt()`/`decrypt()`. Encryption uses
   `Cipher` envelopes (`.mjc`); `key` accepts raw/base64 bytes or an
   unlocked `MasterKey`, `read()`/`write()` also take `password=`.
-  Legacy `.aes` (Crypt) files are still read/decrypted with a
-  `DeprecationWarning`; `crypt_key` is a deprecated alias for `key`
 - **Serializer**: JSON/YAML (de)serialization helpers used by `File`
 - **Compressor**: Streaming compression/decompression for `gz`, `bz2`, `xz`
-- **Store**: Extends `Folder`. A folder that carries a persistent identity
+- **AtomFile**: Extends `File`. A file whose name is structurally an `Atom`,
+  optionally followed by a data extension, a compression extension
+  (`gz`/`bz2`/`xz`), and an encryption extension (`mjc`), in strict order
+  (e.g. `<atom>`, `<atom>.json`, `<atom>.json.gz.mjc`). A bare `<atom>` with
+  no extensions is valid but cannot carry compression/encryption.
+  Construction from a name that doesn't match the grammar raises
+  `FileError`.
+  - `atom_file.extension` — the data extension only (overrides
+    `File.extension`, which would otherwise return the last extension
+    regardless of whether it's compression/encryption)
+  - `atom_file.compression` / `atom_file.encryption` — the compression/
+    encryption extension, or `None`
+  - `AtomFile.matches(name)` — validity check without constructing
+  - `AtomFile.build(folder, atom, data_extension=None, compression=None, encrypted=False)`
+    — build an `AtomFile` path
+- **AtomFolder**: Extends `Folder`. A folder that carries a persistent identity
   (`.atom`), independent of its path, and can be found by name from
-  anywhere via a central registry at `~/.mjooln/store/<name>`:
-  - `Store.make(folder)` — turn a folder into a store (raises on name
-    collision with an existing, differently-located store of the same name)
-  - `Store.get(name)` → `Store | None` — resolve a store by name
-  - `Store.search(root)` → `list[Store]` — find all stores under *root*
-  - `Store.is_store(folder)` — check without constructing
-  - `store.unmake()` — strip store status (removes local + central
+  anywhere via a central registry at `~/.mjooln/atom/<name>`:
+  - `AtomFolder.make(folder)` — turn a folder into an atom folder (raises on name
+    collision with an existing, differently-located atom folder of the same name)
+  - `AtomFolder.get(name)` → `AtomFolder | None` — resolve an atom folder by name
+  - `AtomFolder.search(root)` → `list[AtomFolder]` — find all atom folders under *root*
+  - `AtomFolder.is_atom_folder(folder)` — check without constructing
+  - `atom_folder.unmake()` — strip atom folder status (removes local + central
     registry only; the folder and all its contents, including any other
     hidden files, are left untouched on disk)
-  - `store.empty()` — overrides `Folder.empty()`: recursively deletes
-    contents like the parent method, but restores store identity from
+  - `atom_folder.empty()` — overrides `Folder.empty()`: recursively deletes
+    contents like the parent method, but restores atom folder identity from
     the central registry afterward (plain `Folder.empty()` would
-    otherwise also wipe the hidden `.store` marker)
-  - Since `.store` is a hidden marker folder, it's excluded from `list()`
+    otherwise also wipe the hidden `.atom` marker)
+  - Since `.atom` is a hidden marker folder, it's excluded from `list()`
     by default like any other hidden entry
 
 ### Encryption (`encryption/`)
@@ -116,19 +149,16 @@ uv run pytest tests/filesystem/test_store.py::TestStoreMake::test_make_creates_m
   envelope so mismatches are reported clearly
 - **hardware** (`encryption/hardware.py`): FIDO2 helpers (`enroll()`,
   `derive()`, `is_available()`); prompts for touch/PIN on the device
-- **Crypt**: Legacy AES-128 via Fernet, deprecated (all methods emit
-  `DeprecationWarning`); still used to read legacy `.aes` files
-  - `Crypt.generate_key()`, `Crypt.key_from_password()` (PBKDF2/SHA256)
-- All methods raise `CryptError`/`CipherError` with install hint if the
-  optional dependency is not installed
+- All methods raise `CipherError` with an install hint if the optional
+  dependency is not installed
 
 ### Optional dependencies
 | Extra | Package | Enables |
 |---|---|---|
-| `[encryption]` | `cryptography>=46.0.3` | `Cipher`/`MasterKey`/`KeyFile` and `Crypt`; `File.encrypt()`/`decrypt()` |
+| `[encryption]` | `cryptography>=46.0.3` | `Cipher`/`MasterKey`/`KeyFile`; `File.encrypt()`/`decrypt()` |
 | `[hardware-key]` | `cryptography`, `fido2>=2.0.0` | Hardware-key (FIDO2) protected `KeyFile` |
 | `[yaml]` | `pyyaml>=6.0.3` | `File.read_yaml()` / `File.write_yaml()` |
 
 There is currently no CLI entry point and no `Trunk` module — both are
-possible future additions built on top of `Store`, not yet implemented.
+possible future additions built on top of `AtomFolder`, not yet implemented.
 

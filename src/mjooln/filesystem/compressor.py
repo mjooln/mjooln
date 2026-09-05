@@ -7,8 +7,12 @@ import gzip
 import lzma
 import bz2
 import shutil
+from pathlib import PurePath
 
-from mjooln.core.settings import FILESYSTEM__DEFAULT_COMPRESSION
+from mjooln.core.settings import (
+    FILESYSTEM__DEFAULT_COMPRESSION,
+    ENCRYPTION__CIPHER,
+)
 
 
 class Compressor:
@@ -27,6 +31,20 @@ class Compressor:
         BZ2: bz2,  # Medium, Medium
         XZ: lzma,  # Slow, High
     }
+
+    @classmethod
+    def tool_for_path(cls, path) -> "str | None":
+        """Return the compression tool (``gz``/``bz2``/``xz``) for the
+        trailing compression extension of *path*, looking past a
+        trailing encryption extension (``.mjc``) if present. None if
+        there isn't one. This is the single source of truth for which
+        tool to use when reading/decompressing a path."""
+        suffixes = [s.removeprefix(".") for s in PurePath(str(path)).suffixes]
+        if suffixes and suffixes[-1] == ENCRYPTION__CIPHER:
+            suffixes = suffixes[:-1]
+        if suffixes and suffixes[-1] in cls.COMPRESSIONS:
+            return suffixes[-1]
+        return None
 
     @classmethod
     def compress_file(
