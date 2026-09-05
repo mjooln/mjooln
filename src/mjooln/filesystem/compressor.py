@@ -9,10 +9,8 @@ import bz2
 import shutil
 from pathlib import PurePath
 
-from mjooln.core.settings import (
-    FILESYSTEM__DEFAULT_COMPRESSION,
-    ENCRYPTION__CIPHER,
-)
+from mjooln.core.settings import FILESYSTEM__DEFAULT_COMPRESSION
+from mjooln.encryption import Cipher
 
 
 class Compressor:
@@ -40,7 +38,7 @@ class Compressor:
         there isn't one. This is the single source of truth for which
         tool to use when reading/decompressing a path."""
         suffixes = [s.removeprefix(".") for s in PurePath(str(path)).suffixes]
-        if suffixes and suffixes[-1] == ENCRYPTION__CIPHER:
+        if suffixes and suffixes[-1] == Cipher.EXTENSION:
             suffixes = suffixes[:-1]
         if suffixes and suffixes[-1] in cls.COMPRESSIONS:
             return suffixes[-1]

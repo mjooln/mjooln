@@ -92,11 +92,14 @@ Configuration is resolved, in order, from:
 2. `~/.mjooln/config.toml`
 3. Built-in defaults
 
-Groups: `primitives` (separators used by `Atom`), `filesystem` (json/yaml
-extensions, default compression), `encryption` (default cipher).
+Groups: `filesystem` (`default_compression`, one of `gz`/`bz2`/`xz`).
+Anything that defines the on-disk persistence format (Atom's word/strand/way
+separators, the `.mjc` cipher extension) is a hardcoded class constant, not
+a setting -- changing it would make existing data unreadable.
 
 The home folder defaults to `~/.mjooln` and can be overridden with the
-`MJOOLN__HOME` environment variable.
+`MJOOLN__HOME` environment variable. It is not created merely by importing
+`mjooln`; it is created lazily, on first actual use.
 
 ## Exceptions
 

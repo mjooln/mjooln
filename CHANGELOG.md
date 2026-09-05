@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [v0.15.0]
+
+### Breaking changes
+
+- Removed the `primitives` and `encryption` settings groups, and the
+  `filesystem.json_extension` / `filesystem.yaml_extension` settings.
+  `Atom`'s word/strand/way separators (`_`/`__`/`___`) and the Cipher
+  envelope extension (`.mjc`) now live as hardcoded constants
+  (`Atom.WORD_SEPARATOR`/`STRAND_SEPARATOR`/`WAY_SEPARATOR`,
+  `Cipher.EXTENSION`) rather than settings -- they define the on-disk
+  persistence format, so changing them per-environment silently broke
+  reading previously-written data. `filesystem.default_compression`
+  is the only remaining setting.
+- Unknown groups/keys in `~/.mjooln/config.toml` now log a warning
+  instead of being silently ignored.
+
+### Changed
+
+- Importing `mjooln` no longer creates `~/.mjooln` on disk as a side
+  effect. The home folder is created lazily, on first actual use
+  (e.g. an `AtomFolder` registry write, or
+  `settings.create_default_config_file()`).
+
 ## [v0.14.0]
 
 ### Breaking changes

@@ -24,8 +24,10 @@ pip install mjooln
 Optional extras:
 
 ```bash
-pip install mjooln[encryption]  # AES file encryption
-pip install mjooln[yaml]        # YAML read/write for File
+pip install mjooln[encryption]    # AES file encryption
+pip install mjooln[hardware-key]  # FIDO2 Hardware Key Support
+pip install mjooln[yaml]          # YAML read/write for File
+pip install mjooln[all]           # All extras          
 ```
 
 ## Quickstart

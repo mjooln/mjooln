@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Settings: configuration constants resolved from environment variables,
-~/.mjooln/config.toml, then built-in defaults, in that order."""
+~/.mjooln/config.toml, then built-in defaults. Merely importing this
+module never creates the home folder on disk -- it is created lazily,
+at first actual use (e.g. an AtomFolder registry write or
+create_default_config_file())."""
 
 import os
 import tomllib
@@ -25,36 +28,15 @@ else:
         f"Home folder set to default: {HOME}; Override by setting env var MJOOLN__HOME"
     )
 
-if not os.path.exists(HOME):
-    os.makedirs(HOME)
-    _logger.debug(f"Created home folder: {HOME}")
-else:
-    if not os.path.isdir(HOME):
-        raise NotADirectoryError(
-            f"Home path exists but is not a directory: {HOME}"
-        )
-
-
 _CONFIG_FILE = os.path.join(HOME, "config.toml")
 
+# Everything not listed here is either hardcoded as a class constant
+# (Atom's word/strand/way separators, the .mjc cipher extension) because
+# it defines the on-disk persistence format, or has been removed as dead
+# weight (see docs/CLEANUP.md).
 _DEFAULT = {
-    "primitives": {
-        "strict_operators": False,
-        "minimum_word_length": 1,
-        "minimum_strand_length": 1,
-        "word_separator": "_",
-        "strand_separator": "__",
-        "way_separator": "___",
-    },
     "filesystem": {
-        "json_extension": "json",
-        "yaml_extension": "yaml",
         "default_compression": "gz",
-        "compressor_memory_limit": 100 * 1024 * 1024,  # 100 MB
-    },
-    "encryption": {
-        "cipher": "mjc",
-        "memory_limit": 100 * 1024 * 1024,  # 100 MB
     },
 }
 
@@ -63,6 +45,22 @@ if os.path.exists(_CONFIG_FILE):
     _logger.debug(f"Loading settings from file: {_CONFIG_FILE}")
     with open(_CONFIG_FILE, "r") as f:
         _config = tomllib.loads(f.read())
+
+if _config is not None:
+    for _group, _entries in _config.items():
+        if _group not in _DEFAULT:
+            _logger.warning(
+                f"Unknown config group '[{_group}]' in {_CONFIG_FILE}; ignored"
+            )
+            continue
+        if not isinstance(_entries, dict):
+            continue
+        for _key in _entries:
+            if _key not in _DEFAULT[_group]:
+                _logger.warning(
+                    f"Unknown config key '{_key}' in group '[{_group}]' "
+                    f"of {_CONFIG_FILE}; ignored"
+                )
 
 
 def _get_value(group: str, name: str) -> str:
@@ -85,50 +83,12 @@ def _get_value(group: str, name: str) -> str:
 
 
 ########################################################################################
-# [primitives]
-########################################################################################
-
-# Strict operator mode. Default is False (lenient)
-PRIMITIVES__STRICT_OPERATORS: bool = _get_value(
-    "primitives", "strict_operators"
-) in [True, "True", "true", "1", 1]
-
-# Minimum word length. Default is 1
-PRIMITIVES__MINIMUM_WORD_LENGTH: int = int(
-    _get_value("primitives", "minimum_word_length")
-)
-
-# Word separator. Default is underscore
-PRIMITIVES__WORD_SEPARATOR: str = _get_value("primitives", "word_separator")
-
-PRIMITIVES__STRAND_SEPARATOR: str = _get_value("primitives", "strand_separator")
-
-PRIMITIVES__WAY_SEPARATOR: str = _get_value("primitives", "way_separator")
-
-########################################################################################
 # [filesystem]
 ########################################################################################
 
 FILESYSTEM__DEFAULT_COMPRESSION: str = _get_value(
     "filesystem", "default_compression"
 )
-
-FILESYSTEM__COMPRESSOR_MEMORY_LIMIT: int = int(
-    _get_value("filesystem", "compressor_memory_limit")
-)
-FILESYSTEM__JSON_EXTENSION: str = _get_value("filesystem", "json_extension")
-FILESYSTEM__YAML_EXTENSION: str = _get_value("filesystem", "yaml_extension")
-
-########################################################################################
-# [encryption]
-########################################################################################
-
-# Extension for Cipher (AES-256-GCM envelope) encrypted files
-ENCRYPTION__CIPHER: str = _get_value("encryption", "cipher")
-ENCRYPTION__MEMORY_LIMIT: int = int(_get_value("encryption", "memory_limit"))
-
-# TODO: Make test on all defaults being variables and vice versa
-# TODO: Make tests for create default config and env files
 
 
 def _toml_value(value) -> str:
@@ -148,6 +108,7 @@ def create_default_config_file(overwrite: bool = False) -> None:
             f"Configuration file already exists: {_CONFIG_FILE}; "
             f"Delete it or set overwrite=True"
         )
+    os.makedirs(HOME, exist_ok=True)
     Toml.write(_CONFIG_FILE, _DEFAULT)
     _logger.debug(f"Created default config file: {_CONFIG_FILE}")
 
