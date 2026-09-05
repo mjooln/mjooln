@@ -64,26 +64,19 @@ class Folder(Path):
             return self.file(other)
         return NotImplemented
 
-    def __sub__(self, other):
-        """``folder - other`` returns the relative path of ``folder``
-        under ``other``. Raises FolderError if ``folder`` is not under
-        ``other``."""
-        if isinstance(other, Folder):
-            str_self = str(self)
-            str_other = str(other)
-            if str_self.startswith(str_other):
-                new_str = str_self[len(str(other)) :]
-                if new_str.startswith("/"):
-                    new_str = new_str[1:]
-                return new_str
-            else:
-                raise FolderError(
-                    f"Cannot subtract folder which is not part of other; "
-                    f"This: {str_self};"
-                    f"Other: {str_other}; "
-                    f"This must start with Other"
-                )
-        return NotImplemented
+    def relative_to(self, other: "Folder | str") -> str:
+        """Return this folder's path relative to *other*. Raises
+        FolderError if this folder is not ``other`` or a descendant of
+        it (a true path-boundary check, not a string prefix check)."""
+        other = Folder(other)
+        if self == other:
+            return ""
+        common = os.path.commonpath([str(self), str(other)])
+        if common != str(other):
+            raise FolderError(
+                f"Cannot compute relative path: {self} is not under {other}"
+            )
+        return os.path.relpath(str(self), str(other))
 
     def create(self, exist_ok=True):
         """Create the folder, including any missing parent folders."""
@@ -124,10 +117,6 @@ class Folder(Path):
         """Return sibling folders (other subfolders of this folder's parent)."""
         fos = self.parent.list_folders()
         return [x for x in fos if x != self]
-
-    def children(self):
-        """Return the subfolders of this folder's parent, including itself."""
-        return self.parent.list_folders()
 
     def file(self, name: str):
         """Return a File for *name* inside this folder."""

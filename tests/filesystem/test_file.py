@@ -329,6 +329,39 @@ class TestFileCompression:
         assert compressed.exists()
         assert fi.exists()
 
+    def test_decompress_bz2(self, tmp_path):
+        import bz2
+
+        fi = File(str(tmp_path / "test.txt.bz2"))
+        content = b"hello world" * 50
+        fi.folder.touch()
+        with bz2.open(fi, "wb") as f:
+            f.write(content)
+        decompressed = fi.decompress()
+        assert decompressed.read() == content.decode()
+
+    def test_decompress_xz(self, tmp_path):
+        import lzma
+
+        fi = File(str(tmp_path / "test.txt.xz"))
+        content = b"hello world" * 50
+        fi.folder.touch()
+        with lzma.open(fi, "wb") as f:
+            f.write(content)
+        decompressed = fi.decompress()
+        assert decompressed.read() == content.decode()
+
+    def test_decompress_under_folder_with_compression_ext_in_name(
+        self, tmp_path
+    ):
+        folder = tmp_path / "data.gz.backup"
+        folder.mkdir()
+        fi = File(str(folder / "test.txt.gz"))
+        fi.write("hello")
+        decompressed = fi.decompress()
+        assert str(decompressed) == str(folder / "test.txt")
+        assert decompressed.read() == "hello"
+
 
 class TestFileEncryption:
     def test_encrypt_decrypt(self, tmp_path):

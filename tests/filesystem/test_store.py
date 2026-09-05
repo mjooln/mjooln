@@ -199,3 +199,28 @@ class TestStoreCollision:
 
         with pytest.raises(StoreError):
             Store(folder_b)
+
+
+class TestStoreRegistryTrimming:
+    def test_latest_atom_file_trims_excess(self, root):
+        from mjooln.core import Atom
+
+        registry = root / "registry"
+        registry.create()
+        base_epoch = 1_600_000_000.0
+        atoms = [
+            Atom("shared_name", base_epoch + i)
+            for i in range(Store._MAX_REGISTRY_FILES + 3)
+        ]
+        for atom in atoms:
+            registry.file(str(atom)).write(str(root))
+
+        latest = Store._latest_atom_file(registry)
+
+        remaining = list(registry.atom_files())
+        assert len(remaining) == Store._MAX_REGISTRY_FILES
+        assert latest is not None
+        assert Atom(latest.stub) == atoms[-1]
+        remaining_atoms = {Atom(f.stub) for f in remaining}
+        for stale_atom in atoms[:3]:
+            assert stale_atom not in remaining_atoms

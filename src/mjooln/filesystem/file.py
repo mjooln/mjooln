@@ -576,13 +576,11 @@ class File(Path):
                 f"Cannot decompress encrypted file: {self}. Decrypt file first."
             )
         self._logger.debug(f"Decompress file: {self}")
-        # Remove the actual compression extension from the filename
-        comp_ext = None
-        for ext in Compressor.COMPRESSIONS:
-            if ext in self.extensions:
-                comp_ext = ext
-                break
-        new_file = File(str(self).replace("." + (comp_ext or ""), ""))
+        # The compression extension must be the last extension on a
+        # non-encrypted file.
+        comp_ext = self.extension
+        assert comp_ext is not None  # guaranteed by is_compressed above
+        new_file = File(str(self).removesuffix(f".{comp_ext}"))
         if new_file.exists():
             if replace_if_exists:
                 self._logger.debug(f"Overwrite existing file: {new_file}")
@@ -591,7 +589,7 @@ class File(Path):
                     f"File already exists: '{new_file}'. "
                     f"Use replace_if_exists=True to ignore."
                 )
-        Compressor.decompress_file(self, new_file)
+        Compressor.decompress_file(self, new_file, tool=comp_ext)
         if delete_original:
             self.delete()
         return File(new_file)

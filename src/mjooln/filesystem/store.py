@@ -65,7 +65,7 @@ class Store(Folder):
         if len(fis) > Store._MAX_REGISTRY_FILES:
             excess = fis[: -Store._MAX_REGISTRY_FILES]
             for fi in excess:
-                fi.remove()
+                fi.delete()
                 _logger.debug(f"Removed excess registry file: {fi.name}")
             fis = fis[-Store._MAX_REGISTRY_FILES :]
         return fis[-1]
