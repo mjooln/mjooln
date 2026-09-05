@@ -4,13 +4,15 @@
 """File: read/write with optional compression and encryption, built on
 top of Path."""
 
-import gzip
 import hashlib
 import logging
 import os
 import shutil
 
-from mjooln.core.settings import ENCRYPTION__CIPHER
+from mjooln.core.settings import (
+    ENCRYPTION__CIPHER,
+    FILESYSTEM__DEFAULT_COMPRESSION,
+)
 
 from mjooln.core import FileError
 from mjooln.encryption import Cipher, MasterKey
@@ -228,7 +230,9 @@ class File(Path):
             if not isinstance(data, bytes):
                 data = data.encode()
             if self.is_compressed:
-                data = gzip.compress(data)
+                tool = Compressor.tool_for_path(self)
+                assert tool is not None  # guaranteed by is_compressed above
+                data = Compressor.compress_bytes(data, tool=tool)
             self._write(
                 self._cipher_encrypt(data, key=key, password=password),
                 mode="wb",
@@ -271,7 +275,9 @@ class File(Path):
     def _write_compressed(self, content):
         if not isinstance(content, bytes):
             content = content.encode()
-        with gzip.open(self, mode="wb") as f:
+        tool = Compressor.tool_for_path(self)
+        assert tool is not None  # guaranteed by is_compressed above
+        with Compressor.COMPRESSION_TOOL[tool].open(self, mode="wb") as f:
             f.write(content)
 
     @staticmethod
@@ -299,7 +305,9 @@ class File(Path):
                 self._read(mode="rb"), key=key, password=password
             )
             if self.is_compressed:
-                decrypted = gzip.decompress(decrypted)
+                tool = Compressor.tool_for_path(self)
+                assert tool is not None  # guaranteed by is_compressed above
+                decrypted = Compressor.decompress_bytes(decrypted, tool=tool)
             if "b" not in mode:
                 return decrypted.decode()
             return decrypted
@@ -353,7 +361,9 @@ class File(Path):
                     break
 
     def _read_compressed(self, mode="rb"):
-        with gzip.open(self, mode=mode) as f:
+        tool = Compressor.tool_for_path(self)
+        assert tool is not None  # guaranteed by is_compressed above
+        with Compressor.COMPRESSION_TOOL[tool].open(self, mode=mode) as f:
             return f.read()
 
     def rename(self, new_name: str) -> "File":
@@ -415,9 +425,14 @@ class File(Path):
         shutil.copyfile(self, new_file)
         return new_file
 
-    def compress(self, delete_original: bool = True):
-        """Compress the file to a new ``.gz`` File, deleting the original
-        by default. Raises FileError if already compressed or encrypted."""
+    def compress(
+        self,
+        tool: str = FILESYSTEM__DEFAULT_COMPRESSION,
+        delete_original: bool = True,
+    ):
+        """Compress the file to a new File using *tool* (``gz``/``bz2``/
+        ``xz``, default from settings), deleting the original by
+        default. Raises FileError if already compressed or encrypted."""
         if self.is_compressed:
             raise FileError(f"File already compressed: {self}")
         if self.is_encrypted:
@@ -425,10 +440,10 @@ class File(Path):
                 f"Cannot compress encrypted file: {self}. Decrypt file first"
             )
         self._logger.debug(f"Compress file: {self}")
-        new_file = File(f"{self}.gz")
+        new_file = File(f"{self}.{tool}")
         if new_file.exists():
-            self._logger.warning(f"Overwrite existing gz-file: {new_file}")
-        Compressor.compress_file(self, new_file)
+            self._logger.warning(f"Overwrite existing {tool}-file: {new_file}")
+        Compressor.compress_file(self, new_file, tool=tool)
         if delete_original:
             self.delete()
         return new_file

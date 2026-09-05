@@ -273,12 +273,32 @@ class TestFileReadLines:
         assert len(lines) == 2
 
 
+class TestCompressorToolForPath:
+    def test_plain_compressed(self):
+        from mjooln import Compressor
+
+        assert Compressor.tool_for_path("data.txt.bz2") == "bz2"
+
+    def test_compressed_and_encrypted(self):
+        from mjooln import Compressor
+
+        assert Compressor.tool_for_path("data.txt.xz.mjc") == "xz"
+
+    def test_no_compression(self):
+        from mjooln import Compressor
+
+        assert Compressor.tool_for_path("data.txt.mjc") is None
+        assert Compressor.tool_for_path("data.txt") is None
+
+
 class TestFileCompression:
-    def test_compress_decompress(self, tmp_path):
+    @pytest.mark.parametrize("tool", ["gz", "bz2", "xz"])
+    def test_compress_decompress(self, tmp_path, tool):
         fi = File(str(tmp_path / "test.txt"))
         fi.write("hello world " * 100)
         original_content = fi.read()
-        compressed = fi.compress()
+        compressed = fi.compress(tool=tool)
+        assert compressed.name == f"test.txt.{tool}"
         assert compressed.is_compressed
         assert compressed.exists()
         assert not fi.exists()
@@ -293,10 +313,16 @@ class TestFileCompression:
         with pytest.raises(FileError):
             compressed.compress()
 
-    def test_write_read_compressed(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.gz"))
+    @pytest.mark.parametrize("tool", ["gz", "bz2", "xz"])
+    def test_write_read_compressed(self, tmp_path, tool):
+        fi = File(str(tmp_path / f"test.txt.{tool}"))
         fi.write("compressed content")
         assert fi.read() == "compressed content"
+
+    def test_write_read_compressed_json(self, tmp_path):
+        fi = File(str(tmp_path / "data.json.bz2"))
+        fi.write_json({"a": 1})
+        assert fi.read_json() == {"a": 1}
 
     def test_decompress_not_compressed_raises(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
@@ -412,6 +438,18 @@ class TestFileEncryption:
         key = Cipher.generate_key()
         fi.write("secret compressed", key=key)
         assert fi.read(key=key) == "secret compressed"
+
+    @pytest.mark.parametrize("tool", ["gz", "bz2", "xz"])
+    def test_write_read_compressed_encrypted_all_tools(self, tmp_path, tool):
+        fi = File(str(tmp_path / f"test.txt.{tool}.mjc"))
+        key = Cipher.generate_key()
+        fi.write("secret compressed", key=key)
+        assert fi.read(key=key) == "secret compressed"
+
+    def test_write_read_compressed_encrypted_with_password(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.bz2.mjc"))
+        fi.write("secret compressed", password="mypass")
+        assert fi.read(password="mypass") == "secret compressed"
 
     def test_decrypt_not_encrypted_raises(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
