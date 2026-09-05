@@ -26,6 +26,7 @@ from mjooln.filesystem import (
     Folder,
     File,
     Serializer,
+    AtomFile,
     AtomFolder,
     Compressor,
 )
@@ -39,6 +40,7 @@ __all__ = [
     "Folder",
     "File",
     "Serializer",
+    "AtomFile",
     "AtomFolder",
     "Compressor",
     "Atom",

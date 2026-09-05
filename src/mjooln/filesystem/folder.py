@@ -316,10 +316,13 @@ class Folder(Path):
         return size
 
     def atom_files(self, include_hidden: bool = False):
-        """Generator yielding files in this folder whose stub matches Atom."""
+        """Generator yielding AtomFiles in this folder (files whose full
+        name matches the AtomFile grammar)."""
+        from mjooln.filesystem.atom_file import AtomFile
+
         for file in self.files(include_hidden=include_hidden):
-            if Atom.matches(file.stub):
-                yield file
+            if AtomFile.matches(file.name):
+                yield AtomFile(file)
 
     def atoms(self, include_hidden: bool = False):
         """Generator yielding the Atom for each atom file in this folder."""
