@@ -226,3 +226,59 @@ class TestAtomFolderRegistryTrimming:
         remaining_atoms = {Atom(f.stub) for f in remaining}
         for stale_atom in atoms[:3]:
             assert stale_atom not in remaining_atoms
+
+
+class TestAtomFolderCustomName:
+    def test_make_with_custom_name(self, root):
+        folder = root / "my_store"
+        folder.create()
+        af = AtomFolder.make(folder, name="my_tag")
+
+        assert af.atom.way == "my_tag"
+        assert af.name == "my_store"
+
+    def test_make_with_custom_name_allows_hidden_folder(self, root):
+        folder = root / ".hidden_store"
+        folder.create()
+        af = AtomFolder.make(folder, name="my_tag")
+
+        assert af.atom.way == "my_tag"
+        assert AtomFolder.get("my_tag") == folder
+
+    def test_make_with_custom_name_still_validates_name(self, root):
+        folder = root / "my_store"
+        folder.create()
+        with pytest.raises(AtomFolderError):
+            AtomFolder.make(folder, name="Not-A-Way")
+
+    def test_get_by_custom_name(self, root):
+        folder = root / "my_store"
+        folder.create()
+        AtomFolder.make(folder, name="my_tag")
+
+        found = AtomFolder.get("my_tag")
+        assert found is not None
+        assert found == Folder(folder)
+        assert AtomFolder.get("my_store") is None
+
+    def test_custom_name_collision(self, root, tmp_path):
+        folder_a = root / "store_a"
+        folder_a.create()
+        AtomFolder.make(folder_a, name="shared_tag")
+
+        other_root = Folder(str(tmp_path / "other_root"))
+        other_root.create()
+        folder_b = other_root / "store_b"
+        folder_b.create()
+
+        with pytest.raises(AtomFolderError, match="shared_tag"):
+            AtomFolder.make(folder_b, name="shared_tag")
+
+    def test_reopen_preserves_custom_name(self, root):
+        folder = root / "my_store"
+        folder.create()
+        af1 = AtomFolder.make(folder, name="my_tag")
+        af2 = AtomFolder(folder)
+
+        assert af2.atom == af1.atom
+        assert af2.atom.way == "my_tag"

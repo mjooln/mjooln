@@ -77,7 +77,8 @@ class AtomFolder(Folder):
 
     def _read_local_atom(self) -> "Atom | None":
         """Read and validate the atom from the local registry, or None
-        if missing/stale."""
+        if missing/stale. The atom's way is this atom folder's identity
+        name, which may differ from the folder's path name."""
         regfile = self._latest_atom_file(self._registry)
         if regfile is None:
             return None
@@ -88,14 +89,7 @@ class AtomFolder(Folder):
                 f"but atom folder is {self}."
             )
             return None
-        atom = Atom(regfile.stub)
-        if atom.way != self.name:
-            _logger.warning(
-                f"Atom folder registry file {regfile.name} has atom "
-                f"{regfile.stub} but atom folder is {self}."
-            )
-            return None
-        return atom
+        return Atom(regfile.stub)
 
     def _get_atom(self) -> Atom:
         """Resolve this atom folder's atom, repairing or creating registry
@@ -115,12 +109,12 @@ class AtomFolder(Folder):
             atom = Atom(self.name)
             self._write_atom(self._registry, atom, str(self))
 
-        central_registry = self._central_registry(self.name)
+        central_registry = self._central_registry(atom.way)
         central_registry.touch()
         central_file = self._latest_atom_file(central_registry)
         if central_file is None:
             _logger.debug(
-                f"Central atom folder registry empty for {self.name}. "
+                f"Central atom folder registry empty for {atom.way}. "
                 f"Populating from atom folder registry."
             )
             self._write_atom(central_registry, atom, str(self))
@@ -144,32 +138,42 @@ class AtomFolder(Folder):
         return (Folder(folder) / cls._MARKER).exists()
 
     @classmethod
-    def make(cls, folder: Folder | str) -> "AtomFolder":
-        """Turn *folder* into an atom folder and return it. Raises
-        FileNotFoundError if the parent folder doesn't exist,
-        FileExistsError if *folder* is already an atom folder, and
-        AtomFolderError if the name is invalid or already registered to a
-        different folder."""
+    def make(
+        cls, folder: Folder | str, name: str | None = None
+    ) -> "AtomFolder":
+        """Turn *folder* into an atom folder and return it. *name* is the
+        atom folder's identity (its atom's way) and central registry key;
+        it defaults to the folder's name. Supplying a custom *name* lets
+        the folder's path name be anything -- e.g. a hidden folder, or one
+        that doesn't itself follow way naming -- while still giving it a
+        proper identity. Raises FileNotFoundError if the parent folder
+        doesn't exist, FileExistsError if *folder* is already an atom
+        folder, and AtomFolderError if *name* is invalid or already
+        registered to a different folder."""
         folder = Folder(folder)
+        if name is None:
+            name = folder.name
         if not folder.parent.exists():
             raise FileNotFoundError(
                 f"Parent folder does not exist: {folder.parent}"
             )
         if cls.is_atom_folder(folder):
             raise FileExistsError(f"Atom folder already exists: {folder}")
-        if not Atom.is_way(folder.name):
+        if not Atom.is_way(name):
             raise AtomFolderError(
-                f"Atom folder name must only contain lowercase a-z, digits and underscores. Name must not start or end with underscore. Folder name is: {folder.name}"
+                f"Atom folder name must only contain lowercase a-z, digits and underscores. Name must not start or end with underscore. Name is: {name}"
             )
-        existing = cls._latest_atom_file(cls._central_registry(folder.name))
+        existing = cls._latest_atom_file(cls._central_registry(name))
         if existing is not None:
             raise AtomFolderError(
-                f"Atom folder name '{folder.name}' is already registered to "
+                f"Atom folder name '{name}' is already registered to "
                 f"another folder: {existing.read().strip()}. Choose a "
                 f"different name, or remove the stale central registry "
                 f"entry if that folder no longer exists."
             )
-        (folder / cls._MARKER).create()
+        marker = folder / cls._MARKER
+        marker.create()
+        cls._write_atom(marker, Atom(name), str(folder))
         return cls(folder)
 
     def unmake(self):
@@ -180,7 +184,7 @@ class AtomFolder(Folder):
         self._registry.empty()
         self._registry.remove()
 
-        central_registry = self._central_registry(self.name)
+        central_registry = self._central_registry(self._atom.way)
         if central_registry.exists():
             central_registry.empty()
             central_registry.remove()
@@ -194,7 +198,7 @@ class AtomFolder(Folder):
         Folder.empty(), but preserve atom folder status: the atom is
         restored from the central registry afterward, since
         Folder.empty() would otherwise also wipe the ``.atom`` marker."""
-        central_registry = self._central_registry(self.name)
+        central_registry = self._central_registry(self._atom.way)
         central_file = self._latest_atom_file(central_registry)
         if central_file is None or Atom(central_file.stub) != self._atom:
             raise AtomFolderError(

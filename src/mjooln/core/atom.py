@@ -66,13 +66,13 @@ class Atom:
     Subclassing: override ``WAY_REGEX``, ``TIME_REGEX``, ``SPACE_REGEX`` at
     class level; all compiled regular expressions (``_WAY_RE``, ``_TIME_RE``,
     ``_SPACE_RE``, ``_ATOM_RE``, ``_SEARCH_RE``, ``REGEX``) are recompiled
-    automatically via ``__init_subclass__``. Three overridable hooks let
+    automatically via ``__init_subclass__``. Four overridable hooks let
     subclasses customize construction: ``_default_space`` generates the
-    space when none is supplied, ``_coerce_way`` and ``_coerce_space``
-    post-process the way/space strings after their regex match. The scanner
-    classmethods (``matches``, ``found_in``, ``find``, ``find_one``)
-    automatically use the class's compiled regex, so they specialize
-    correctly when called on a subclass.
+    space when none is supplied, ``_coerce_way``, ``_coerce_time`` and
+    ``_coerce_space`` post-process the way/time/space values after parsing.
+    The scanner classmethods (``matches``, ``found_in``, ``find``,
+    ``find_one``) automatically use the class's compiled regex, so they
+    specialize correctly when called on a subclass.
     """
 
     __slots__ = ("_way", "_time", "_space", "_str")
@@ -176,13 +176,19 @@ class Atom:
                     time = cast(
                         datetime,
                         self._assign(
-                            "time", time, self._time_from_datetime(arg)
+                            "time",
+                            time,
+                            self._coerce_time(self._time_from_datetime(arg)),
                         ),
                     )
                 case int() | float():
                     time = cast(
                         datetime,
-                        self._assign("time", time, self._time_from_epoch(arg)),
+                        self._assign(
+                            "time",
+                            time,
+                            self._coerce_time(self._time_from_epoch(arg)),
+                        ),
                     )
                 case str() if m := self._ATOM_RE.fullmatch(arg):
                     way = cast(
@@ -192,7 +198,9 @@ class Atom:
                     time = cast(
                         datetime,
                         self._assign(
-                            "time", time, self._time_from_str(m["time"])
+                            "time",
+                            time,
+                            self._coerce_time(self._time_from_str(m["time"])),
                         ),
                     )
                     space = cast(
@@ -204,7 +212,11 @@ class Atom:
                 case str() if self._TIME_RE.fullmatch(arg):
                     time = cast(
                         datetime,
-                        self._assign("time", time, self._time_from_str(arg)),
+                        self._assign(
+                            "time",
+                            time,
+                            self._coerce_time(self._time_from_str(arg)),
+                        ),
                     )
                 case str() if self._WAY_RE.fullmatch(arg):
                     way = cast(
@@ -260,6 +272,14 @@ class Atom:
         """Post-process a way string after regex match. Override to wrap in
         a richer type (e.g. ``Way``) or apply additional validation."""
         return way
+
+    @classmethod
+    def _coerce_time(cls, time: datetime) -> datetime:
+        """Post-process a parsed time value. Override to apply additional
+        validation. Must still return a timezone-aware ``datetime``, since
+        serialization and ordering rely on it. Not called for the default
+        (current time) used when no time argument is supplied."""
+        return time
 
     @classmethod
     def _coerce_space(cls, space_str: str) -> str:
