@@ -103,6 +103,8 @@ The home folder defaults to `~/.mjooln` and can be overridden with the
 
 ## Exceptions
 
-All custom exceptions inherit from `MjoolnException`:
-`CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
-`AtomFolderError`.
+All custom exceptions inherit from `MjoolnException`, and additionally from
+the closest-matching builtin, so callers can catch either the mjooln
+hierarchy or the idiomatic builtin: `CipherError`/`AtomError` also inherit
+`ValueError`; `PathError`/`FolderError`/`FileError`/`AtomFolderError` also
+inherit `OSError`.

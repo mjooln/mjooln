@@ -18,6 +18,18 @@
   default-to-now fallback. Mirrors the existing `_coerce_way()` /
   `_coerce_space()` hooks.
 
+### Changed
+
+- All custom exceptions now additionally inherit from the
+  closest-matching builtin, so callers can catch either the mjooln
+  hierarchy or the idiomatic builtin: `CipherError`/`AtomError` also
+  inherit `ValueError`; `PathError`/`FolderError`/`FileError`/
+  `AtomFolderError` also inherit `OSError`.
+- `AtomFolder.make()` raises a clearer `AtomFolderError` when the name
+  is invalid, distinguishing whether it came from the folder's path
+  name (suggesting either renaming the folder or passing an explicit
+  `name=`) or from an explicitly-supplied `name`.
+
 ## [v0.15.0]
 
 ### Breaking changes

@@ -50,6 +50,18 @@ class TestAtomFolderMake:
         with pytest.raises(AtomFolderError):
             AtomFolder.make(folder)
 
+    def test_make_raises_on_invalid_folder_name_suggests_name_kwarg(self, root):
+        folder = root / "My-AtomFolder"
+        folder.create()
+        with pytest.raises(AtomFolderError, match="name="):
+            AtomFolder.make(folder)
+
+    def test_make_raises_on_invalid_explicit_name(self, root):
+        folder = root / "my_store"
+        folder.create()
+        with pytest.raises(AtomFolderError, match="Name must only contain"):
+            AtomFolder.make(folder, name="Not-A-Way")
+
 
 class TestAtomFolderOpen:
     def test_open_existing_store(self, root):
