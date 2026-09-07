@@ -364,6 +364,55 @@ class TestAtomSubclassing:
         a = UpperAtom("sensor")
         assert a.way == "sensor"
 
+    def test_coerce_time_hook(self):
+        class TruncatedAtom(Atom):
+            @classmethod
+            def _coerce_time(cls, time: datetime) -> datetime:
+                return time.replace(microsecond=0)
+
+        a = TruncatedAtom("sensor", datetime.now(timezone.utc))
+        assert a.time.microsecond == 0
+
+    def test_coerce_time_hook_runs_for_epoch(self):
+        class TruncatedAtom(Atom):
+            @classmethod
+            def _coerce_time(cls, time: datetime) -> datetime:
+                return time.replace(microsecond=0)
+
+        a = TruncatedAtom("sensor", 1589241600.123456)
+        assert a.time.microsecond == 0
+
+    def test_coerce_time_hook_runs_for_time_string(self):
+        class TruncatedAtom(Atom):
+            @classmethod
+            def _coerce_time(cls, time: datetime) -> datetime:
+                return time.replace(microsecond=0)
+
+        a = TruncatedAtom("sensor", "20200512T120906u123456Z")
+        assert a.time.microsecond == 0
+
+    def test_coerce_time_hook_runs_for_serialized_atom(self):
+        class TruncatedAtom(Atom):
+            @classmethod
+            def _coerce_time(cls, time: datetime) -> datetime:
+                return time.replace(microsecond=0)
+
+        serialized = "20200512T120906u123456Z___sensor___AB12"
+        a = TruncatedAtom(serialized)
+        assert a.time.microsecond == 0
+
+    def test_coerce_time_hook_not_called_for_default_time(self):
+        calls = []
+
+        class TrackedAtom(Atom):
+            @classmethod
+            def _coerce_time(cls, time: datetime) -> datetime:
+                calls.append(time)
+                return time
+
+        TrackedAtom("sensor")
+        assert calls == []
+
     def test_subclass_scanners_are_specialized(self):
         """find/find_one on a subclass only return that subclass's atoms."""
 

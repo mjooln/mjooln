@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+## [v0.15.1]
+
+### Added
+
+- `AtomFolder.make()` accepts an optional `name`, used as the atom's
+  way and central registry key instead of always deriving it from the
+  folder's path name. Enables tagging folders (e.g. hidden folders, or
+  folders whose path name doesn't need to follow way naming) with an
+  independent identity. Defaults to the folder's name, so existing
+  calls are unaffected.
+- `Atom._coerce_time()`: an overridable hook for post-processing a
+  parsed time value, called from all four time-parsing paths
+  (datetime, epoch, time string, serialized atom string) but not the
+  default-to-now fallback. Mirrors the existing `_coerce_way()` /
+  `_coerce_space()` hooks.
+
+### Changed
+
+- All custom exceptions now additionally inherit from the
+  closest-matching builtin, so callers can catch either the mjooln
+  hierarchy or the idiomatic builtin: `CipherError`/`AtomError` also
+  inherit `ValueError`; `PathError`/`FolderError`/`FileError`/
+  `AtomFolderError` also inherit `OSError`.
+- `AtomFolder.make()` raises a clearer `AtomFolderError` when the name
+  is invalid, distinguishing whether it came from the folder's path
+  name (suggesting either renaming the folder or passing an explicit
+  `name=`) or from an explicitly-supplied `name`.
+
 ## [v0.15.0]
 
 ### Breaking changes
