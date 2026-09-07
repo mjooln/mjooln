@@ -160,8 +160,18 @@ class AtomFolder(Folder):
         if cls.is_atom_folder(folder):
             raise FileExistsError(f"Atom folder already exists: {folder}")
         if not Atom.is_way(name):
+            if name == folder.name:
+                raise AtomFolderError(
+                    f"Folder name must only contain lowercase a-z, digits "
+                    f"and underscores, and must not start or end with an "
+                    f"underscore. Folder name is: {name!r}. Either rename "
+                    f"the folder, or keep it and pass a valid `name=` "
+                    f"argument instead."
+                )
             raise AtomFolderError(
-                f"Atom folder name must only contain lowercase a-z, digits and underscores. Name must not start or end with underscore. Name is: {name}"
+                f"Name must only contain lowercase a-z, digits and "
+                f"underscores, and must not start or end with an "
+                f"underscore. Name is: {name!r}."
             )
         existing = cls._latest_atom_file(cls._central_registry(name))
         if existing is not None:
