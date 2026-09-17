@@ -1,7 +1,7 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-"""AtomFolder: a Folder with a persistent identity, discoverable by name
+"""AtomFolder: a Folder with a persistent identity, discoverable by way
 from anywhere via a central registry."""
 
 import os
@@ -17,8 +17,10 @@ _logger = logging.getLogger(__name__)
 
 class AtomFolder(Folder):
     """A Folder that carries a persistent identity (its ``atom``),
-    independent of its path, and can be found by name from anywhere via a
-    central registry kept at ``~/.mjooln/atom/<name>``.
+    independent of its path, and can be found by its *way* from anywhere
+    via a central registry kept at ``~/.mjooln/atom/<way>``. The way is
+    the atom's way and may differ from the folder's path name
+    (``self.name``); it's exposed as ``self.way``.
 
     Example::
 
@@ -27,6 +29,7 @@ class AtomFolder(Folder):
 
         # ... later, from anywhere, without knowing the path:
         same_af = AtomFolder.get("my_data")
+        same_af.way  # 'my_data'
 
     Since AtomFolder extends Folder, it behaves like one -- list(), file(),
     walk(), etc. all work directly on it, and the hidden ``.atom``
@@ -49,10 +52,16 @@ class AtomFolder(Folder):
         """Atom identifying this atom folder."""
         return self._atom
 
+    @property
+    def way(self) -> str:
+        """This atom folder's identity (its atom's way), which may differ
+        from the folder's path name (``self.name``)."""
+        return self._atom.way
+
     @classmethod
-    def _central_registry(cls, name: str) -> Folder:
-        """The central registry folder for an atom folder name."""
-        return Folder(settings.HOME) / cls.WORD / name
+    def _central_registry(cls, way: str) -> Folder:
+        """The central registry folder for an atom folder way."""
+        return Folder(settings.HOME) / cls.WORD / way
 
     @staticmethod
     def _latest_atom_file(folder: Folder) -> "File | None":
@@ -77,8 +86,8 @@ class AtomFolder(Folder):
 
     def _read_local_atom(self) -> "Atom | None":
         """Read and validate the atom from the local registry, or None
-        if missing/stale. The atom's way is this atom folder's identity
-        name, which may differ from the folder's path name."""
+        if missing/stale. The atom's way is this atom folder's identity,
+        which may differ from the folder's path name."""
         regfile = self._latest_atom_file(self._registry)
         if regfile is None:
             return None
@@ -95,7 +104,7 @@ class AtomFolder(Folder):
         """Resolve this atom folder's atom, repairing or creating registry
         entries as needed. Raises AtomFolderError if this isn't an atom
         folder, or if the central registry belongs to a different atom
-        folder (name collision)."""
+        folder (way collision)."""
         if not self._registry.exists():
             raise AtomFolderError(
                 f"Not an atom folder: {self}. Use AtomFolder.make()"
@@ -106,6 +115,7 @@ class AtomFolder(Folder):
             _logger.debug(
                 "No valid atom in atom folder registry. Creating new."
             )
+            # Fall back to the folder's path name as the way
             atom = Atom(self.name)
             self._write_atom(self._registry, atom, str(self))
 
@@ -125,7 +135,7 @@ class AtomFolder(Folder):
                     f"Central atom folder registry file {central_file.name} "
                     f"has atom {central_file.stub} but atom folder atom is "
                     f"{atom}. Central registry should match the atom folder "
-                    f"registry. This may indicate a name collision. Please "
+                    f"registry. This may indicate a way collision. Please "
                     f"check your atom folder and central registry."
                 )
 
@@ -138,52 +148,50 @@ class AtomFolder(Folder):
         return (Folder(folder) / cls._MARKER).exists()
 
     @classmethod
-    def make(
-        cls, folder: Folder | str, name: str | None = None
-    ) -> "AtomFolder":
-        """Turn *folder* into an atom folder and return it. *name* is the
+    def make(cls, folder: Folder | str, way: str | None = None) -> "AtomFolder":
+        """Turn *folder* into an atom folder and return it. *way* is the
         atom folder's identity (its atom's way) and central registry key;
-        it defaults to the folder's name. Supplying a custom *name* lets
+        it defaults to the folder's name. Supplying a custom *way* lets
         the folder's path name be anything -- e.g. a hidden folder, or one
         that doesn't itself follow way naming -- while still giving it a
         proper identity. Raises FileNotFoundError if the parent folder
         doesn't exist, FileExistsError if *folder* is already an atom
-        folder, and AtomFolderError if *name* is invalid or already
+        folder, and AtomFolderError if *way* is invalid or already
         registered to a different folder."""
         folder = Folder(folder)
-        if name is None:
-            name = folder.name
+        if way is None:
+            way = folder.name
         if not folder.parent.exists():
             raise FileNotFoundError(
                 f"Parent folder does not exist: {folder.parent}"
             )
         if cls.is_atom_folder(folder):
             raise FileExistsError(f"Atom folder already exists: {folder}")
-        if not Atom.is_way(name):
-            if name == folder.name:
+        if not Atom.is_way(way):
+            if way == folder.name:
                 raise AtomFolderError(
                     f"Folder name must only contain lowercase a-z, digits "
                     f"and underscores, and must not start or end with an "
-                    f"underscore. Folder name is: {name!r}. Either rename "
-                    f"the folder, or keep it and pass a valid `name=` "
+                    f"underscore. Folder name is: {way!r}. Either rename "
+                    f"the folder, or keep it and pass a valid `way=` "
                     f"argument instead."
                 )
             raise AtomFolderError(
-                f"Name must only contain lowercase a-z, digits and "
+                f"Way must only contain lowercase a-z, digits and "
                 f"underscores, and must not start or end with an "
-                f"underscore. Name is: {name!r}."
+                f"underscore. Way is: {way!r}."
             )
-        existing = cls._latest_atom_file(cls._central_registry(name))
+        existing = cls._latest_atom_file(cls._central_registry(way))
         if existing is not None:
             raise AtomFolderError(
-                f"Atom folder name '{name}' is already registered to "
+                f"Atom folder way '{way}' is already registered to "
                 f"another folder: {existing.read().strip()}. Choose a "
-                f"different name, or remove the stale central registry "
+                f"different way, or remove the stale central registry "
                 f"entry if that folder no longer exists."
             )
         marker = folder / cls._MARKER
         marker.create()
-        cls._write_atom(marker, Atom(name), str(folder))
+        cls._write_atom(marker, Atom(way), str(folder))
         return cls(folder)
 
     def unmake(self):
@@ -222,16 +230,16 @@ class AtomFolder(Folder):
         self._write_atom(self._registry, self._atom, str(self))
 
     @classmethod
-    def get(cls, name: str) -> "AtomFolder | None":
-        """Resolve an atom folder by name using the central registry,
-        from anywhere. Returns None if none is registered under *name*."""
-        central_registry = cls._central_registry(name)
+    def get(cls, way: str) -> "AtomFolder | None":
+        """Resolve an atom folder by way using the central registry,
+        from anywhere. Returns None if none is registered under *way*."""
+        central_registry = cls._central_registry(way)
         if not central_registry.exists():
             return None
         regfile = cls._latest_atom_file(central_registry)
         if regfile is None:
             raise AtomFolderError(
-                f"Central atom folder registry is empty for name: {name}. This may indicate a problem with your atom folder registry."
+                f"Central atom folder registry is empty for way: {way}. This may indicate a problem with your atom folder registry."
             )
 
         folder = regfile.read().strip()

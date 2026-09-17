@@ -82,17 +82,21 @@ entries such as `.git` are skipped).
 ## `AtomFolder`
 
 An `AtomFolder` is a `Folder` that carries a persistent identity (`.atom`),
-independent of its path, and can be found by name from anywhere via a
-central registry kept at `~/.mjooln/atom/<name>`.
+independent of its path, and can be found by its *way* from anywhere via a
+central registry kept at `~/.mjooln/atom/<way>`. The way defaults to the
+folder's name, but can be set independently with
+`AtomFolder.make(folder, way=...)`; it's exposed as `af.way` (distinct from
+`af.name`, the path basename).
 
 ```python
 from mjooln import AtomFolder
 
 af = AtomFolder.make("~/projects/my_data")   # turns a folder into an atom folder
 af.file("readme.txt").write("hello")
+af.way                                       # 'my_data'
 
 AtomFolder.is_atom_folder("~/projects/my_data")  # True
-AtomFolder.get("my_data")                        # resolve by name, from anywhere
+AtomFolder.get("my_data")                        # resolve by way, from anywhere
 AtomFolder.search("~/projects")                  # find all atom folders under a root
 
 af.empty()                               # wipe contents, atom folder status is preserved
@@ -111,9 +115,9 @@ the hidden `.atom` marker along with everything else). `af.unmake()`
 only removes the local and central registry -- the folder and *all* of
 its contents, including any other hidden files, are left untouched.
 
-`AtomFolder.make()` raises `AtomFolderError` if the chosen name is already
+`AtomFolder.make()` raises `AtomFolderError` if the chosen way is already
 registered to a *different* folder — this guards against two unrelated
-folders silently colliding on the same name in the central registry.
+folders silently colliding on the same way in the central registry.
 
 ## `Serializer` / `Compressor`
 
