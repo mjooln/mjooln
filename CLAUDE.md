@@ -29,7 +29,7 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.15.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.16.0`; license is Apache-2.0; requires Python >= 3.11.
 
 Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`. Support/
 advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
@@ -114,11 +114,14 @@ advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
   - `AtomFile.build(folder, atom, data_extension=None, compression=None, encrypted=False)`
     — build an `AtomFile` path
 - **AtomFolder**: Extends `Folder`. A folder that carries a persistent identity
-  (`.atom`), independent of its path, and can be found by name from
-  anywhere via a central registry at `~/.mjooln/atom/<name>`:
-  - `AtomFolder.make(folder)` — turn a folder into an atom folder (raises on name
-    collision with an existing, differently-located atom folder of the same name)
-  - `AtomFolder.get(name)` → `AtomFolder | None` — resolve an atom folder by name
+  (`.atom`), independent of its path, and can be found by its *way* from
+  anywhere via a central registry at `~/.mjooln/atom/<way>`:
+  - `AtomFolder.make(folder, way=None)` — turn a folder into an atom folder;
+    *way* defaults to the folder's name (raises on way collision with an
+    existing, differently-located atom folder of the same way)
+  - `atom_folder.way` — the atom folder's identity (its atom's way), which
+    may differ from `atom_folder.name` (the path basename)
+  - `AtomFolder.get(way)` → `AtomFolder | None` — resolve an atom folder by way
   - `AtomFolder.search(root)` → `list[AtomFolder]` — find all atom folders under *root*
   - `AtomFolder.is_atom_folder(folder)` — check without constructing
   - `atom_folder.unmake()` — strip atom folder status (removes local + central

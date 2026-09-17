@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [v0.16.0]
+
+### Breaking changes
+
+- `AtomFolder`: the "name" concept is renamed to **way** — it is the
+  atom's way, and no longer has to match the folder's path name, so the
+  old term was misleading and collided with `Folder.name`.
+  `AtomFolder.make(folder, name=)` is now `make(folder, way=)`,
+  `AtomFolder.get()`'s parameter is renamed to `way`, and the new
+  `atom_folder.way` property exposes the identity (distinct from
+  `atom_folder.name`, the path basename). No aliases; error messages
+  updated accordingly. On-disk registry format is unchanged.
+
 ## [v0.15.1]
 
 ### Added

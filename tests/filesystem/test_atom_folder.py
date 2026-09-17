@@ -31,6 +31,7 @@ class TestAtomFolderMake:
         assert isinstance(s, AtomFolder)
         assert AtomFolder.is_atom_folder(folder)
         assert s.name == "my_store"
+        assert s.way == "my_store"
 
     def test_make_raises_if_already_store(self, root):
         folder = root / "my_store"
@@ -50,17 +51,17 @@ class TestAtomFolderMake:
         with pytest.raises(AtomFolderError):
             AtomFolder.make(folder)
 
-    def test_make_raises_on_invalid_folder_name_suggests_name_kwarg(self, root):
+    def test_make_raises_on_invalid_folder_name_suggests_way_kwarg(self, root):
         folder = root / "My-AtomFolder"
         folder.create()
-        with pytest.raises(AtomFolderError, match="name="):
+        with pytest.raises(AtomFolderError, match="way="):
             AtomFolder.make(folder)
 
-    def test_make_raises_on_invalid_explicit_name(self, root):
+    def test_make_raises_on_invalid_explicit_way(self, root):
         folder = root / "my_store"
         folder.create()
-        with pytest.raises(AtomFolderError, match="Name must only contain"):
-            AtomFolder.make(folder, name="Not-A-Way")
+        with pytest.raises(AtomFolderError, match="Way must only contain"):
+            AtomFolder.make(folder, way="Not-A-Way")
 
 
 class TestAtomFolderOpen:
@@ -102,7 +103,7 @@ class TestAtomFolderOpen:
 
 
 class TestAtomFolderGetAndSearch:
-    def test_get_by_name(self, root):
+    def test_get_by_way(self, root):
         folder = root / "my_store"
         folder.create()
         AtomFolder.make(folder)
@@ -111,7 +112,7 @@ class TestAtomFolderGetAndSearch:
         assert found is not None
         assert found == Folder(folder)
 
-    def test_get_unknown_name_returns_none(self):
+    def test_get_unknown_way_returns_none(self):
         assert AtomFolder.get("does_not_exist") is None
 
     def test_search_finds_store(self, root):
@@ -176,7 +177,7 @@ class TestAtomFolderEmpty:
 
 
 class TestAtomFolderCollision:
-    def test_make_raises_on_name_collision(self, root, tmp_path):
+    def test_make_raises_on_way_collision(self, root, tmp_path):
         folder_a = root / "shared_name"
         folder_a.create()
         AtomFolder.make(folder_a)
@@ -192,7 +193,7 @@ class TestAtomFolderCollision:
         # Rejected folder must not be left half-initialized as a store
         assert not AtomFolder.is_atom_folder(folder_b)
 
-    def test_name_collision_raises(self, root, tmp_path):
+    def test_way_collision_raises(self, root, tmp_path):
         folder_a = root / "shared_name"
         folder_a.create()
         AtomFolder.make(folder_a)
@@ -240,43 +241,44 @@ class TestAtomFolderRegistryTrimming:
             assert stale_atom not in remaining_atoms
 
 
-class TestAtomFolderCustomName:
-    def test_make_with_custom_name(self, root):
+class TestAtomFolderWay:
+    def test_make_with_custom_way(self, root):
         folder = root / "my_store"
         folder.create()
-        af = AtomFolder.make(folder, name="my_tag")
+        af = AtomFolder.make(folder, way="my_tag")
 
+        assert af.way == "my_tag"
         assert af.atom.way == "my_tag"
         assert af.name == "my_store"
 
-    def test_make_with_custom_name_allows_hidden_folder(self, root):
+    def test_make_with_custom_way_allows_hidden_folder(self, root):
         folder = root / ".hidden_store"
         folder.create()
-        af = AtomFolder.make(folder, name="my_tag")
+        af = AtomFolder.make(folder, way="my_tag")
 
-        assert af.atom.way == "my_tag"
+        assert af.way == "my_tag"
         assert AtomFolder.get("my_tag") == folder
 
-    def test_make_with_custom_name_still_validates_name(self, root):
+    def test_make_with_custom_way_still_validates_way(self, root):
         folder = root / "my_store"
         folder.create()
         with pytest.raises(AtomFolderError):
-            AtomFolder.make(folder, name="Not-A-Way")
+            AtomFolder.make(folder, way="Not-A-Way")
 
-    def test_get_by_custom_name(self, root):
+    def test_get_by_custom_way(self, root):
         folder = root / "my_store"
         folder.create()
-        AtomFolder.make(folder, name="my_tag")
+        AtomFolder.make(folder, way="my_tag")
 
         found = AtomFolder.get("my_tag")
         assert found is not None
         assert found == Folder(folder)
         assert AtomFolder.get("my_store") is None
 
-    def test_custom_name_collision(self, root, tmp_path):
+    def test_custom_way_collision(self, root, tmp_path):
         folder_a = root / "store_a"
         folder_a.create()
-        AtomFolder.make(folder_a, name="shared_tag")
+        AtomFolder.make(folder_a, way="shared_tag")
 
         other_root = Folder(str(tmp_path / "other_root"))
         other_root.create()
@@ -284,13 +286,13 @@ class TestAtomFolderCustomName:
         folder_b.create()
 
         with pytest.raises(AtomFolderError, match="shared_tag"):
-            AtomFolder.make(folder_b, name="shared_tag")
+            AtomFolder.make(folder_b, way="shared_tag")
 
-    def test_reopen_preserves_custom_name(self, root):
+    def test_reopen_preserves_custom_way(self, root):
         folder = root / "my_store"
         folder.create()
-        af1 = AtomFolder.make(folder, name="my_tag")
+        af1 = AtomFolder.make(folder, way="my_tag")
         af2 = AtomFolder(folder)
 
         assert af2.atom == af1.atom
-        assert af2.atom.way == "my_tag"
+        assert af2.way == "my_tag"
