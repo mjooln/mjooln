@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [v0.16.1]
+
+### Added
+
+- `AtomFolder.ways()`: classmethod listing all ways currently registered
+  in the central registry.
+- `AtomFolder.get_all()`: classmethod returning all registered atom
+  folders as `AtomFolder` objects.
+
 ## [v0.16.0]
 
 ### Breaking changes

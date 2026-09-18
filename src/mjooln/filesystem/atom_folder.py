@@ -230,6 +230,25 @@ class AtomFolder(Folder):
         self._write_atom(self._registry, self._atom, str(self))
 
     @classmethod
+    def ways(cls) -> list[str]:
+        """All atom folder ways currently registered in the central
+        registry."""
+        root = Folder(settings.HOME) / cls.WORD
+        if not root.exists():
+            return []
+        return sorted(f.name for f in root.list_folders())
+
+    @classmethod
+    def get_all(cls) -> list["AtomFolder"]:
+        """Return all registered atom folders as AtomFolder objects."""
+        atom_folders = []
+        for way in cls.ways():
+            atom_folder = cls.get(way)
+            if atom_folder is not None:
+                atom_folders.append(atom_folder)
+        return atom_folders
+
+    @classmethod
     def get(cls, way: str) -> "AtomFolder | None":
         """Resolve an atom folder by way using the central registry,
         from anywhere. Returns None if none is registered under *way*."""

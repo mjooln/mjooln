@@ -133,6 +133,34 @@ class TestAtomFolderGetAndSearch:
         found = AtomFolder.search(root)
         assert len(found) == 1
 
+    def test_ways_lists_registered_ways(self, root):
+        first = root / "my_store"
+        first.create()
+        AtomFolder.make(first)
+        second = root / "other_store"
+        second.create()
+        AtomFolder.make(second)
+
+        assert AtomFolder.ways() == ["my_store", "other_store"]
+
+    def test_ways_empty_when_no_registry(self):
+        assert AtomFolder.ways() == []
+
+    def test_get_all_returns_all_atom_folders(self, root):
+        first = root / "my_store"
+        first.create()
+        AtomFolder.make(first)
+        second = root / "other_store"
+        second.create()
+        AtomFolder.make(second)
+
+        all_folders = AtomFolder.get_all()
+        assert {af.way for af in all_folders} == {"my_store", "other_store"}
+        assert all(isinstance(af, AtomFolder) for af in all_folders)
+
+    def test_get_all_empty_when_no_registry(self):
+        assert AtomFolder.get_all() == []
+
 
 class TestAtomFolderUnmake:
     def test_unmake_deletes_marker_and_central_registry(self, root):
