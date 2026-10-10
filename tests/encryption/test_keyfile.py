@@ -332,6 +332,16 @@ class TestCorruptFiles:
         with pytest.raises(CipherError, match="Invalid base64"):
             kf.unlock(password="hunter2")
 
+    def test_hardware_slot_missing_uv(self, kf, key_path):
+        def to_hardware(d):
+            slot = d["slots"]["password"]
+            slot["protection"] = "hardware"
+            slot["hardware"] = {"credential_id": "AAAA", "salt": "AAAA"}
+
+        self._mutate(key_path, to_hardware)
+        with pytest.raises(CipherError, match="user verification"):
+            kf.unlock()
+
     def _two_slots_one_bad(self, key_path):
         kf = KeyFile.create(key_path, password="hunter2", label="good")
         kf.add_protector("bad", password="pw2", unlock_password="hunter2")
