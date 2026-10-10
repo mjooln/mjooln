@@ -6,8 +6,11 @@ by one or more protectors -- a password (scrypt) or a FIDO2 hardware
 key (hmac-secret), e.g. two YubiKeys plus a recovery password."""
 
 import base64
+import contextlib
 import os
 import re
+import tempfile
+import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -19,9 +22,6 @@ from mjooln.encryption.cipher import (
     _KEY_SIZE,
     _NONCE_SIZE,
     _SALT_SIZE,
-    _SCRYPT_MAX_LOG2_N,
-    _SCRYPT_MAX_P,
-    _SCRYPT_MAX_R,
     _derive_scrypt,
     _require_cryptography,
     MasterKey,
@@ -35,6 +35,7 @@ PROTECTION_PASSWORD = "password"
 PROTECTION_HARDWARE = "hardware"
 
 _LABEL_REGEX = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_KEY_ID_REGEX = re.compile(r"[0-9a-f]{32}")
 
 
 def _b64(data: bytes) -> str:
@@ -43,7 +44,7 @@ def _b64(data: bytes) -> str:
 
 def _unb64(data: str) -> bytes:
     try:
-        return base64.urlsafe_b64decode(data)
+        return base64.b64decode(data, altchars=b"-_", validate=True)
     except Exception:
         raise CipherError("Invalid base64 field in key file")
 
@@ -72,6 +73,9 @@ class KeyFile:
         encrypted = master.encrypt(b"hello")
         master.decrypt(encrypted)
             b'hello'
+
+    Concurrent slot changes from separate processes are last-writer-wins;
+    serialise them in the caller.
     """
 
     def __init__(self, path: str | Path):
@@ -139,7 +143,7 @@ class KeyFile:
         _require_cryptography()
         if not self.exists():
             raise CipherError(f"Key file not found: {self._path}")
-        data = Toml.read(self._path)
+        data = self._load()
         key_id, slots = self._read_slots(data)
         items = self._select_slots(slots, label)
 
@@ -149,21 +153,24 @@ class KeyFile:
         for slot_label, slot in items:
             protection = slot.get("protection")
             try:
+                where = f"wrapped key in slot {slot_label!r}"
                 if protection == PROTECTION_PASSWORD:
                     if password is None:
                         continue
                     tried_password = True
-                    kek = self._password_kek(slot, password)
+                    wrapped = self._table(slot, "wrapped", where)
+                    kek = self._password_kek(slot, password, slot_label)
                 elif protection == PROTECTION_HARDWARE:
                     tried_hardware = True
-                    kek = self._hardware_kek(slot, pin)
+                    wrapped = self._table(slot, "wrapped", where)
+                    kek = self._hardware_kek(slot, pin, slot_label)
                 else:
                     last_error = CipherError(
                         f"Unknown protector type in slot "
                         f"{slot_label!r}: {protection}"
                     )
                     continue
-                return self._unwrap(key_id, slot["wrapped"], kek)
+                return self._unwrap(key_id, wrapped, kek)
             except CipherError as e:
                 last_error = e
                 continue
@@ -196,7 +203,7 @@ class KeyFile:
         master = self.unlock(
             password=unlock_password, pin=unlock_pin, label=unlock_label
         )
-        data = Toml.read(self._path)
+        data = self._load()
         _, slots = self._read_slots(data)
         if label in slots:
             raise CipherError(f"Protector slot already exists: {label}")
@@ -224,7 +231,7 @@ class KeyFile:
         master = self.unlock(
             password=unlock_password, pin=unlock_pin, label=unlock_label
         )
-        data = Toml.read(self._path)
+        data = self._load()
         _, slots = self._read_slots(data)
         if label not in slots:
             raise CipherError(f"No such protector slot: {label}")
@@ -239,7 +246,7 @@ class KeyFile:
         missing/corrupt."""
         if not self.exists():
             raise CipherError(f"Key file not found: {self._path}")
-        data = Toml.read(self._path)
+        data = self._load()
         _, slots = self._read_slots(data)
         return [
             {
@@ -251,6 +258,19 @@ class KeyFile:
         ]
 
     # -- slot construction / selection ------------------------------------
+
+    def _load(self) -> dict[str, Any]:
+        try:
+            return Toml.read(self._path)
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+            raise CipherError(f"Invalid key file (not valid TOML): {e}")
+
+    @staticmethod
+    def _table(parent: dict[str, Any], key: str, where: str) -> dict[str, Any]:
+        value = parent.get(key)
+        if not isinstance(value, dict):
+            raise CipherError(f"Invalid key file: missing or malformed {where}")
+        return value
 
     @classmethod
     def _new_slot(
@@ -290,14 +310,17 @@ class KeyFile:
             from mjooln.encryption import hardware as hw
 
             slot_label = label or PROTECTION_HARDWARE
-            credential = hw.enroll(pin=pin)
+            credential = hw.enroll(pin=pin, user_verification=hw.DEFAULT_UV)
             salt = os.urandom(_HARDWARE_SALT_SIZE)
-            kek = hw.derive(credential, salt, pin=pin)
+            kek = hw.derive(
+                credential, salt, pin=pin, user_verification=hw.DEFAULT_UV
+            )
             slot["protection"] = PROTECTION_HARDWARE
             slot["hardware"] = {
                 "credential_id": _b64(credential),
                 "salt": _b64(salt),
                 "rp_id": hw.RP_ID,
+                "uv": hw.DEFAULT_UV,
             }
         if not _LABEL_REGEX.match(slot_label):
             raise CipherError(f"Invalid protector label: {slot_label!r}")
@@ -317,27 +340,29 @@ class KeyFile:
         return list(slots.items())
 
     @staticmethod
-    def _password_kek(slot: dict[str, Any], password: str) -> bytes:
-        kdf = slot.get("kdf", {})
+    def _password_kek(slot: dict[str, Any], password: str, label: str) -> bytes:
+        kdf = KeyFile._table(slot, "kdf", f"kdf table in slot {label!r}")
         salt = _unb64(kdf.get("salt", ""))
         log2_n, r, p = kdf.get("log2_n"), kdf.get("r"), kdf.get("p")
-        if (
-            not all(isinstance(v, int) for v in (log2_n, r, p))
-            or not (10 <= log2_n <= _SCRYPT_MAX_LOG2_N)
-            or not (1 <= r <= _SCRYPT_MAX_R)
-            or not (1 <= p <= _SCRYPT_MAX_P)
-        ):
-            raise CipherError("KDF parameters out of bounds")
         return _derive_scrypt(password, salt, log2_n, r, p)
 
     @staticmethod
-    def _hardware_kek(slot: dict[str, Any], pin: str | None) -> bytes:
+    def _hardware_kek(
+        slot: dict[str, Any], pin: str | None, label: str
+    ) -> bytes:
         from mjooln.encryption import hardware as hw
 
-        hardware_data = slot.get("hardware", {})
+        hardware_data = KeyFile._table(
+            slot, "hardware", f"hardware table in slot {label!r}"
+        )
         credential = _unb64(hardware_data.get("credential_id", ""))
         salt = _unb64(hardware_data.get("salt", ""))
-        return hw.derive(credential, salt, pin=pin)
+        return hw.derive(
+            credential,
+            salt,
+            pin=pin,
+            user_verification=hardware_data.get("uv", hw.DEFAULT_UV),
+        )
 
     # -- format read/write -------------------------------------------------
 
@@ -349,24 +374,29 @@ class KeyFile:
         slots) or a v1 file (single implicit slot synthesized from its
         flat fields)."""
         version = data.get("format_version")
-        key_id = data.get("key_id", "")
+        key_id = data.get("key_id")
+        if version not in (_FORMAT_VERSION, _FORMAT_VERSION_LEGACY):
+            raise CipherError(f"Unsupported key file format version: {version}")
+        if not isinstance(key_id, str) or not _KEY_ID_REGEX.fullmatch(key_id):
+            raise CipherError("Invalid key id in key file")
         if version == _FORMAT_VERSION:
-            slots = data.get("slots", {})
-            if not isinstance(slots, dict):
-                raise CipherError("Invalid key file: slots must be a table")
+            slots = KeyFile._table(data, "slots", "slots table")
+            for slot_label, slot in slots.items():
+                if not isinstance(slot, dict):
+                    raise CipherError(
+                        f"Invalid key file: slot {slot_label!r} must be a table"
+                    )
             return key_id, slots
-        if version == _FORMAT_VERSION_LEGACY:
-            legacy_slot: dict[str, Any] = {
-                "protection": data.get("protection"),
-                "created": data.get("created", "?"),
-                "wrapped": data.get("wrapped", {}),
-            }
-            if "kdf" in data:
-                legacy_slot["kdf"] = data["kdf"]
-            if "hardware" in data:
-                legacy_slot["hardware"] = data["hardware"]
-            return key_id, {"legacy": legacy_slot}
-        raise CipherError(f"Unsupported key file format version: {version}")
+        legacy_slot: dict[str, Any] = {
+            "protection": data.get("protection"),
+            "created": data.get("created", "?"),
+            "wrapped": data.get("wrapped", {}),
+        }
+        if "kdf" in data:
+            legacy_slot["kdf"] = data["kdf"]
+        if "hardware" in data:
+            legacy_slot["hardware"] = data["hardware"]
+        return key_id, {"legacy": legacy_slot}
 
     def _write_slots(
         self,
@@ -384,13 +414,30 @@ class KeyFile:
 
     @staticmethod
     def _atomic_write(path: Path, data: dict[str, Any]) -> None:
-        """Write *data* as TOML via a temp file + atomic rename, so an
-        interrupted write cannot corrupt the only copy of the file."""
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-        Toml.write(tmp_path, data)
-        os.chmod(tmp_path, 0o600)
-        os.replace(tmp_path, path)
+        """Write *data* as TOML via an exclusive 0o600 temp file in the
+        same directory, fsync, then atomic rename, so an interrupted
+        write can neither corrupt nor lose the only copy of the file."""
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd, tmp_name = tempfile.mkstemp(
+            dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(Toml.dumps(data))
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_name, path)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_name)
+            raise
+        # Persist the rename itself; best-effort (not supported everywhere)
+        with contextlib.suppress(OSError):
+            dir_fd = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
 
     @staticmethod
     def _wrap(master: MasterKey, kek: bytes) -> dict[str, str]:
@@ -414,9 +461,11 @@ class KeyFile:
             raise CipherError("Invalid key id in key file")
         nonce = _unb64(wrapped.get("nonce", ""))
         wrapped_key = _unb64(wrapped.get("key", ""))
+        if len(nonce) != _NONCE_SIZE:
+            raise CipherError("Invalid wrapped-key nonce in key file")
         try:
             key = AESGCM(kek).decrypt(nonce, wrapped_key, key_id)
-        except InvalidTag:
+        except (InvalidTag, ValueError):
             raise CipherError(
                 "Failed to unlock key file: wrong password/hardware key "
                 "or corrupted file"

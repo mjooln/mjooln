@@ -139,6 +139,28 @@ def test_kdf_params_out_of_bounds_fails(fast_scrypt):
         Cipher.decrypt_with_password(bytes(encrypted), "pw")
 
 
+def test_kdf_params_memory_bound_fails(fast_scrypt):
+    encrypted = bytearray(Cipher.encrypt_with_password(b"data", "pw"))
+    encrypted[24] = 20  # log2_n
+    encrypted[25] = 32  # r -> 4 GiB
+    with pytest.raises(CipherError, match="out of bounds"):
+        Cipher.decrypt_with_password(bytes(encrypted), "pw")
+
+
+@pytest.mark.parametrize("params", [(17, 8, 1), (20, 8, 1)])
+def test_check_scrypt_params_accepts(params):
+    cipher_module._check_scrypt_params(*params)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [(20, 9, 1), (20, 8, 3), (9, 8, 1), (True, 8, 1), ("17", 8, 1)],
+)
+def test_check_scrypt_params_rejects(params):
+    with pytest.raises(CipherError, match="out of bounds"):
+        cipher_module._check_scrypt_params(*params)
+
+
 def test_mode_mismatch_fails(fast_scrypt):
     key = Cipher.generate_key()
     key_encrypted = Cipher.encrypt(b"data", key)

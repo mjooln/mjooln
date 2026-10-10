@@ -20,10 +20,15 @@ class Toml:
             return tomllib.load(f)
 
     @staticmethod
+    def dumps(data: dict[str, Any]) -> str:
+        """Serialize a dict to a TOML string. Nested dicts become tables."""
+        return Toml._dumps(data)
+
+    @staticmethod
     def write(path: str | Path, data: dict[str, Any]) -> None:
         """Write a dict to *path* as TOML. Nested dicts become tables."""
         with open(path, "w", encoding="utf-8") as f:
-            f.write(Toml._dumps(data))
+            f.write(Toml.dumps(data))
 
     @staticmethod
     def _format_value(value: Any) -> str:

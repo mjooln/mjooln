@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [v0.16.2]
+
+### Security
+
+- scrypt parameters read from envelopes and key files are now capped at
+  1 GiB memory and 16x the default work (`log2_n <= 20`); previously up
+  to 64 GiB was accepted.
+- Key file writes use an exclusive random `0o600` temp file and fsync
+  both data and directory.
+- All malformed key files raise `CipherError`; a corrupt slot no longer
+  prevents unlocking via another slot.
+- Hardware assertions are verified server-side, device errors raise
+  `CipherError`, and hardware slots record their user-verification mode.
+
+### Added
+
+- `Toml.dumps(data)`.
+
 ## [v0.16.1]
 
 ### Added

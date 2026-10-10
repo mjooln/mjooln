@@ -8,7 +8,7 @@ pip install mjooln[encryption]."""
 import base64
 import os
 import struct
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 try:
     from cryptography.exceptions import InvalidTag
@@ -44,10 +44,14 @@ _SCRYPT_LOG2_N = 17
 _SCRYPT_R = 8
 _SCRYPT_P = 1
 
-# Sanity bounds for KDF parameters read from untrusted headers
-_SCRYPT_MAX_LOG2_N = 24
+# Hard ceilings for KDF parameters read from untrusted envelopes and
+# key files. scrypt memory is 128 * r * N bytes; work ~ N * r * p.
+_SCRYPT_MIN_LOG2_N = 10
+_SCRYPT_MAX_LOG2_N = 20
 _SCRYPT_MAX_R = 32
 _SCRYPT_MAX_P = 16
+_SCRYPT_MAX_MEMORY = 1 << 30  # 1 GiB
+_SCRYPT_MAX_WORK = 1 << 24  # 16x the default 2**17 * 8 * 1
 
 _KEY_SIZE = 32
 _KEY_ID_SIZE = 16
@@ -91,12 +95,28 @@ def _normalize_key(key: bytes) -> bytes:
     )
 
 
+def _check_scrypt_params(log2_n: Any, r: Any, p: Any) -> None:
+    """Reject KDF parameters that are not ints or exceed the cost
+    ceilings. Raises CipherError."""
+    for v in (log2_n, r, p):
+        if not isinstance(v, int) or isinstance(v, bool):
+            raise CipherError("KDF parameters out of bounds")
+    if not (_SCRYPT_MIN_LOG2_N <= log2_n <= _SCRYPT_MAX_LOG2_N):
+        raise CipherError("KDF parameters out of bounds")
+    if not (1 <= r <= _SCRYPT_MAX_R and 1 <= p <= _SCRYPT_MAX_P):
+        raise CipherError("KDF parameters out of bounds")
+    n = 1 << log2_n
+    if 128 * r * n > _SCRYPT_MAX_MEMORY or n * r * p > _SCRYPT_MAX_WORK:
+        raise CipherError("KDF parameters out of bounds")
+
+
 def _derive_scrypt(
-    password: str, salt: bytes, log2_n: int, r: int, p: int
+    password: str, salt: bytes, log2_n: Any, r: Any, p: Any
 ) -> bytes:
     """Derive a 32-byte key from *password* with scrypt."""
     if not isinstance(password, str) or not password:
         raise CipherError("Password must be a non-empty string")
+    _check_scrypt_params(log2_n, r, p)
     kdf = Scrypt(salt=salt, length=_KEY_SIZE, n=2**log2_n, r=r, p=p)
     return kdf.derive(password.encode())
 
@@ -263,10 +283,6 @@ class Cipher:
         if envelope.kdf != KDF_SCRYPT:
             raise CipherError(f"Unsupported KDF id: {envelope.kdf}")
         salt, log2_n, r, p = _PASSWORD_FIELDS.unpack(envelope.extra)
-        if not (10 <= log2_n <= _SCRYPT_MAX_LOG2_N) or not (
-            1 <= r <= _SCRYPT_MAX_R and 1 <= p <= _SCRYPT_MAX_P
-        ):
-            raise CipherError("KDF parameters out of bounds")
         kek = _derive_scrypt(password, salt, log2_n, r, p)
         return _open(envelope, kek)
 
