@@ -9,6 +9,7 @@ from typing import Any
 
 try:
     from fido2.client import (
+        ClientError,
         DefaultClientDataCollector,
         Fido2Client,
         UserInteraction,
@@ -31,7 +32,9 @@ from mjooln.core import CipherError
 #: Relying-party id used for mjooln credentials
 RP_ID = "mjooln.local"
 
-_UV = "discouraged"
+#: Default WebAuthn user-verification requirement. The hmac-secret output
+#: differs with/without UV, so the value used at enroll must be reused.
+DEFAULT_UV = "discouraged"
 
 
 def _require_fido2():
@@ -101,7 +104,9 @@ def _server() -> Any:
     )
 
 
-def enroll(pin: str | None = None) -> bytes:
+def enroll(
+    pin: str | None = None, user_verification: str = DEFAULT_UV
+) -> bytes:
     """Create an hmac-secret credential on the connected device and
     return it serialized (for storage in a key file). Prompts for touch."""
     client = _client(pin)
@@ -109,15 +114,18 @@ def enroll(pin: str | None = None) -> bytes:
     create_options, state = server.register_begin(
         {"id": b"mjooln", "name": "mjooln"},
         resident_key_requirement="discouraged",
-        user_verification=_UV,
+        user_verification=user_verification,
         authenticator_attachment="cross-platform",
     )
-    result = client.make_credential(
-        {
-            **create_options["publicKey"],
-            "extensions": {"hmacCreateSecret": True},
-        }
-    )
+    try:
+        result = client.make_credential(
+            {
+                **create_options["publicKey"],
+                "extensions": {"hmacCreateSecret": True},
+            }
+        )
+    except ClientError as e:
+        raise CipherError(f"Security key operation failed: {e}") from e
     if not result.client_extension_results.get("hmacCreateSecret"):
         raise CipherError(
             "Device did not create the credential with hmac-secret enabled"
@@ -128,20 +136,35 @@ def enroll(pin: str | None = None) -> bytes:
     return bytes(auth_data.credential_data)
 
 
-def derive(credential: bytes, salt: bytes, pin: str | None = None) -> bytes:
+def derive(
+    credential: bytes,
+    salt: bytes,
+    pin: str | None = None,
+    user_verification: str = DEFAULT_UV,
+) -> bytes:
     """Derive a stable 32-byte secret from *credential* and *salt* via
     the device's hmac-secret extension. Prompts for touch."""
     client = _client(pin)
     server = _server()
+    credentials = [AttestedCredentialData(credential)]
     request_options, state = server.authenticate_begin(
-        [AttestedCredentialData(credential)], user_verification=_UV
+        credentials, user_verification=user_verification
     )
-    result = client.get_assertion(
-        {
-            **request_options["publicKey"],
-            "extensions": {"hmacGetSecret": {"salt1": salt}},
-        }
-    ).get_response(0)
+    try:
+        result = client.get_assertion(
+            {
+                **request_options["publicKey"],
+                "extensions": {"hmacGetSecret": {"salt1": salt}},
+            }
+        ).get_response(0)
+    except ClientError as e:
+        raise CipherError(f"Security key operation failed: {e}") from e
+    try:
+        server.authenticate_complete(state, credentials, result)
+    except ValueError as e:
+        raise CipherError(
+            "Security key returned an invalid assertion for this credential"
+        ) from e
     output = result.client_extension_results.hmac_get_secret
     if output is None or output.output1 is None:
         raise CipherError("Device returned no hmac-secret output")

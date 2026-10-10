@@ -116,6 +116,14 @@ class TestUnlock:
         with pytest.raises(CipherError, match="out of bounds"):
             KeyFile(key_path).unlock(password="hunter2")
 
+    def test_unlock_kdf_params_wrong_type_fails(self, key_path):
+        KeyFile.create(key_path, password="hunter2")
+        data = Toml.read(key_path)
+        data["slots"]["password"]["kdf"]["log2_n"] = "17"
+        Toml.write(key_path, data)
+        with pytest.raises(CipherError, match="out of bounds"):
+            KeyFile(key_path).unlock(password="hunter2")
+
     def test_two_key_files_are_incompatible(self, tmp_path):
         a = KeyFile.create(tmp_path / "a.mjk", password="pw")
         b = KeyFile.create(tmp_path / "b.mjk", password="pw")
@@ -227,6 +235,121 @@ class TestProtectors:
             f for f in os.listdir(key_path.parent) if f.startswith(".")
         ]
         assert leftovers == []
+
+    def test_atomic_write_cleans_up_on_failure(self, key_path, monkeypatch):
+        def boom(data):
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(Toml, "dumps", boom)
+        with pytest.raises(RuntimeError):
+            KeyFile.create(key_path, password="hunter2")
+        assert os.listdir(key_path.parent) == []
+
+    def test_atomic_write_temp_name_is_unpredictable(
+        self, key_path, monkeypatch
+    ):
+        sources = []
+        real_replace = os.replace
+
+        def spy(src, dst):
+            sources.append(os.path.basename(src))
+            real_replace(src, dst)
+
+        monkeypatch.setattr(os, "replace", spy)
+        KeyFile.create(key_path, password="hunter2")
+        assert len(sources) == 1
+        assert sources[0].startswith(".master.mjk.")
+        assert str(os.getpid()) not in sources[0]
+
+    def test_create_parent_folder_is_private(self, tmp_path):
+        KeyFile.create(tmp_path / "sub" / "master.mjk", password="hunter2")
+        mode = stat.S_IMODE(os.stat(tmp_path / "sub").st_mode)
+        assert mode == 0o700
+
+
+class TestCorruptFiles:
+    @staticmethod
+    def _mutate(key_path, fn):
+        data = Toml.read(key_path)
+        fn(data)
+        Toml.write(key_path, data)
+
+    @pytest.fixture
+    def kf(self, key_path):
+        return KeyFile.create(key_path, password="hunter2")
+
+    def test_invalid_toml(self, kf, key_path):
+        key_path.write_bytes(b"not = [toml")
+        with pytest.raises(CipherError, match="not valid TOML"):
+            kf.unlock(password="hunter2")
+
+    @pytest.mark.parametrize("key_id", ["zz", 123])
+    def test_bad_key_id(self, kf, key_path, key_id):
+        self._mutate(key_path, lambda d: d.update(key_id=key_id))
+        with pytest.raises(CipherError, match="Invalid key id"):
+            kf.unlock(password="hunter2")
+
+    def test_slots_not_a_table(self, kf, key_path):
+        self._mutate(key_path, lambda d: d.update(slots="nope"))
+        with pytest.raises(CipherError, match="slots table"):
+            kf.unlock(password="hunter2")
+
+    def test_slot_not_a_table(self, kf, key_path):
+        self._mutate(key_path, lambda d: d["slots"].update(password=1))
+        with pytest.raises(CipherError, match="must be a table"):
+            kf.unlock(password="hunter2")
+
+    def test_slot_missing_wrapped(self, kf, key_path):
+        self._mutate(key_path, lambda d: d["slots"]["password"].pop("wrapped"))
+        with pytest.raises(CipherError, match="wrapped key"):
+            kf.unlock(password="hunter2")
+
+    def test_wrapped_not_a_table(self, kf, key_path):
+        self._mutate(
+            key_path, lambda d: d["slots"]["password"].update(wrapped="x")
+        )
+        with pytest.raises(CipherError, match="wrapped key"):
+            kf.unlock(password="hunter2")
+
+    def test_kdf_not_a_table(self, kf, key_path):
+        self._mutate(key_path, lambda d: d["slots"]["password"].update(kdf=5))
+        with pytest.raises(CipherError, match="kdf table"):
+            kf.unlock(password="hunter2")
+
+    def test_empty_nonce(self, kf, key_path):
+        self._mutate(
+            key_path,
+            lambda d: d["slots"]["password"]["wrapped"].update(nonce=""),
+        )
+        with pytest.raises(CipherError, match="nonce"):
+            kf.unlock(password="hunter2")
+
+    def test_bad_base64(self, kf, key_path):
+        self._mutate(
+            key_path,
+            lambda d: d["slots"]["password"]["wrapped"].update(key="!!"),
+        )
+        with pytest.raises(CipherError, match="Invalid base64"):
+            kf.unlock(password="hunter2")
+
+    def _two_slots_one_bad(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2", label="good")
+        kf.add_protector("bad", password="pw2", unlock_password="hunter2")
+        self._mutate(key_path, lambda d: d["slots"]["bad"].pop("wrapped"))
+        return kf
+
+    def test_corrupt_slot_does_not_block_good_slot(self, key_path):
+        kf = self._two_slots_one_bad(key_path)
+        assert kf.unlock(password="hunter2") is not None
+
+    def test_corrupt_slot_named_in_error(self, key_path):
+        kf = self._two_slots_one_bad(key_path)
+        with pytest.raises(CipherError, match="'bad'"):
+            kf.unlock(password="pw2")
+
+    def test_list_protectors_with_corrupt_slot(self, key_path):
+        kf = self._two_slots_one_bad(key_path)
+        assert {p["label"] for p in kf.list_protectors()} == {"good", "bad"}
 
 
 class TestHardware:

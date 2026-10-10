@@ -29,7 +29,7 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.16.1`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.16.2`; license is Apache-2.0; requires Python >= 3.11.
 
 Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`. Support/
 advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
@@ -65,7 +65,7 @@ advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
   - `Atom.find_one(text)` → `Atom`
   - Subclasses can override `WAY_REGEX` / `TIME_REGEX` / `SPACE_REGEX`
 - **Toml**: Minimal TOML read/write wrapper (`Toml.read(path)`,
-  `Toml.write(path, data)`); read uses stdlib `tomllib`, write uses a small
+  `Toml.write(path, data)`, `Toml.dumps(data)`); read uses stdlib `tomllib`, write uses a small
   built-in serializer (no external TOML writer dependency)
 - **Settings** (`core/settings.py`): Configuration constants resolved from
   (in order) environment variable `MJOOLN__<group>__<name>`, then
@@ -154,6 +154,9 @@ advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
   `derive()`, `is_available()`); prompts for touch/PIN on the device
 - All methods raise `CipherError` with an install hint if the optional
   dependency is not installed
+- scrypt cost read from untrusted envelopes/key files is capped (1 GiB
+  memory, `log2_n <= 20`); `KeyFile.unlock()` falls back to the next slot
+  when one is malformed (all malformed input raises `CipherError`)
 
 ### Optional dependencies
 | Extra | Package | Enables |

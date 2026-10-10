@@ -34,6 +34,9 @@ Cipher.decrypt_with_password(encrypted, "correct horse")
 # b'hello'
 ```
 
+The scrypt cost stored in an envelope is capped (1 GiB memory,
+`log2_n <= 20`), so a hostile `.mjc` file cannot exhaust memory.
+
 ## `KeyFile` and `MasterKey`
 
 Enterprise-style key management: a master key stored encrypted in a
@@ -65,9 +68,13 @@ kf = KeyFile.create("~/.mjooln/master.mjk", hardware=True)  # touch key
 master = kf.unlock()                                        # touch key
 ```
 
-Enrollment and unlock prompt for touch (and PIN, if the device has
-one). Any FIDO2 authenticator with `hmac-secret` works, e.g. the
-YubiKey 5 series.
+Enrollment and unlock prompt for touch. Hardware slots are
+*possession + touch*: user verification (PIN) is not requested by
+default, so anyone holding the key file **and** the device can unlock
+it. Pair a hardware slot with a password slot if a knowledge factor is
+wanted. `pin=` is only used if the authenticator itself enforces user
+verification. Any FIDO2 authenticator with `hmac-secret` works, e.g.
+the YubiKey 5 series.
 
 If the `cryptography` package isn't installed, `Cipher`, `MasterKey`
 and `KeyFile` methods raise `CipherError` with an install hint rather
