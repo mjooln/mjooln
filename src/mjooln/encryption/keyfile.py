@@ -357,12 +357,13 @@ class KeyFile:
         )
         credential = _unb64(hardware_data.get("credential_id", ""))
         salt = _unb64(hardware_data.get("salt", ""))
-        return hw.derive(
-            credential,
-            salt,
-            pin=pin,
-            user_verification=hardware_data.get("uv", hw.DEFAULT_UV),
-        )
+        uv = hardware_data.get("uv")
+        if not isinstance(uv, str) or not uv:
+            raise CipherError(
+                f"Invalid key file: missing user verification mode "
+                f"in slot {label!r}"
+            )
+        return hw.derive(credential, salt, pin=pin, user_verification=uv)
 
     # -- format read/write -------------------------------------------------
 

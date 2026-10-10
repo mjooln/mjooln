@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [v0.17.0]
+
+### Breaking changes
+
+- Hardware slots in key files must now carry a `hardware.uv` field
+  (`"discouraged"` for all slots enrolled so far). Slots without it fail
+  to unlock with a `CipherError`; add `uv = "discouraged"` to the slot's
+  `hardware` table or re-enroll. Password slots are unaffected.
+
 ## [v0.16.2]
 
 ### Security
