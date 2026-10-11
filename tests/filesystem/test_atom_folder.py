@@ -236,7 +236,7 @@ class TestAtomFolderCollision:
         from mjooln.core import Atom
 
         bogus_atom = Atom("shared_name")
-        (folder_b / AtomFolder._MARKER).file(str(bogus_atom)).write(
+        (folder_b / AtomFolder._MARKER).file(f"{bogus_atom}.path").write(
             str(folder_b)
         )
 
@@ -256,7 +256,7 @@ class TestAtomFolderRegistryTrimming:
             for i in range(AtomFolder._MAX_REGISTRY_FILES + 3)
         ]
         for atom in atoms:
-            registry.file(str(atom)).write(str(root))
+            registry.file(f"{atom}.path").write(str(root))
 
         latest = AtomFolder._latest_atom_file(registry)
 
@@ -324,3 +324,93 @@ class TestAtomFolderWay:
 
         assert af2.atom == af1.atom
         assert af2.way == "my_tag"
+
+
+class TestAtomFolderRegistryFiles:
+    def test_registry_files_have_path_extension(self, root):
+        folder = root / "my_store"
+        folder.create()
+        af = AtomFolder.make(folder)
+
+        local = list((folder / AtomFolder._MARKER).atom_files())
+        central = list(AtomFolder._central_registry("my_store").atom_files())
+        assert [f.extension for f in local] == ["path"]
+        assert [f.extension for f in central] == ["path"]
+        assert local[0].read().strip() == str(folder)
+        assert central[0].name == local[0].name
+        assert af.atom == local[0].atom
+
+    def test_bare_atom_files_are_ignored(self, root):
+        from mjooln.core import Atom
+
+        registry = root / "registry"
+        registry.create()
+        registry.file(str(Atom("my_store"))).touch()
+
+        assert AtomFolder._latest_atom_file(registry) is None
+
+    def test_extension_filter(self, root):
+        from mjooln.core import Atom
+
+        registry = root / "registry"
+        registry.create()
+        registry.file(f"{Atom('my_store')}.toml").write("a = 1")
+
+        assert AtomFolder._latest_atom_file(registry, "path") is None
+        assert AtomFolder._latest_atom_file(registry) is not None
+
+    def test_collision_detected_by_central_path(self, root, tmp_path):
+        folder_a = root / "shared_name"
+        folder_a.create()
+        AtomFolder.make(folder_a)
+        # Same way, different folder: a second marker with no local path file
+        other_root = Folder(str(tmp_path / "other_root"))
+        other_root.create()
+        folder_b = other_root / "shared_name"
+        folder_b.create()
+        (folder_b / AtomFolder._MARKER).create()
+
+        with pytest.raises(AtomFolderError, match="collision"):
+            AtomFolder(folder_b)
+
+
+class TestAtomFolderOpaqueConfig:
+    """A local registry file with a non-path extension is configuration."""
+
+    @pytest.fixture
+    def config_folder(self, root):
+        from mjooln.core import Atom
+
+        folder = root / "my_store"
+        folder.create()
+        af = AtomFolder.make(folder)
+        marker = folder / AtomFolder._MARKER
+        config = marker.file(f"{Atom(af.way, af.atom.space)}.toml")
+        config.write('extension = "json"\n')
+        return folder, af, config
+
+    def test_open_keeps_config_as_identity(self, config_folder):
+        folder, af, config = config_folder
+        reopened = AtomFolder(folder)
+        assert reopened.way == "my_store"
+        assert reopened.atom.way == af.way
+
+    def test_search_returns_config_folder_as_atom_folder(
+        self, root, config_folder
+    ):
+        found = AtomFolder.search(root)
+        assert [f.way for f in found] == ["my_store"]
+        assert isinstance(found[0], AtomFolder)
+
+    def test_empty_preserves_config_and_history(self, config_folder):
+        folder, af, config = config_folder
+        marker = folder / AtomFolder._MARKER
+        before = {f.name: f.read() for f in marker.atom_files()}
+        af.file("data.txt").write("hello")
+
+        af.empty()
+
+        assert not folder.file("data.txt").exists()
+        after = {f.name: f.read() for f in marker.atom_files()}
+        assert after == before
+        assert AtomFolder(folder).way == "my_store"

@@ -9,7 +9,7 @@ import logging
 
 from mjooln.core import Atom, AtomFolderError
 from mjooln.core import settings
-from .file import File
+from .atom_file import AtomFile
 from .folder import Folder
 
 _logger = logging.getLogger(__name__)
@@ -34,11 +34,16 @@ class AtomFolder(Folder):
     Since AtomFolder extends Folder, it behaves like one -- list(), file(),
     walk(), etc. all work directly on it, and the hidden ``.atom``
     marker folder is excluded from listings like any other hidden entry.
+
+    Registry files are atom files with the ``path`` extension, holding the
+    folder's path. A local registry file with any other extension is
+    opaque configuration (e.g. an AtomStore's), and is not read as a path.
     """
 
     WORD = "atom"
     _MARKER = "." + WORD
     _MAX_REGISTRY_FILES = 10
+    _PATH_EXTENSION = "path"
 
     def __init__(self, folder: Folder | str):
         self._registry = self / self._MARKER
@@ -64,10 +69,19 @@ class AtomFolder(Folder):
         return Folder(settings.HOME) / cls.WORD / way
 
     @staticmethod
-    def _latest_atom_file(folder: Folder) -> "File | None":
+    def _latest_atom_file(
+        folder: Folder, extension: str | None = None
+    ) -> "AtomFile | None":
         """Return the most recent atom file in ``folder``, trimming any
-        excess beyond ``_MAX_REGISTRY_FILES``. Returns None if empty."""
-        fis = list(folder.atom_files())
+        excess beyond ``_MAX_REGISTRY_FILES``. Only files with a data
+        extension count (bare atoms carry no content), optionally
+        restricted to *extension*. Returns None if there are none."""
+        fis = [
+            fi
+            for fi in folder.atom_files()
+            if fi.extension is not None
+            and (extension is None or fi.extension == extension)
+        ]
         if not fis:
             return None
         fis.sort()
@@ -82,22 +96,27 @@ class AtomFolder(Folder):
     @staticmethod
     def _write_atom(folder: Folder, atom: Atom, path: str) -> None:
         """Write a new registry file recording atom -> path."""
-        folder.file(str(atom)).write(path)
+        AtomFile.build(
+            folder, atom, data_extension=AtomFolder._PATH_EXTENSION
+        ).write(path)
 
     def _read_local_atom(self) -> "Atom | None":
         """Read and validate the atom from the local registry, or None
         if missing/stale. The atom's way is this atom folder's identity,
-        which may differ from the folder's path name."""
+        which may differ from the folder's path name. Only a ``path``
+        file is checked against this folder's path; any other extension
+        is configuration and trusted as is."""
         regfile = self._latest_atom_file(self._registry)
         if regfile is None:
             return None
-        path = regfile.read().strip()
-        if path != str(self):
-            _logger.warning(
-                f"Atom folder registry file {regfile.name} has path {path} "
-                f"but atom folder is {self}."
-            )
-            return None
+        if regfile.extension == self._PATH_EXTENSION:
+            path = regfile.read().strip()
+            if path != str(self):
+                _logger.warning(
+                    f"Atom folder registry file {regfile.name} has path "
+                    f"{path} but atom folder is {self}."
+                )
+                return None
         return Atom(regfile.stub)
 
     def _get_atom(self) -> Atom:
@@ -121,7 +140,9 @@ class AtomFolder(Folder):
 
         central_registry = self._central_registry(atom.way)
         central_registry.touch()
-        central_file = self._latest_atom_file(central_registry)
+        central_file = self._latest_atom_file(
+            central_registry, self._PATH_EXTENSION
+        )
         if central_file is None:
             _logger.debug(
                 f"Central atom folder registry empty for {atom.way}. "
@@ -129,13 +150,13 @@ class AtomFolder(Folder):
             )
             self._write_atom(central_registry, atom, str(self))
         else:
-            central_atom = Atom(central_file.stub)
-            if central_atom != atom:
+            central_path = central_file.read().strip()
+            if central_path != str(self):
                 raise AtomFolderError(
                     f"Central atom folder registry file {central_file.name} "
-                    f"has atom {central_file.stub} but atom folder atom is "
-                    f"{atom}. Central registry should match the atom folder "
-                    f"registry. This may indicate a way collision. Please "
+                    f"has path {central_path} but atom folder is {self}. "
+                    f"The way '{atom.way}' is registered to another "
+                    f"folder. This may indicate a way collision. Please "
                     f"check your atom folder and central registry."
                 )
 
@@ -181,7 +202,9 @@ class AtomFolder(Folder):
                 f"underscores, and must not start or end with an "
                 f"underscore. Way is: {way!r}."
             )
-        existing = cls._latest_atom_file(cls._central_registry(way))
+        existing = cls._latest_atom_file(
+            cls._central_registry(way), cls._PATH_EXTENSION
+        )
         if existing is not None:
             raise AtomFolderError(
                 f"Atom folder way '{way}' is already registered to "
@@ -213,21 +236,28 @@ class AtomFolder(Folder):
 
     def empty(self):
         """Recursively delete all contents of the atom folder, like
-        Folder.empty(), but preserve atom folder status: the atom is
-        restored from the central registry afterward, since
-        Folder.empty() would otherwise also wipe the ``.atom`` marker."""
+        Folder.empty(), but preserve atom folder status: the local
+        registry files (including any configuration) are restored
+        afterward, since Folder.empty() would otherwise also wipe the
+        ``.atom`` marker."""
         central_registry = self._central_registry(self._atom.way)
-        central_file = self._latest_atom_file(central_registry)
-        if central_file is None or Atom(central_file.stub) != self._atom:
+        central_file = self._latest_atom_file(
+            central_registry, self._PATH_EXTENSION
+        )
+        if central_file is None or central_file.read().strip() != str(self):
             raise AtomFolderError(
                 f"Cannot empty atom folder {self}: central registry entry "
-                f"is missing or does not match this atom folder's atom. "
+                f"is missing or does not point to this atom folder. "
                 f"Refusing to empty, to avoid losing the atom folder's "
                 f"identity."
             )
+        snapshot = {
+            fi.name: fi.read(mode="rb") for fi in self._registry.atom_files()
+        }
         super().empty()
         self._registry.create()
-        self._write_atom(self._registry, self._atom, str(self))
+        for name, data in snapshot.items():
+            self._registry.file(name).write(data, mode="wb")
 
     @classmethod
     def ways(cls) -> list[str]:
@@ -255,7 +285,7 @@ class AtomFolder(Folder):
         central_registry = cls._central_registry(way)
         if not central_registry.exists():
             return None
-        regfile = cls._latest_atom_file(central_registry)
+        regfile = cls._latest_atom_file(central_registry, cls._PATH_EXTENSION)
         if regfile is None:
             raise AtomFolderError(
                 f"Central atom folder registry is empty for way: {way}. This may indicate a problem with your atom folder registry."

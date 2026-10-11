@@ -31,7 +31,8 @@ class AtomFile(File):
 
     A bare ``<atom>`` (no extensions) is valid, but then it can carry
     neither compression nor encryption -- there is no data extension to
-    anchor them to.
+    anchor them to. By convention it also has no contents: an extension
+    means there is content, and says how to read it. This is not enforced.
 
     Constructing an ``AtomFile`` from a name that doesn't match this
     grammar raises ``FileError``.

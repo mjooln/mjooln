@@ -84,7 +84,11 @@ rules, store policy). Enforced by `Atom.WAY_REGEX`; `atom.strands` and
   way).
 - `AtomFolder` identities live in a central registry at
   `~/.mjooln/atom/<way>`. Its mechanics are deliberately kept simple for
-  now; see the `revisit` skill before refactoring them.
+  now; see the `revisit` skill before refactoring them. Registry files are
+  `<atom>.path` holding the folder's path; identity is the way.
+- An `AtomFile` without an extension has no contents (hidden or not); an
+  extension means there is content, and says how to handle it. Convention
+  only, not enforced; see the `revisit` skill.
 
 ### Optional dependencies
 | Extra | Package | Enables |
