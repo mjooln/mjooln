@@ -1,7 +1,7 @@
 # `mjooln.filesystem`
 
-File and folder handling: `Path`, `Folder`, `File`, `AtomFolder`, plus the
-`Serializer` and `Compressor` helpers used internally by `File`.
+File and folder handling: `Path`, `Folder`, `File`, `AtomFile`, `AtomFolder`,
+plus the `Serializer` and `Compressor` helpers used internally by `File`.
 
 ## `Path`
 
@@ -34,8 +34,9 @@ for tmp in [Folder.temp()]:          # or: with Folder.temp_context() as tmp:
     ...
 ```
 
-`Folder.atom_files()` / `Folder.atoms()` yield only the files whose stub
-(name minus extensions) matches `Atom` — useful for atom-organized storage.
+`Folder.atom_files()` yields `AtomFile` instances (files whose full name
+matches the `AtomFile` grammar) and `Folder.atoms()` the atoms they carry --
+useful for atom-organized storage.
 
 ## `File`
 
@@ -78,6 +79,29 @@ fi = fi.decrypt(key)
 `write()` also accept `password=`. Whole folders can be encrypted
 recursively with `Folder.encrypt(key)` / `Folder.decrypt(key)` (hidden
 entries such as `.git` are skipped).
+
+## `AtomFile`
+
+A `File` whose name is structurally an `Atom`, optionally followed by a
+data extension, a compression extension (`gz`/`bz2`/`xz`) and an
+encryption extension (`mjc`), in strict order -- e.g. `<atom>`,
+`<atom>.json`, `<atom>.json.gz.mjc`. A bare `<atom>` with no extensions is
+valid but cannot carry compression or encryption. Constructing one from a
+name that doesn't match the grammar raises `FileError`.
+
+```python
+from mjooln import Atom, AtomFile
+
+fi = AtomFile.build(fo, Atom("sensor"), data_extension="json")
+fi.atom          # the Atom the name is built from
+fi.extension     # 'json' -- the data extension only, never gz/mjc
+fi.compression   # 'gz' / 'bz2' / 'xz' or None
+fi.encryption    # 'mjc' or None
+AtomFile.matches(fi.name)   # validity check without constructing
+```
+
+`extension` overrides `File.extension`, which returns the last extension
+regardless of whether it is a compression or encryption suffix.
 
 ## `AtomFolder`
 

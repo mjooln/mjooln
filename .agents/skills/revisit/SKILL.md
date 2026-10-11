@@ -1,0 +1,59 @@
+---
+name: revisit
+description: Periodic review of deliberately deferred design decisions and recurring maintenance (encryption hardening). Use when the user asks to "revisit", check the watch list, see what is due, or review whether deferred refactors (AtomFile/AtomFolder/registry, Atom formats, AtomStore) are now justified by actual usage.
+---
+
+# Revisit
+
+Design decisions deferred until usage proves them necessary, plus recurring maintenance. Each item has a `Last reviewed` date and a `Cadence` or trigger. Review state lives in this file so it is versioned with the repo and works with any agent.
+
+## How to run
+
+1. Compare today's date with each item's `Last reviewed` and `Cadence`. List what is due.
+2. For decision items, check the triggers against the current code and recent work, then report: triggered, not triggered, or unclear (with evidence). Do not refactor unless asked.
+3. For items marked `Escalate`, do not perform the work. Report that it is due and tell the user to run it with a state-of-the-art model.
+4. After a review the user confirms, update `Last reviewed`, add findings, remove resolved items, add new deferrals.
+
+## Watch list
+
+### AtomFile / AtomFolder / registry
+
+Last reviewed: never (added 2026-10-11). Trigger-based, no fixed cadence.
+
+Current state: `AtomFolder._latest_atom_file` (`src/mjooln/filesystem/atom_folder.py`) picks the latest atom file and trims excess registry files on read. Registry lifecycle (local vs. central, repair, collision detection) lives in `AtomFolder._get_atom`. `AtomFile` is only a validated atom name. Kept this way on purpose until AtomStore gives real usage experience. See `docs/ATOM_FILE_REVISIT.md`.
+
+Triggers to refactor:
+
+- Store needs to keep history, so trimming in the getter becomes wrong.
+- Concurrent reads make the getter's deletes racy.
+- A second consumer needs "latest atom file in a folder". Extract `AtomFile` classmethods (pick one or many from a folder).
+- Registry logic grows beyond `AtomFolder`. Extract a separate registry class with `AtomFolder` as a client.
+
+Check: grep for callers of `_latest_atom_file` and `atom_files()`, and whether the store touches the registry or `.atom` mechanics.
+
+### Atom time and space formats
+
+Last reviewed: never (added 2026-10-11). Trigger-based, no fixed cadence.
+
+Current state (`src/mjooln/core/atom.py`): the default space is a full UUID4 (uppercase, underscores for hyphens). Space, time and way grammar are overridable by subclass via `SPACE_REGEX` / `TIME_REGEX` / `WAY_REGEX` and the `_default_space`, `_coerce_*` hooks. Time has one fixed family of formats (`TIME_FORMATS`: microsecond, second and date-only precision, always UTC). Undecided whether to open this up further or keep it closed for now.
+
+Questions to answer from real usage:
+
+- Does anyone (store, user code) subclass `Atom` to change the space? If so, is the hook surface enough, or does it need a first-class option?
+- Is a non-default time format (e.g. different precision or timezone handling) actually needed, or are the three precisions enough? Time is the riskier one to open: it determines sort order and string matching in `Atom.find`.
+- Does the store depend on the default space being a UUID (uniqueness guarantee)? Custom spaces may weaken that.
+- Are the subclass hooks used in tests or code anywhere, or only exist speculatively? Unused flexibility is a candidate for removal or for freezing as-is.
+
+Check: grep for `Atom)` subclasses, `SPACE_REGEX`, `TIME_REGEX`, `_default_space`, `_coerce_` outside `atom.py`.
+
+### Encryption hardening
+
+Last reviewed: 2026-10-10 (v0.17.0 hardening: scrypt parameter caps, atomic key file writes, malformed input handling, hardware `uv` field). Cadence: every 3 months, or sooner when `cryptography` or `fido2` publish a security advisory or major release. Escalate: this needs a state-of-the-art model.
+
+Scope: `src/mjooln/encryption/` (`cipher.py`, `keyfile.py`, `hardware.py`) and the `File`/`Folder` encrypt paths that use it.
+
+If due, only report it and recommend a dedicated hardening session with the strongest available model. That session should start fresh: a full independent security review of the scope, without a checklist or the previous findings, so it is not anchored to what was found before. Previous hardening is visible in the git history and `CHANGELOG.md` if needed afterwards, e.g. to confirm earlier fixes have not regressed.
+
+### Principle
+
+Some inelegant mechanics at the bottom are acceptable. Prefer landing the store and learning from usage over abstracting early.

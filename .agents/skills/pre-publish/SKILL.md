@@ -1,0 +1,147 @@
+---
+name: pre-publish
+description: >
+  Pre-publish checklist for mjooln. Use when preparing a release or when
+  the user asks for pre-publish checks: tests, version, readme, exports,
+  dependencies, lint, logging, and docstrings.
+---
+
+Run the following pre-publish checks for the mjooln package and report
+findings for each step. Fix issues where possible; flag anything that
+needs manual review.
+
+## 1. Tests
+
+Run the full test suite and report pass/fail count:
+
+```
+uv run pytest tests/ -q
+```
+
+All tests must pass before publishing. Tests that need the optional
+packages (`cryptography`, `fido2`, `pyyaml`) run in the dev environment
+(`make sync`); hardware tests must not require a physical key.
+
+CI also runs the suite on Python 3.11-3.14 (see `.gitlab-ci.yml`); flag
+any syntax or stdlib use newer than 3.11.
+
+## 2. Version and changelog
+
+- Check `version` in `pyproject.toml`
+- Confirm it is bumped relative to the previously published version
+- Semver convention: patch for fixes, minor for new features, major for
+  breaking changes (while at 0.x, breaking changes bump the minor)
+- `CHANGELOG.md`: the `[Unreleased]` entries are moved under a heading for
+  the new version, and the version matches `pyproject.toml`
+- `AGENTS.md` mentions the current version; update it if stale
+
+## 3. Public API exports
+
+Verify that `src/mjooln/__init__.py` exports everything a user would
+expect at the top level, and that `__all__` matches the imports.
+Cross-check against the modules:
+- `core/`: Atom, Toml, and the exception hierarchy (`MjoolnException`,
+  `CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
+  `AtomFolderError`)
+- `filesystem/`: Path, Folder, File, AtomFile, AtomFolder, Serializer,
+  Compressor
+- `encryption/`: Cipher, MasterKey, KeyFile
+
+Check that each new exception class in `core/exception.py` is exported
+and covered by `tests/core/test_exception.py`. Flag anything exported
+that no longer exists, or anything missing that should be there.
+
+## 4. Optional dependencies
+
+Confirm that the third-party packages (`cryptography`, `fido2`,
+`pyyaml`) are listed under `[project.optional-dependencies]` only (not in
+`dependencies`), that `all` covers every extra, and that the dev
+dependency group includes them for testing.
+
+Confirm the guards raise a helpful install hint if the package is
+missing, and that `import mjooln` works without any extra installed:
+- `_require_cryptography()` in `encryption/cipher.py` (raises
+  `CipherError`)
+- `_require_fido2()` in `encryption/hardware.py`
+- `_require_yaml()` in `filesystem/serializer.py` (raises `ImportError`)
+
+## 5. README
+
+Read `README.md` and check:
+- Description matches current functionality
+- Install instructions are correct (including optional extras)
+- Any code examples are still valid given the current API (run them
+  where practical)
+- No references to removed or renamed APIs
+- The module list matches `src/mjooln/` and links to existing module
+  READMEs; those READMEs and `AGENTS.md` still match the code
+- Links to `docs/` files point at files that exist
+
+Flag outdated sections for manual review.
+
+## 6. Lint, format and types
+
+Run the same checks as CI:
+
+```
+make ci-lint
+make ci-format
+make typecheck
+```
+
+Report any violations. Auto-fix lint and format issues if safe to do so
+(`make lint`, `make format`). Never skip or loosen the checks.
+
+## 7. pyproject.toml sanity
+
+Confirm:
+- `requires-python` is `>=3.11`, and the Python classifiers cover
+  3.11-3.14 as tested in CI
+- `license` is `Apache-2.0`
+- `classifiers` includes the Apache license classifier
+- `[project.urls]` has a repository link
+- No stale keywords (e.g. ones for features that no longer exist)
+- `py.typed` is present in `src/mjooln/`
+- `uv build` succeeds and the sdist/wheel contain `py.typed` and the
+  `README.md`
+
+## 8. Logging
+
+Scan all source files under `src/mjooln/` and verify:
+- Debug logging is present at meaningful points (class init, key
+  operations, error paths) — not absent, not excessive
+- Log messages are short and clear; structured data goes in the `extra`
+  kwarg, but including a variable inline in the message string is fine
+  when it aids readability (e.g. `log.debug(f"Loading {path}")`)
+- Modules use `logging.getLogger(__name__)` (or a class-level logger),
+  never the root logger or `logging.basicConfig`
+- No `print()` statements used for diagnostic output (the touch prompt
+  in `encryption/hardware.py` is intentional user interaction)
+- No log calls inside tight loops that would flood output at DEBUG level
+- No secrets (keys, passwords, decrypted content) in log messages
+
+Flag any module that has no logging where it would be expected, and any
+module that logs excessively.
+
+## 9. Inline documentation
+
+Scan all public classes, methods, and functions in `src/mjooln/` and
+verify that each has a docstring. The bar is:
+- Short and clear — one sentence is enough for obvious cases
+- Describes what the thing does, not how it does it
+- Parameters and return values documented when non-obvious
+- No wall-of-text docstrings; trim where they are longer than needed
+
+Flag anything that is missing a docstring or has a docstring that is
+misleading, outdated, or excessively long.
+
+## 10. Agent file integrity
+
+Run the `agent-file-audit` skill and report its findings. Also confirm
+that the built sdist and wheel do not contain agent files (`.agents/`,
+`.claude/`, `AGENTS.md`, `CLAUDE.md`) unless that is intended.
+
+## 11. Summary
+
+Provide a short pass/fail summary table for all checks, and list
+any items requiring manual action before publishing.
