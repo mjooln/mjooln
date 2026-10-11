@@ -42,6 +42,7 @@ class AtomStoreConfig:
             )
 
     def dumps(self) -> str:
+        """The configuration as a TOML string."""
         data: dict[str, object] = {"extension": self.extension}
         if self.compression is not None:
             data["compression"] = self.compression
@@ -49,6 +50,8 @@ class AtomStoreConfig:
 
     @classmethod
     def from_file(cls, file: AtomFile) -> "AtomStoreConfig":
+        """Read a configuration from a TOML *file*. Raises AtomStoreError
+        if it is malformed, has unknown keys or is invalid."""
         try:
             data = Toml.read(file)
         except tomllib.TOMLDecodeError as e:
@@ -137,6 +140,7 @@ class AtomStore:
         except BaseException:
             af.unmake()
             raise
+        _logger.debug(f"Made atom store {af.way} at {af}")
         return cls(af)
 
     @classmethod
@@ -240,6 +244,7 @@ class AtomStore:
             file.write(data, mode="wb")
         else:
             file.write(data)
+        _logger.debug(f"Stored {atom} in {self}")
         return atom
 
     def fetch(self, atom: Atom, binary: bool = False) -> Any:
@@ -263,3 +268,4 @@ class AtomStore:
         if file is None:
             raise AtomStoreError(f"Not stored in {self}: {atom}")
         file.delete()
+        _logger.debug(f"Removed {atom} from {self}")

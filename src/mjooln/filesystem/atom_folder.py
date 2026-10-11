@@ -93,6 +93,7 @@ class AtomFolder(Folder):
         self._latest_atom_file(self._registry)
         self._latest_atom_file(central_registry, self._PATH_EXTENSION)
         self._atom = atom
+        _logger.debug(f"Wrote config revision {regfile.name} for {self}")
         return regfile
 
     @classmethod

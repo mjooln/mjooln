@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.18.0]
+
 ### Added
 
 - `AtomStore` (new `mjooln.store` module): an atom folder with a TOML
@@ -28,6 +30,10 @@
   latest. A local registry file with a non-`path` extension is treated as
   opaque configuration.
 - Convention: an `AtomFile` without an extension has no contents.
+- `AtomStore` and `AtomFolder.write_config()` log at debug level.
+- README: `AtomStore` in the intro and a quickstart.
+- Docstrings for `settings.create_default_config_file()` and
+  `settings.create_default_env_file()`.
 
 ## [v0.17.0]
 
