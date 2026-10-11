@@ -6,7 +6,7 @@ allowed-tools: Bash(git add *), Bash(git commit *), Bash(git fetch origin master
 
 # Execute plan
 
-Carries out an existing plan with small, verified commits. This skill is the only place where committing is pre-approved, so stay strictly inside the limits below. Harnesses that ignore `allowed-tools` will simply prompt for each commit; that is fine.
+Carries out an existing plan with small, verified commits. Committing is pre-approved only in this skill and in `pre-publish` (for its own fixes), so stay strictly inside the limits below. Harnesses that ignore `allowed-tools` will simply prompt for each commit; that is fine.
 
 ## Preconditions
 
