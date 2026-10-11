@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- `AtomStore` (new `mjooln.store` module): an atom folder with a TOML
+  configuration (`extension`, optional `compression`) kept as revisions
+  in its `.atom` registry. So far `make`, `get`, `search` and
+  `config`; reading and writing data is not implemented yet.
+- `AtomStoreError`.
+- `AtomFile.is_data_extension()`.
+- `AtomFolder.config_file` and `AtomFolder.write_config()`.
+
 ### Breaking changes
 
 - `AtomFolder` registry files (local `.atom/` and central

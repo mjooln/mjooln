@@ -63,6 +63,38 @@ class AtomFolder(Folder):
         from the folder's path name (``self.name``)."""
         return self._atom.way
 
+    @property
+    def config_file(self) -> "AtomFile | None":
+        """The latest local registry file holding configuration (any
+        extension but ``path``), or None if the latest revision is a
+        plain path file."""
+        regfile = self._latest_atom_file(self._registry)
+        if regfile is None or regfile.extension == self._PATH_EXTENSION:
+            return None
+        return regfile
+
+    def write_config(self, extension: str, content: str) -> "AtomFile":
+        """Record a new configuration revision: a local registry file with
+        the same way and space as this atom folder but a new time, and a
+        matching path file in the central registry. History is kept up to
+        ``_MAX_REGISTRY_FILES`` revisions. *extension* says how the
+        content is to be read, and cannot be ``path``."""
+        if extension == self._PATH_EXTENSION or not (
+            AtomFile.is_data_extension(extension)
+        ):
+            raise AtomFolderError(
+                f"Invalid configuration extension: {extension!r}"
+            )
+        atom = Atom(self._atom.way, self._atom.space)
+        regfile = AtomFile.build(self._registry, atom, extension)
+        regfile.write(content)
+        central_registry = self._central_registry(atom.way)
+        self._write_atom(central_registry, atom, str(self))
+        self._latest_atom_file(self._registry)
+        self._latest_atom_file(central_registry, self._PATH_EXTENSION)
+        self._atom = atom
+        return regfile
+
     @classmethod
     def _central_registry(cls, way: str) -> Folder:
         """The central registry folder for an atom folder way."""

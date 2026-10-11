@@ -414,3 +414,51 @@ class TestAtomFolderOpaqueConfig:
         after = {f.name: f.read() for f in marker.atom_files()}
         assert after == before
         assert AtomFolder(folder).way == "my_store"
+
+
+class TestAtomFolderWriteConfig:
+    @pytest.fixture
+    def af(self, root):
+        folder = root / "my_store"
+        folder.create()
+        return AtomFolder.make(folder)
+
+    def test_no_config_initially(self, af):
+        assert af.config_file is None
+
+    def test_write_config_creates_revision(self, af):
+        before = af.atom
+        regfile = af.write_config("toml", "a = 1\n")
+
+        assert af.config_file == regfile
+        assert regfile.read() == "a = 1\n"
+        assert af.atom.way == before.way
+        assert af.atom.space == before.space
+        assert af.atom.time > before.time
+        assert AtomFolder(af).atom == af.atom
+
+    def test_write_config_adds_central_path_file(self, af):
+        af.write_config("toml", "a = 1\n")
+
+        central = AtomFolder._latest_atom_file(
+            AtomFolder._central_registry(af.way), "path"
+        )
+        assert central is not None
+        assert central.atom == af.atom
+        assert central.read().strip() == str(af)
+
+    def test_write_config_keeps_history_up_to_max(self, af):
+        for i in range(AtomFolder._MAX_REGISTRY_FILES + 3):
+            af.write_config("toml", f"a = {i}\n")
+
+        local = list((af / AtomFolder._MARKER).atom_files())
+        assert len(local) <= AtomFolder._MAX_REGISTRY_FILES
+        assert af.config_file is not None
+        assert af.config_file.read() == (
+            f"a = {AtomFolder._MAX_REGISTRY_FILES + 2}\n"
+        )
+
+    @pytest.mark.parametrize("ext", ["path", "gz", "Bad"])
+    def test_write_config_rejects_invalid_extension(self, af, ext):
+        with pytest.raises(AtomFolderError):
+            af.write_config(ext, "x")

@@ -48,6 +48,9 @@ before changing a module; this file only holds the map and the invariants.
 - `encryption/` ([README](src/mjooln/encryption/README.md)) -- `Cipher`,
   `MasterKey`, `KeyFile`, FIDO2 hardware helpers. See the `encryption-dev`
   skill before changing it.
+- `store/` ([README](src/mjooln/store/README.md)) -- `AtomStore`: an
+  atom folder with a TOML configuration, held by composition (a store is
+  not a path). Config revisions live in the `.atom` registry.
 
 ### Naming grammar (word, strand, way)
 

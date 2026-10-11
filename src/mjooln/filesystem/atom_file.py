@@ -94,17 +94,23 @@ class AtomFile(File):
             )
 
         if data_extension is not None:
-            if (
-                not _DATA_EXTENSION_RE.fullmatch(data_extension)
-                or data_extension in Compressor.COMPRESSIONS
-                or data_extension == Cipher.EXTENSION
-            ):
+            if not cls.is_data_extension(data_extension):
                 raise FileError(
                     f"Not a valid AtomFile name (invalid data extension "
                     f"{data_extension!r}): {name!r}"
                 )
 
         return atom, data_extension, compression, encryption
+
+    @classmethod
+    def is_data_extension(cls, extension: str) -> bool:
+        """True if *extension* is a valid data extension: strand grammar,
+        and not a compression or encryption extension."""
+        return (
+            _DATA_EXTENSION_RE.fullmatch(extension) is not None
+            and extension not in Compressor.COMPRESSIONS
+            and extension != Cipher.EXTENSION
+        )
 
     @classmethod
     def matches(cls, name: str) -> bool:

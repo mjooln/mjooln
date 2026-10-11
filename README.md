@@ -106,6 +106,8 @@ list(fo.atom_files())  # -> [AtomFile(...)]
   — `Path`, `Folder`, `File`, `AtomFile`, `AtomFolder`, `Serializer`, `Compressor`
 - [`encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md)
   — `Cipher`, `MasterKey`, `KeyFile` (optional, `pip install mjooln[encryption]`)
+- [`store`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/store/README.md)
+  — `AtomStore`
 
 See [`docs/PRINCIPLES.md`](docs/PRINCIPLES.md) for the design rationale
 behind the project.
