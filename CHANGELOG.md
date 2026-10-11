@@ -2,6 +2,39 @@
 
 ## [Unreleased]
 
+## [v0.18.0]
+
+### Added
+
+- `AtomStore` (new `mjooln.store` module): an atom folder with a TOML
+  configuration (`extension`, optional `compression`) kept as revisions
+  in its `.atom` registry. So far `make`, `get`, `search`, `config`,
+  `put`, `fetch`, `exists`, `remove` and time-ordered iteration.
+- `AtomStoreError`.
+- `AtomFile.is_data_extension()`.
+- `AtomFolder.config_file` and `AtomFolder.write_config()`.
+
+### Breaking changes
+
+- `AtomFolder` registry files (local `.atom/` and central
+  `~/.mjooln/atom/<way>/`) are now `<atom>.path` instead of a bare
+  `<atom>`. Existing registries are not migrated; an `.atom` folder with
+  old-format files is repaired from the folder name on open, and old
+  central entries are ignored.
+- Atom folder identity is the way. A way collision is detected by the
+  central registry pointing at a different path, not by a differing atom.
+
+### Changed
+
+- `AtomFolder.empty()` restores all local registry files, not just the
+  latest. A local registry file with a non-`path` extension is treated as
+  opaque configuration.
+- Convention: an `AtomFile` without an extension has no contents.
+- `AtomStore` and `AtomFolder.write_config()` log at debug level.
+- README: `AtomStore` in the intro and a quickstart.
+- Docstrings for `settings.create_default_config_file()` and
+  `settings.create_default_env_file()`.
+
 ## [v0.17.0]
 
 ### Breaking changes

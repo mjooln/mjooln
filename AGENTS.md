@@ -31,9 +31,10 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.17.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.18.0`; license is Apache-2.0; requires Python >= 3.11.
 
-Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`. Support/
+Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`,
+`AtomStore`. Support/
 advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
 `Toml`, and the exception hierarchy. `Path` is exported (it's the base of
 `File`/`Folder`) but is internal plumbing, not part of the primary API.
@@ -48,6 +49,9 @@ before changing a module; this file only holds the map and the invariants.
 - `encryption/` ([README](src/mjooln/encryption/README.md)) -- `Cipher`,
   `MasterKey`, `KeyFile`, FIDO2 hardware helpers. See the `encryption-dev`
   skill before changing it.
+- `store/` ([README](src/mjooln/store/README.md)) -- `AtomStore`: an
+  atom folder with a TOML configuration, held by composition (a store is
+  not a path). Config revisions live in the `.atom` registry.
 
 ### Naming grammar (word, strand, way)
 
@@ -84,7 +88,11 @@ rules, store policy). Enforced by `Atom.WAY_REGEX`; `atom.strands` and
   way).
 - `AtomFolder` identities live in a central registry at
   `~/.mjooln/atom/<way>`. Its mechanics are deliberately kept simple for
-  now; see the `revisit` skill before refactoring them.
+  now; see the `revisit` skill before refactoring them. Registry files are
+  `<atom>.path` holding the folder's path; identity is the way.
+- An `AtomFile` without an extension has no contents (hidden or not); an
+  extension means there is content, and says how to handle it. Convention
+  only, not enforced; see the `revisit` skill.
 
 ### Optional dependencies
 | Extra | Package | Enables |

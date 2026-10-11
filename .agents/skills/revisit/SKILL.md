@@ -1,6 +1,6 @@
 ---
 name: revisit
-description: Periodic review of deliberately deferred design decisions and recurring maintenance (encryption hardening). Use when the user asks to "revisit", check the watch list, see what is due, or review whether deferred refactors (AtomFile/AtomFolder/registry, Atom formats, AtomStore) are now justified by actual usage.
+description: Periodic review of deliberately deferred design decisions and recurring maintenance (encryption hardening). Use when the user asks to "revisit", check the watch list, see what is due, or review whether deferred refactors (AtomFile/AtomFolder/registry, Atom formats, exception structure, AtomStore) are now justified by actual usage.
 ---
 
 # Revisit
@@ -45,6 +45,36 @@ Questions to answer from real usage:
 - Are the subclass hooks used in tests or code anywhere, or only exist speculatively? Unused flexibility is a candidate for removal or for freezing as-is.
 
 Check: grep for `Atom)` subclasses, `SPACE_REGEX`, `TIME_REGEX`, `_default_space`, `_coerce_` outside `atom.py`.
+
+### Exception structure
+
+Last reviewed: never (added 2026-10-11). Trigger-based, no fixed cadence.
+
+Current state (`src/mjooln/core/exception.py`): all exceptions inherit `MjoolnException` and the closest builtin. `CipherError`/`AtomError` are `ValueError`; `PathError`/`FolderError`/`FileError`/`AtomFolderError`/`AtomStoreError` are `OSError`. Each module has a single error class, and `AtomStoreError` is already used for several different failures (not a store, invalid config, invalid extension or compression). Undecided whether this per-class choice of builtin base, and one class per module, is the right long-term shape.
+
+Questions to answer from real usage:
+
+- Do callers catch by builtin base (`OSError`, `ValueError`) or by `MjoolnException`? If never by builtin, the dual inheritance is speculative.
+- Is an `OSError` base misleading for errors that are not I/O (policy violations, wrong extension, store/folder identity mismatch)?
+- Does the exception count (one per class) justify a flatter or more grouped hierarchy once `AtomStore` exists?
+- Does a module need subtypes so callers can tell failures apart without matching message text? For example `AtomStoreError` as the base, with `AtomStoreValidationError` (bad config, wrong extension on `put`/`fetch`, way not matching the store policy) as a subclass, and likely a validation family for the layout checks too. Candidates to split off are failures a caller would handle differently: invalid input vs. not a store vs. I/O failure. A validation subtype is naturally a `ValueError` rather than an `OSError`, which raises the base-class question above.
+- Is there a shared validation base across modules (`AtomError`, `CipherError` and the store ones), or does each module keep its own?
+
+Check: grep for `except` clauses on `MjoolnException` and its subclasses in `src/` and `tests/`, read `core/exception.py`, and look at which `raise AtomStoreError(...)` sites tests assert on with `match=` (a sign that the message is doing the job of a type).
+
+### Empty bare atom rule
+
+Last reviewed: never (added 2026-10-11). Trigger-based, no fixed cadence.
+
+Current state: the rule "an `AtomFile` with no extension has no contents (hidden or not); an extension means content, and says how to handle it" is documentation only. Nothing in `AtomFile` or `File` enforces it. The rule exists so that bare atom files can later act as markers, for example to trigger jobs. Registry files carry the `.path` extension to follow it.
+
+Triggers to enforce it in code:
+
+- Anything starts consuming bare atom files as triggers or markers.
+- A bare atom file with content is found in real use or a test, which means the rule is being broken silently.
+- `AtomFile` gets its own write path (for example through `AtomStore`), so one check covers it without overriding every `File.write*` method.
+
+Check: grep for writes to `AtomFile` or `AtomFile.build(...)` results without a data extension, and for any code reading a bare atom file's contents.
 
 ### Encryption hardening
 

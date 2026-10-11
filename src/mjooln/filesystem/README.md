@@ -86,7 +86,9 @@ A `File` whose name is structurally an `Atom`, optionally followed by a
 data extension, a compression extension (`gz`/`bz2`/`xz`) and an
 encryption extension (`mjc`), in strict order -- e.g. `<atom>`,
 `<atom>.json`, `<atom>.json.gz.mjc`. A bare `<atom>` with no extensions is
-valid but cannot carry compression or encryption. Constructing one from a
+valid but cannot carry compression or encryption. By convention a bare
+`<atom>` file has no contents (an extension means there is content, and
+says how to read it); this is not enforced. Constructing one from a
 name that doesn't match the grammar raises `FileError`.
 
 ```python
@@ -133,15 +135,19 @@ the hidden `.atom` marker folder is excluded from listings like any
 other hidden entry.
 
 `af.empty()` overrides `Folder.empty()`: it still recursively deletes
-everything in the folder, but restores the atom folder's identity from the
-central registry afterward (plain `Folder.empty()` would otherwise wipe
-the hidden `.atom` marker along with everything else). `af.unmake()`
+everything in the folder, but restores the local registry files afterward
+(plain `Folder.empty()` would otherwise wipe the hidden `.atom` marker
+along with everything else). `af.unmake()`
 only removes the local and central registry -- the folder and *all* of
 its contents, including any other hidden files, are left untouched.
 
 `AtomFolder.make()` raises `AtomFolderError` if the chosen way is already
 registered to a *different* folder — this guards against two unrelated
 folders silently colliding on the same way in the central registry.
+
+Registry files are atom files with the `path` extension (`<atom>.path`),
+containing the folder's path. A local registry file with any other
+extension is opaque configuration and is not read as a path.
 
 ## `Serializer` / `Compressor`
 

@@ -4,6 +4,7 @@ description: >
   Pre-publish checklist for mjooln. Use when preparing a release or when
   the user asks for pre-publish checks: tests, version, readme, exports,
   dependencies, lint, logging, and docstrings.
+allowed-tools: Bash(git add *), Bash(git commit *)
 ---
 
 Run the following pre-publish checks for the mjooln package and report
@@ -145,3 +146,18 @@ that the built sdist and wheel do not contain agent files (`.agents/`,
 
 Provide a short pass/fail summary table for all checks, and list
 any items requiring manual action before publishing.
+
+## 12. Commit the fixes
+
+Only when the checks above changed files, and only after steps 1 and 6
+pass on the final state. Committing is pre-approved here, within these
+limits:
+
+- Stage explicit file paths, never `git add -A` or `git add .`, and review
+  `git diff --staged` first. Do not stage anything unrelated to the
+  fixes, secrets or generated files.
+- One commit with a short imperative message in the style of `git log`
+  (for example `Prepare 0.18.0`).
+- Never push, amend, rebase, reset, force, tag, or use `--no-verify`.
+- Leave anything flagged for manual review uncommitted and in the report.
+- If verification fails, fix it first. Never commit a failing state.

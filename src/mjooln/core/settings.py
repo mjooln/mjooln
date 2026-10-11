@@ -103,6 +103,8 @@ def _toml_value(value) -> str:
 
 
 def create_default_config_file(overwrite: bool = False) -> None:
+    """Write the default configuration to the config file. Raises
+    FileExistsError if it exists, unless *overwrite*."""
     if not overwrite and os.path.exists(_CONFIG_FILE):
         raise FileExistsError(
             f"Configuration file already exists: {_CONFIG_FILE}; "
@@ -116,6 +118,8 @@ def create_default_config_file(overwrite: bool = False) -> None:
 def create_default_env_file(
     path: str = ".env.example", overwrite: bool = False
 ) -> None:
+    """Write the default settings as environment variable exports to
+    *path*. Raises FileExistsError if it exists, unless *overwrite*."""
     path = os.path.abspath(path)
     if not os.path.exists(os.path.dirname(path)):
         raise FileNotFoundError(

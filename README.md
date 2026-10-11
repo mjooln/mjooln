@@ -10,10 +10,12 @@
 `mjooln` is a small, dependency-free Python toolbox for file and folder
 handling. Two ideas make it more than a `pathlib` wrapper:
 
-- **`Atom`** — a identifier that is unique, sortable, human-readable, and
+- **`Atom`** — an identifier that is unique, sortable, human-readable, and
   can be found inside arbitrary text just by scanning for its shape.
 - **`AtomFolder`** — a folder with a persistent identity, so you can find it by
   name from anywhere on disk without remembering its path.
+- **`AtomStore`** — an atom folder with a configuration, that stores and
+  finds data by atom.
 
 ## Install
 
@@ -98,6 +100,19 @@ fi.extension     # 'json' -- the data extension, never gz/mjc
 list(fo.atom_files())  # -> [AtomFile(...)]
 ```
 
+### `AtomStore`: put data in, get it back by atom
+
+```python
+from mjooln import AtomStore
+
+store = AtomStore.make("~/projects/sensor", extension="json")
+atom = store.put("house__kitchen__temp", {"t": 21.5})
+store.fetch(atom)  # {'t': 21.5}
+list(store)        # [atom], in time order
+
+AtomStore.get("sensor")  # find it by name later, from anywhere
+```
+
 ## Modules
 
 - [`core`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/core/README.md)
@@ -106,6 +121,8 @@ list(fo.atom_files())  # -> [AtomFile(...)]
   — `Path`, `Folder`, `File`, `AtomFile`, `AtomFolder`, `Serializer`, `Compressor`
 - [`encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md)
   — `Cipher`, `MasterKey`, `KeyFile` (optional, `pip install mjooln[encryption]`)
+- [`store`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/store/README.md)
+  — `AtomStore`
 
 See [`docs/PRINCIPLES.md`](docs/PRINCIPLES.md) for the design rationale
 behind the project.

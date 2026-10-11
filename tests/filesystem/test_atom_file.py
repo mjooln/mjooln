@@ -162,3 +162,15 @@ class TestFolderAtomFiles:
         files = list(folder.atom_files())
         assert len(files) == 1
         assert files[0].extension == "json"
+
+
+class TestIsDataExtension:
+    @pytest.mark.parametrize("ext", ["json", "some_ext", "t2"])
+    def test_valid(self, ext):
+        assert AtomFile.is_data_extension(ext)
+
+    @pytest.mark.parametrize(
+        "ext", ["gz", "mjc", "Json", "a.b", "_x", "x_", "1x", ""]
+    )
+    def test_invalid(self, ext):
+        assert not AtomFile.is_data_extension(ext)
