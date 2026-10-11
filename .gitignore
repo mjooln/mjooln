@@ -23,4 +23,7 @@ __pycache__/
 # Pinned python version for development purposes
 .python-version
 
+# Merge request draft written by the execute-plan skill
+.mr-draft.md
+
 .vscode/
