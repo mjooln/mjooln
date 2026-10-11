@@ -5,9 +5,14 @@
 
 import tomllib
 from dataclasses import dataclass
+from typing import Any
 
 from mjooln.core import Atom, AtomStoreError, Toml
 from mjooln.filesystem import AtomFile, AtomFolder, Compressor, Folder
+
+# Extensions whose data is a dict, serialized by File; any other
+# extension holds raw str/bytes.
+_STRUCTURED_EXTENSIONS = ("json", "yaml")
 
 
 @dataclass(frozen=True)
@@ -150,3 +155,74 @@ class AtomStore:
             ):
                 stores.append(cls(af))
         return stores
+
+    def _file(self, atom: Atom, compression: str | None) -> AtomFile:
+        return AtomFile.build(
+            self._folder, atom, self._config.extension, compression
+        )
+
+    def _find(self, atom: Atom) -> AtomFile | None:
+        """The stored file for *atom* under any compression, so files
+        written before a config change stay reachable."""
+        for compression in (None, *Compressor.COMPRESSIONS):
+            file = self._file(atom, compression)
+            if file.exists():
+                return file
+        return None
+
+    def exists(self, atom: Atom) -> bool:
+        """True if *atom* is stored."""
+        return self._find(atom) is not None
+
+    def put(self, atom: Atom | str, data: Any) -> Atom:
+        """Store *data* under *atom* and return the atom. A way string
+        generates a new atom (time now, default space). For a ``json`` or
+        ``yaml`` store, *data* is a dict; for any other extension it is
+        str or bytes, written as is. Compression follows the store
+        configuration. Raises AtomStoreError if the atom is already
+        stored or *data* does not fit the extension."""
+        atom = Atom(atom)
+        ext = self._config.extension
+        structured = ext in _STRUCTURED_EXTENSIONS
+        if structured and not isinstance(data, dict):
+            raise AtomStoreError(
+                f"A {ext} store takes a dict, not {type(data).__name__}"
+            )
+        if not structured and not isinstance(data, (str, bytes)):
+            raise AtomStoreError(
+                f"A {ext} store takes str or bytes, not {type(data).__name__}"
+            )
+        if self.exists(atom):
+            raise AtomStoreError(f"Already stored in {self}: {atom}")
+        file = self._file(atom, self._config.compression)
+        if ext == "json":
+            file.write_json(data)
+        elif ext == "yaml":
+            file.write_yaml(data)
+        elif isinstance(data, bytes):
+            file.write(data, mode="wb")
+        else:
+            file.write(data)
+        return atom
+
+    def fetch(self, atom: Atom, binary: bool = False) -> Any:
+        """Return the data stored under *atom*, decompressed: a dict for
+        a ``json`` or ``yaml`` store, otherwise str, or bytes if *binary*.
+        Raises AtomStoreError if the atom is not stored."""
+        file = self._find(atom)
+        if file is None:
+            raise AtomStoreError(f"Not stored in {self}: {atom}")
+        ext = self._config.extension
+        if ext in _STRUCTURED_EXTENSIONS:
+            if binary:
+                raise AtomStoreError(f"A {ext} store cannot be read as bytes")
+            return file.read_json() if ext == "json" else file.read_yaml()
+        return file.read(mode="rb" if binary else "r")
+
+    def remove(self, atom: Atom) -> None:
+        """Delete *atom* from the store. Raises AtomStoreError if it is
+        not stored."""
+        file = self._find(atom)
+        if file is None:
+            raise AtomStoreError(f"Not stored in {self}: {atom}")
+        file.delete()

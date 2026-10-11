@@ -37,5 +37,30 @@ Each revision has the store's way and space and a new time, and the
 central registry gets a matching `<atom>.path`. The last ten revisions are
 kept. The store atom's space is fixed for the life of the store.
 
-Not yet implemented: reading and writing data, subfolder layout, and
-encryption.
+### Data
+
+Every file in a store has the store's extension. Files are named
+`<atom>.<extension>[.<compression>]` and sit directly in the store
+folder. Reads are tolerant: `fetch`, `exists` and `remove` find a file
+under any compression, so data written before a config change stays
+reachable.
+
+```python
+store = AtomStore.make("~/data/sensor", extension="json", compression="gz")
+
+atom = store.put("house__kitchen__temp", {"t": 21.5})  # way string: new atom
+store.put(atom2, {"t": 22.0})                           # or a full Atom
+store.fetch(atom)                                       # {'t': 21.5}
+store.exists(atom)                                      # True
+store.remove(atom)
+```
+
+- `json` and `yaml` stores take and return a dict (`yaml` needs
+  `mjooln[yaml]`). Any other extension takes str or bytes, written as is;
+  `fetch` returns str, or bytes with `binary=True`.
+- `put` raises `AtomStoreError` if the atom is already stored or the data
+  does not fit the extension. `fetch` and `remove` raise it if the atom is
+  not stored.
+- Fetching, checking and removing take the full `Atom`.
+
+Not yet implemented: iteration, subfolder layout, and encryption.
