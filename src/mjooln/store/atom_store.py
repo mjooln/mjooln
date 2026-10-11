@@ -3,12 +3,17 @@
 
 """AtomStore: an AtomFolder with a persistent configuration."""
 
+import logging
+import os
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from mjooln.core import Atom, AtomStoreError, Toml
+from mjooln.core import Atom, AtomStoreError, FileError, Toml
 from mjooln.filesystem import AtomFile, AtomFolder, Compressor, Folder
+
+_logger = logging.getLogger(__name__)
 
 # Extensions whose data is a dict, serialized by File; any other
 # extension holds raw str/bytes.
@@ -73,6 +78,7 @@ class AtomStore:
     """
 
     CONFIG_EXTENSION = "toml"
+    _WARN_FILE_COUNT = 10_000
 
     def __init__(self, folder: Folder | str):
         af = folder if isinstance(folder, AtomFolder) else AtomFolder(folder)
@@ -173,6 +179,37 @@ class AtomStore:
     def exists(self, atom: Atom) -> bool:
         """True if *atom* is stored."""
         return self._find(atom) is not None
+
+    def __iter__(self) -> Iterator[Atom]:
+        """Iterate the stored atoms in time order. Files that are not
+        store data (other extensions, encrypted files, hidden files,
+        subfolders, names that are not atoms) are skipped, not errors."""
+        return iter(sorted(self._atoms()))
+
+    def _atoms(self) -> set[Atom]:
+        with os.scandir(self._folder) as entries:
+            names = [
+                e.name
+                for e in entries
+                if not e.name.startswith(".") and e.is_file()
+            ]
+        if len(names) > self._WARN_FILE_COUNT:
+            _logger.warning(
+                f"{self} folder has {len(names)} files. Listing it reads "
+                f"and sorts them all."
+            )
+        atoms = set()
+        for name in names:
+            try:
+                file = AtomFile(name)
+            except FileError:
+                continue
+            if (
+                file.extension == self._config.extension
+                and file.encryption is None
+            ):
+                atoms.add(file.atom)
+        return atoms
 
     def put(self, atom: Atom | str, data: Any) -> Atom:
         """Store *data* under *atom* and return the atom. A way string

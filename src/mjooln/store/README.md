@@ -63,4 +63,13 @@ store.remove(atom)
   not stored.
 - Fetching, checking and removing take the full `Atom`.
 
-Not yet implemented: iteration, subfolder layout, and encryption.
+### Iteration
+
+`for atom in store` yields the stored atoms in time order (then way, then
+space). Anything that is not store data is skipped rather than raising:
+hidden files, subfolders, names that are not atoms, other extensions and
+encrypted files. A compressed and an uncompressed copy of the same atom
+count once. A folder with more than 10 000 files logs a warning, since
+listing reads and sorts all of them.
+
+Not yet implemented: subfolder layout, and encryption.
