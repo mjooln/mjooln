@@ -31,7 +31,7 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.18.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.19.0`; license is Apache-2.0; requires Python >= 3.11.
 
 Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`,
 `AtomStore`. Support/

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.19.0]
+
 ### Added
 
 - `Atom.auto` and the `ZS` time marker. A time generated when no time
