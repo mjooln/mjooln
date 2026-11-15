@@ -36,6 +36,9 @@ class Atom:
       * a timezone-aware ``datetime.datetime``,
       * an epoch (``int`` or ``float`` seconds since 1970).
 
+      A time passed as a separate argument is *set* by the caller. See
+      "Auto and set time" below.
+
     * a fully serialized atom string matching ``REGEX``, which supplies
       way, time and space at once.
 
@@ -61,7 +64,18 @@ class Atom:
     date as ``20200512TZ``, a whole second as ``20200512T120906Z``, and
     otherwise with microseconds as ``20200512T120906u123456Z``. Because the
     serialized form is variable width, ordering and equality compare the
-    underlying ``(time, way, space)`` tuple rather than the string.
+    underlying ``(time, way, space, auto)`` tuple rather than the string.
+
+    Auto and set time: a time generated when no time argument is given is
+    *auto*, and ends in plain ``Z``. Any time passed as a separate argument
+    (datetime, epoch or time string, even if it equals now) is *set*, and
+    ends in ``ZS``, for example ``20200512T120906ZS``. ``Z`` still means
+    UTC in both. ``auto`` is part of the identity, so
+    ``Atom("20200512TZ___sensor___AB12")`` (auto) is not equal to
+    ``Atom("sensor", "20200512TZ", "AB12")`` (set). A full serialized atom
+    string keeps the marker it carries. A subclass that overrides
+    ``TIME_REGEX`` must keep the optional marker, or its set atoms will not
+    match its own regex.
 
     Subclassing: override ``WAY_REGEX``, ``TIME_REGEX``, ``SPACE_REGEX`` at
     class level; all compiled regular expressions (``_WAY_RE``, ``_TIME_RE``,
@@ -75,11 +89,12 @@ class Atom:
     specialize correctly when called on a subclass.
     """
 
-    __slots__ = ("_way", "_time", "_space", "_str")
+    __slots__ = ("_way", "_time", "_space", "_auto", "_str")
 
     _way: str
     _time: datetime
     _space: str
+    _auto: bool
     _str: str
 
     #: Canonical serialization format for the time instant.
@@ -94,13 +109,17 @@ class Atom:
     WORD_SEPARATOR: Final = "_"
     STRAND_SEPARATOR: Final = "__"
     WAY_SEPARATOR: Final = "___"
+    #: Follows the final ``Z`` of a time that was set by the caller. Plain
+    #: ``Z`` always means auto. Persistence format, like the separators.
+    SET_MARKER: Final = "S"
 
     #: Lowercase letters, digits, and single/double underscores.
     #: Triple or more consecutive underscores are forbidden (reserved as
     #: WAY_SEPARATOR).  No leading or trailing underscore.
     WAY_REGEX = r"[a-z](?:[a-z0-9]|_[a-z0-9]|__[a-z0-9])*"
-    #: Date only, date and time, or date and time with microseconds.
-    TIME_REGEX = r"\d{8}T(?:\d{6}(?:u\d{6})?)?Z"
+    #: Date only, date and time, or date and time with microseconds,
+    #: and an optional marker after the final ``Z``.
+    TIME_REGEX = rf"\d{{8}}T(?:\d{{6}}(?:u\d{{6}})?)?Z(?:{SET_MARKER})?"
     #: Uppercase letters and digits with single underscores; no double+.
     #: No leading or trailing underscore.
     SPACE_REGEX = r"[A-Z0-9](?:[A-Z0-9]|_[A-Z0-9])*"
@@ -167,6 +186,7 @@ class Atom:
         way: str | None = None
         time: datetime | None = None
         space: str | None = None
+        auto = True
 
         for arg in args:
             match arg:
@@ -181,6 +201,7 @@ class Atom:
                             self._coerce_time(self._time_from_datetime(arg)),
                         ),
                     )
+                    auto = False
                 case int() | float():
                     time = cast(
                         datetime,
@@ -190,17 +211,19 @@ class Atom:
                             self._coerce_time(self._time_from_epoch(arg)),
                         ),
                     )
+                    auto = False
                 case str() if m := self._ATOM_RE.fullmatch(arg):
                     way = cast(
                         str,
                         self._assign("way", way, self._coerce_way(m["way"])),
                     )
+                    core, auto = self._split_marker(m["time"])
                     time = cast(
                         datetime,
                         self._assign(
                             "time",
                             time,
-                            self._coerce_time(self._time_from_str(m["time"])),
+                            self._coerce_time(self._time_from_str(core)),
                         ),
                     )
                     space = cast(
@@ -210,14 +233,16 @@ class Atom:
                         ),
                     )
                 case str() if self._TIME_RE.fullmatch(arg):
+                    core, _ = self._split_marker(arg)
                     time = cast(
                         datetime,
                         self._assign(
                             "time",
                             time,
-                            self._coerce_time(self._time_from_str(arg)),
+                            self._coerce_time(self._time_from_str(core)),
                         ),
                     )
+                    auto = False
                 case str() if self._WAY_RE.fullmatch(arg):
                     way = cast(
                         str, self._assign("way", way, self._coerce_way(arg))
@@ -242,11 +267,12 @@ class Atom:
         object.__setattr__(self, "_way", way)
         object.__setattr__(self, "_time", time)
         object.__setattr__(self, "_space", space)
+        object.__setattr__(self, "_auto", auto)
         object.__setattr__(
             self,
             "_str",
             self.WAY_SEPARATOR.join(
-                [self._str_from_time(time), str(way), str(space)]
+                [self._str_from_time(time, auto), str(way), str(space)]
             ),
         )
 
@@ -321,13 +347,24 @@ class Atom:
         return datetime.fromtimestamp(value, tz=timezone.utc)
 
     @classmethod
-    def _str_from_time(cls, time: datetime) -> str:
-        """Serialize *time* in its shortest lossless form."""
+    def _split_marker(cls, timestr: str) -> tuple[str, bool]:
+        """Split a serialized time into the time without marker and the
+        ``auto`` flag."""
+        if timestr.endswith(cls.SET_MARKER):
+            return timestr[: -len(cls.SET_MARKER)], False
+        return timestr, True
+
+    @classmethod
+    def _str_from_time(cls, time: datetime, auto: bool) -> str:
+        """Serialize *time* in its shortest lossless form, followed by the
+        set marker unless *auto*."""
         if time.microsecond:
-            return time.strftime("%Y%m%dT%H%M%Su%fZ")
-        if time.hour or time.minute or time.second:
-            return time.strftime("%Y%m%dT%H%M%SZ")
-        return time.strftime("%Y%m%dTZ")
+            text = time.strftime("%Y%m%dT%H%M%Su%fZ")
+        elif time.hour or time.minute or time.second:
+            text = time.strftime("%Y%m%dT%H%M%SZ")
+        else:
+            text = time.strftime("%Y%m%dTZ")
+        return text if auto else text + cls.SET_MARKER
 
     @staticmethod
     def _generate_id() -> str:
@@ -387,9 +424,16 @@ class Atom:
         return self._time
 
     @property
+    def auto(self) -> bool:
+        """True if the time was generated, False if it was set by the
+        caller."""
+        return self._auto
+
+    @property
     def timestr(self) -> str:
-        """The instant serialized in its shortest lossless form."""
-        return self._str_from_time(self._time)
+        """The instant serialized in its shortest lossless form, with the
+        set marker if the time was set."""
+        return self._str_from_time(self._time, self._auto)
 
     @property
     def space(self) -> str:
@@ -415,8 +459,8 @@ class Atom:
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self._str!r})"
 
-    def _cmp(self) -> tuple[datetime, str, str]:
-        return (self._time, self._way, self._space)
+    def _cmp(self) -> tuple[datetime, str, str, bool]:
+        return (self._time, self._way, self._space, self._auto)
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Atom):

@@ -51,6 +51,28 @@ Atom("20200512TZ___sensor___AB12")              # fully serialized string
 Atom(Atom("sensor"))                            # glass pattern: same instance back
 ```
 
+### Auto and set time
+
+A time that is generated (no time argument) is *auto* and ends in plain
+`Z`. A time passed as a separate argument is *set* by the caller and ends
+in `ZS`; use it for files added in retrospect. `Z` still means UTC in both.
+
+```python
+a = Atom("sensor", "AB12")
+a.auto                                          # True
+str(a)
+# '20260722T191721u217069Z___sensor___AB12'
+
+b = Atom("sensor", 1589241600.0, "AB12")
+b.auto                                          # False
+str(b)
+# '20200512TZS___sensor___AB12'
+```
+
+The marker is part of the identity, so an auto and a set atom with the same
+time, way and space are not equal. A full serialized string keeps the marker
+it carries; plain `Z` is read as auto.
+
 ### Finding atoms in text
 
 ```python

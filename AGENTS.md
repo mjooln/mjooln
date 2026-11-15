@@ -31,7 +31,7 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.18.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. Version is `0.19.0`; license is Apache-2.0; requires Python >= 3.11.
 
 Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`,
 `AtomStore`. Support/
@@ -71,9 +71,12 @@ rules, store policy). Enforced by `Atom.WAY_REGEX`; `atom.strands` and
 
 ### Invariants
 
-- An `Atom` serializes as `<time>___<way>___<space>`. Time is UTC. Space is
-  an uppercase string that defaults to a generated UUID4 (underscores for
-  hyphens) and can be supplied or customized by subclass.
+- An `Atom` serializes as `<time>___<way>___<space>`. Time is UTC and ends
+  in `Z` when generated (auto) or `ZS` when passed in by the caller (set).
+  The marker is part of the identity and a stored flag (`atom.auto`), and
+  plain `Z` always means auto. Space is an uppercase string that defaults
+  to a generated UUID4 (underscores for hyphens) and can be supplied or
+  customized by subclass.
 - Anything that defines the on-disk persistence format (Atom separators,
   the `.mjc` extension) is a hardcoded class constant, not a setting.
   Changing it would make existing data unreadable.

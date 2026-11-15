@@ -105,6 +105,36 @@ class TestExistsRemove:
         assert len(names) == 1
 
 
+class TestSetTime:
+    def test_set_atom_roundtrip(self, json_store, folder):
+        atom = Atom("sensor_a", 1_600_000_000.0)
+        json_store.put(atom, {"a": 1})
+
+        assert not atom.auto
+        assert folder.file(f"{atom}.json").exists()
+        assert json_store.fetch(atom) == {"a": 1}
+
+    def test_put_way_string_is_auto(self, json_store):
+        assert json_store.put("sensor_a", {"a": 1}).auto
+
+    def test_auto_and_set_with_equal_time_are_separate_entries(
+        self, json_store
+    ):
+        auto = Atom("20200512TZ___sensor_a___AB12")
+        set_ = Atom("sensor_a", "20200512TZ", "AB12")
+        json_store.put(auto, {"kind": "auto"})
+        json_store.put(set_, {"kind": "set"})
+
+        assert json_store.fetch(auto) == {"kind": "auto"}
+        assert json_store.fetch(set_) == {"kind": "set"}
+        assert len(list(json_store)) == 2
+
+    def test_iteration_keeps_marker(self, json_store):
+        set_ = json_store.put(Atom("sensor_a", 1_600_000_000.0), {"a": 1})
+        assert [a.auto for a in json_store] == [False]
+        assert list(json_store) == [set_]
+
+
 class TestCompressionChange:
     def test_files_written_before_config_change_stay_reachable(self, folder):
         store = AtomStore.make(folder, extension="json")
