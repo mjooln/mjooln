@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Atom.auto` and the `ZS` time marker. A time generated when no time
+  argument is given ends in `Z` (auto); a time passed as a separate
+  argument ends in `ZS` (set by the caller). The marker is part of the
+  atom's identity.
+
+### Breaking changes
+
+- An atom built with an explicit time (datetime, epoch or time string)
+  now serializes with `ZS` and is no longer equal to the same atom built
+  from a plain `Z` string. Old atoms with plain `Z` are still read, as
+  auto.
+
 ## [v0.18.0]
 
 ### Added

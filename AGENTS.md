@@ -71,9 +71,12 @@ rules, store policy). Enforced by `Atom.WAY_REGEX`; `atom.strands` and
 
 ### Invariants
 
-- An `Atom` serializes as `<time>___<way>___<space>`. Time is UTC. Space is
-  an uppercase string that defaults to a generated UUID4 (underscores for
-  hyphens) and can be supplied or customized by subclass.
+- An `Atom` serializes as `<time>___<way>___<space>`. Time is UTC and ends
+  in `Z` when generated (auto) or `ZS` when passed in by the caller (set).
+  The marker is part of the identity and a stored flag (`atom.auto`), and
+  plain `Z` always means auto. Space is an uppercase string that defaults
+  to a generated UUID4 (underscores for hyphens) and can be supplied or
+  customized by subclass.
 - Anything that defines the on-disk persistence format (Atom separators,
   the `.mjc` extension) is a hardcoded class constant, not a setting.
   Changing it would make existing data unreadable.
