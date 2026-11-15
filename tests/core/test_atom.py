@@ -12,6 +12,7 @@ UTC = timezone.utc
 TS = datetime(2020, 5, 12, 0, 0, 0, tzinfo=UTC)
 TS_STR = "20200512TZ"
 SERIALIZED = f"{TS_STR}___sensor___AB12"
+SERIALIZED_SET = f"{TS_STR}S___sensor___AB12"
 
 TS_SEC = datetime(2020, 5, 12, 12, 9, 6, tzinfo=UTC)
 TS_SEC_STR = "20200512T120906Z"
@@ -49,7 +50,7 @@ class TestAtomConstruction:
 
     def test_way_time_space_explicit(self):
         a = Atom("sensor", TS_STR, "AB12")
-        assert str(a) == SERIALIZED
+        assert str(a) == SERIALIZED_SET
 
     def test_serialized_string(self):
         a = Atom(SERIALIZED)
@@ -70,7 +71,7 @@ class TestAtomTimeForms:
     )
     def test_short_forms_canonicalize(self, form):
         a = Atom("sensor", form, "AB12")
-        assert str(a) == SERIALIZED
+        assert str(a) == SERIALIZED_SET
 
     @pytest.mark.parametrize(
         "ts, expected",
@@ -82,8 +83,8 @@ class TestAtomTimeForms:
     )
     def test_output_shortest_lossless(self, ts, expected):
         a = Atom("sensor", ts, "AB12")
-        assert a.timestr == expected
-        assert str(a) == f"{expected}___sensor___AB12"
+        assert a.timestr == f"{expected}S"
+        assert str(a) == f"{expected}S___sensor___AB12"
 
     def test_datetime_epoch_string_equivalent(self):
         from_dt = Atom("sensor", TS, "AB12")
@@ -102,6 +103,81 @@ class TestAtomTimeForms:
         aware = datetime(2020, 5, 12, 2, 0, 0, tzinfo=other)
         a = Atom("sensor", aware, "AB12")
         assert a.time == TS
+
+
+class TestAtomTimeMarker:
+    def test_generated_time_is_auto(self):
+        a = Atom("sensor")
+        assert a.auto
+        assert not a.timestr.endswith("S")
+        assert a.timestr.endswith("Z")
+
+    @pytest.mark.parametrize("time", [TS, TS.timestamp(), TS_STR, TS_STR + "S"])
+    def test_time_argument_is_set(self, time):
+        a = Atom("sensor", time, "AB12")
+        assert not a.auto
+        assert str(a) == SERIALIZED_SET
+
+    def test_set_time_equal_to_now_is_still_set(self):
+        assert not Atom("sensor", datetime.now(UTC)).auto
+
+    def test_serialized_plain_z_is_auto(self):
+        a = Atom(SERIALIZED)
+        assert a.auto
+        assert str(a) == SERIALIZED
+
+    def test_serialized_marker_is_kept(self):
+        a = Atom(SERIALIZED_SET)
+        assert not a.auto
+        assert a.time == TS
+        assert str(a) == SERIALIZED_SET
+
+    @pytest.mark.parametrize("ts_str", [TS_STR, TS_SEC_STR, TS_MICRO_STR])
+    @pytest.mark.parametrize("marker", ["", "S"])
+    def test_roundtrip(self, ts_str, marker):
+        a = Atom(f"{ts_str}{marker}___sensor___AB12")
+        assert a.auto == (marker == "")
+        assert Atom(str(a)) == a
+        assert str(a) == f"{ts_str}{marker}___sensor___AB12"
+
+    def test_marker_is_part_of_identity(self):
+        auto = Atom(SERIALIZED)
+        set_ = Atom("sensor", TS_STR, "AB12")
+        assert auto.time == set_.time
+        assert auto != set_
+        assert len({auto, set_}) == 2
+
+    def test_sorting_time_first_then_marker(self):
+        early_set = Atom("sensor", "20200101TZ", "AB12")
+        late_auto = Atom("20210101TZ___sensor___AB12")
+        assert sorted([late_auto, early_set]) == [early_set, late_auto]
+
+    def test_marker_with_bare_time_and_serialized_raises(self):
+        with pytest.raises(ValueError):
+            Atom(SERIALIZED_SET, TS_STR)
+
+    @pytest.mark.parametrize(
+        "bad", ["20200512TZX", "20200512TZSS", "20200512TZs", "20200512TSZ"]
+    )
+    def test_invalid_marker_rejected(self, bad):
+        assert not Atom.matches(f"{bad}___sensor___AB12")
+
+    def test_scanners_find_both_markers(self):
+        a1 = Atom("20200101TZ___sensor___AB12")
+        a2 = Atom("sensor", "20210101TZ", "CD34")
+        text = f"first {a1} then {a2}"
+        assert Atom.matches(str(a2))
+        assert Atom.find(text) == [a1, a2]
+
+    def test_coerce_time_hook_runs_for_set_marker(self):
+        class TruncatedAtom(Atom):
+            @classmethod
+            def _coerce_time(cls, time: datetime) -> datetime:
+                return time.replace(microsecond=0)
+
+        a = TruncatedAtom("20200512T120906u123456ZS___sensor___AB12")
+        assert a.time.microsecond == 0
+        assert not a.auto
 
 
 class TestAtomDuplicates:
@@ -151,7 +227,7 @@ class TestAtomValidation:
 class TestAtomProperties:
     def test_timestr_is_canonical(self):
         a = Atom("sensor", "20200512T000000u000000Z", "AB12")
-        assert a.timestr == TS_STR
+        assert a.timestr == f"{TS_STR}S"
 
     def test_time_returns_aware_datetime(self):
         a = Atom("sensor", TS, "AB12")
@@ -215,7 +291,7 @@ class TestAtomDunders:
 
     def test_equality_and_hash(self):
         a = Atom(SERIALIZED)
-        b = Atom("sensor", "20200512TZ", "AB12")
+        b = Atom(str(a))
         assert a == b
         assert hash(a) == hash(b)
         assert len({a, b}) == 1
