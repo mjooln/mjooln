@@ -1,7 +1,7 @@
 # Implementation plan: AtomFolder separate name + Atom `_coerce_time` hook
 
-Two independent changes, in response to [docs/REVEIW.md](REVEIW.md) /
-[docs/REVIEW_RESPONSE.md](REVIEW_RESPONSE.md). Can be done in either order or
+Two independent changes, in response to [docs/REVEIW.md](../REVEIW.md) /
+[docs/REVIEW_RESPONSE.md](../REVIEW_RESPONSE.md). Can be done in either order or
 as two separate commits; no shared code.
 
 ## Part 1 — AtomFolder: name independent of folder name

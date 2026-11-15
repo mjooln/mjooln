@@ -21,7 +21,7 @@ sorting that list.
 - Iteration warns above 10 000 files in a folder.
 - Config revisions are only written at `make()`. There is no public way
   to change the config yet.
-- [PLAN_ATOM_TIME_MARKER.md](PLAN_ATOM_TIME_MARKER.md) is meant to land
+- [PLAN_ATOM_TIME_MARKER.md](done/PLAN_ATOM_TIME_MARKER.md) is meant to land
   first. It adds `Atom.auto` (system time `Z` vs caller-supplied `ZS`),
   which the time-type option below relies on.
 

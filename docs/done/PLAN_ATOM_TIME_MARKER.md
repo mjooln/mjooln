@@ -7,7 +7,7 @@ told apart, not even from the name. This plan makes the difference part of
 the atom's identity and its serialized form.
 
 Follow-up, separate plan: a time-type option in `AtomStoreConfig`, see
-[PLAN_ATOMSTORE_LAYOUT.md](PLAN_ATOMSTORE_LAYOUT.md).
+[PLAN_ATOMSTORE_LAYOUT.md](../PLAN_ATOMSTORE_LAYOUT.md).
 
 ## Goal
 
