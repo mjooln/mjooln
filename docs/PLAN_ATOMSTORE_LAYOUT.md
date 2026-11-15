@@ -21,6 +21,9 @@ sorting that list.
 - Iteration warns above 10 000 files in a folder.
 - Config revisions are only written at `make()`. There is no public way
   to change the config yet.
+- [PLAN_ATOM_TIME_MARKER.md](PLAN_ATOM_TIME_MARKER.md) is meant to land
+  first. It adds `Atom.auto` (system time `Z` vs caller-supplied `ZS`),
+  which the time-type option below relies on.
 
 ## Layout
 
@@ -118,6 +121,29 @@ depth of the layout, then read the files in the leaf folders:
 
 Not in this plan: filtering by way, `first(way=...)`, counting, or
 deleting ranges. They can build on the same walk later.
+
+## Time type option (to be decided, builds on the marker plan)
+
+`AtomStoreConfig` also needs a time-type key next to `layout`, so a store
+can restrict what kind of time its atoms carry. Default is open; the
+restriction is opt-in.
+
+- Values: `any` (default, accepts both), `auto` (system time only, `Z`),
+  `set` (caller-supplied only, `ZS`).
+- `put` checks `atom.auto` against it and raises `AtomStoreError`. In a
+  `set` store, `put(way_string)` fails, since it would generate an auto
+  atom.
+- Layout tokens always use `atom.time`, so retrospective files are filed
+  under their event time whatever the type.
+- What a set time *means* in a store (event time, series start `t0`) is
+  left to later marker letters, not to this option.
+- Same shape as `extension`, `compression` and `layout`: validated in
+  `__post_init__`, written to TOML, fixed at `make()` until a config
+  change path exists.
+
+Open: whether to implement it in step 1 together with `layout`, or as its
+own step after the marker plan lands. Recommend its own step, so the
+layout work does not wait on the marker.
 
 ## Steps
 
