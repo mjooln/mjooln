@@ -135,19 +135,40 @@ the hidden `.atom` marker folder is excluded from listings like any
 other hidden entry.
 
 `af.empty()` overrides `Folder.empty()`: it still recursively deletes
-everything in the folder, but restores the local registry files afterward
-(plain `Folder.empty()` would otherwise wipe the hidden `.atom` marker
-along with everything else). `af.unmake()`
-only removes the local and central registry -- the folder and *all* of
-its contents, including any other hidden files, are left untouched.
+everything in the folder, but restores the `.atom` files afterward (plain
+`Folder.empty()` would otherwise wipe them along with everything else).
+`af.unmake()` removes the local `.atom` folder, and the central registry
+entry if it points here -- the folder and *all* of its other contents are
+left untouched.
 
-`AtomFolder.make()` raises `AtomFolderError` if the chosen way is already
-registered to a *different* folder — this guards against two unrelated
-folders silently colliding on the same way in the central registry.
+### Records
 
-Registry files are atom files with the `path` extension (`<atom>.path`),
-containing the folder's path. A local registry file with any other
-extension is opaque configuration and is not read as a path.
+- **Local, `.atom/`**: the folder's identity. `make()` writes an empty,
+  bare `<atom>` marker file. Configuration revisions
+  (`af.write_config(extension, content)`) are `<atom>.<extension>` with the
+  same way and space and a new time; `af.config_file` is the latest one.
+  `af.atom` is the latest atom file there.
+- **Central, `~/.mjooln/atom/<way>/`**: `<atom>.path` files holding the
+  folder's path. The latest one says where the folder is.
+
+### Moving and collisions
+
+The local `.atom` folder is the truth. A moved atom folder is found again
+once it is opened at its new path (`AtomFolder(new_path)`): if the
+registered path no longer holds an atom folder with the same way, the
+central registry is updated. Until then, `AtomFolder.get(way)` raises
+`AtomFolderError` with a hint, and `get_all()` skips the entry.
+
+If the registered path still holds an atom folder with the same way, the
+way is taken: `make()` and opening raise `AtomFolderError`. This also
+catches a copied atom folder.
+
+### Retention
+
+Old records are trimmed on write, never on read: after a new config
+revision or path record, `_prune()` chooses which records of that kind
+to delete. The default keeps the newest ten. A subclass can override
+`_prune()` to change retention. The bare marker is never trimmed.
 
 ## `Serializer` / `Compressor`
 

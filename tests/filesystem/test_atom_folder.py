@@ -1,9 +1,12 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
+import os
+import shutil
+
 import pytest
 
-from mjooln import Folder, AtomFolder
+from mjooln import Atom, Folder, AtomFolder
 from mjooln.core import settings
 from mjooln.core.exception import AtomFolderError
 
@@ -245,7 +248,7 @@ class TestAtomFolderCollision:
 
 
 class TestAtomFolderRegistryTrimming:
-    def test_latest_atom_file_trims_excess(self, root):
+    def test_latest_atom_file_does_not_trim(self, root):
         from mjooln.core import Atom
 
         registry = root / "registry"
@@ -260,13 +263,47 @@ class TestAtomFolderRegistryTrimming:
 
         latest = AtomFolder._latest_atom_file(registry)
 
-        remaining = list(registry.atom_files())
-        assert len(remaining) == AtomFolder._MAX_REGISTRY_FILES
         assert latest is not None
-        assert Atom(latest.stub) == atoms[-1]
-        remaining_atoms = {Atom(f.stub) for f in remaining}
-        for stale_atom in atoms[:3]:
-            assert stale_atom not in remaining_atoms
+        assert latest.atom == atoms[-1]
+        assert len(list(registry.atom_files())) == len(atoms)
+
+    def test_trim_keeps_newest(self, root):
+        from mjooln.core import Atom
+
+        registry = root / "registry"
+        registry.create()
+        base_epoch = 1_600_000_000.0
+        atoms = [
+            Atom("shared_name", base_epoch + i)
+            for i in range(AtomFolder._MAX_REGISTRY_FILES + 3)
+        ]
+        for atom in atoms:
+            registry.file(f"{atom}.path").write(str(root))
+        registry.file(f"{Atom('shared_name', base_epoch)}.toml").write("")
+
+        AtomFolder._trim(registry, "path")
+
+        paths = [f.atom for f in registry.atom_files() if f.extension == "path"]
+        assert sorted(paths) == atoms[-AtomFolder._MAX_REGISTRY_FILES :]
+        # Other extensions are not touched
+        assert any(f.extension == "toml" for f in registry.atom_files())
+
+    def test_subclass_can_change_retention(self, root):
+        class KeepAll(AtomFolder):
+            @classmethod
+            def _prune(cls, files):
+                return []
+
+        folder = root / "my_store"
+        folder.create()
+        af = KeepAll.make(folder)
+        for i in range(AtomFolder._MAX_REGISTRY_FILES + 3):
+            af.write_config("toml", f"a = {i}\n")
+
+        configs = [
+            f for f in (folder / AtomFolder._MARKER).atom_files() if f.extension
+        ]
+        assert len(configs) == AtomFolder._MAX_REGISTRY_FILES + 3
 
 
 class TestAtomFolderWay:
@@ -327,18 +364,19 @@ class TestAtomFolderWay:
 
 
 class TestAtomFolderRegistryFiles:
-    def test_registry_files_have_path_extension(self, root):
+    def test_local_marker_is_bare_and_path_is_central(self, root):
         folder = root / "my_store"
         folder.create()
         af = AtomFolder.make(folder)
 
         local = list((folder / AtomFolder._MARKER).atom_files())
         central = list(AtomFolder._central_registry("my_store").atom_files())
-        assert [f.extension for f in local] == ["path"]
+        assert [f.extension for f in local] == [None]
+        assert local[0].size() == 0
         assert [f.extension for f in central] == ["path"]
-        assert local[0].read().strip() == str(folder)
-        assert central[0].name == local[0].name
+        assert central[0].read().strip() == str(folder)
         assert af.atom == local[0].atom
+        assert central[0].atom.space == af.atom.space
 
     def test_bare_atom_files_are_ignored(self, root):
         from mjooln.core import Atom
@@ -437,22 +475,23 @@ class TestAtomFolderWriteConfig:
         assert af.atom.time > before.time
         assert AtomFolder(af).atom == af.atom
 
-    def test_write_config_adds_central_path_file(self, af):
+    def test_write_config_does_not_touch_central_registry(self, af):
+        central = AtomFolder._central_registry(af.way)
+        before = [f.name for f in central.atom_files()]
+
         af.write_config("toml", "a = 1\n")
 
-        central = AtomFolder._latest_atom_file(
-            AtomFolder._central_registry(af.way), "path"
-        )
-        assert central is not None
-        assert central.atom == af.atom
-        assert central.read().strip() == str(af)
+        assert [f.name for f in central.atom_files()] == before
 
     def test_write_config_keeps_history_up_to_max(self, af):
         for i in range(AtomFolder._MAX_REGISTRY_FILES + 3):
             af.write_config("toml", f"a = {i}\n")
 
         local = list((af / AtomFolder._MARKER).atom_files())
-        assert len(local) <= AtomFolder._MAX_REGISTRY_FILES
+        configs = [f for f in local if f.extension == "toml"]
+        assert len(configs) == AtomFolder._MAX_REGISTRY_FILES
+        # The bare identity marker is never trimmed
+        assert any(f.extension is None for f in local)
         assert af.config_file is not None
         assert af.config_file.read() == (
             f"a = {AtomFolder._MAX_REGISTRY_FILES + 2}\n"
@@ -462,3 +501,101 @@ class TestAtomFolderWriteConfig:
     def test_write_config_rejects_invalid_extension(self, af, ext):
         with pytest.raises(AtomFolderError):
             af.write_config(ext, "x")
+
+
+class TestAtomFolderMoved:
+    @pytest.fixture
+    def moved(self, root):
+        folder = root / "my_store"
+        folder.create()
+        af = AtomFolder.make(folder)
+        af.write_config("toml", "a = 1\n")
+        new = root / "moved_store"
+        os.rename(str(folder), str(new))
+        return af, new
+
+    def test_get_before_reopen_raises_with_hint(self, moved):
+        with pytest.raises(AtomFolderError, match="moved"):
+            AtomFolder.get("my_store")
+
+    def test_open_at_new_path_updates_registry(self, moved):
+        af, new = moved
+        reopened = AtomFolder(new)
+
+        assert reopened.atom == af.atom
+        assert reopened.config_file is not None
+        assert AtomFolder.get("my_store") == new
+
+    def test_get_all_skips_stale_entry(self, moved, root):
+        other = root / "other"
+        other.create()
+        AtomFolder.make(other)
+
+        assert [f.way for f in AtomFolder.get_all()] == ["other"]
+
+    def test_copy_raises(self, root):
+        folder = root / "my_store"
+        folder.create()
+        AtomFolder.make(folder)
+        copy = root / "my_store_copy"
+        shutil.copytree(str(folder), str(copy))
+
+        with pytest.raises(AtomFolderError, match="copy"):
+            AtomFolder(copy)
+
+    def test_make_takes_over_stale_way(self, moved, root):
+        af, new = moved
+        shutil.rmtree(str(new))
+        folder = root / "my_store"
+        folder.create()
+
+        made = AtomFolder.make(folder)
+
+        assert made.atom.space != af.atom.space
+        assert AtomFolder.get("my_store") == folder
+
+    def test_reads_do_not_delete(self, root):
+        folder = root / "my_store"
+        folder.create()
+        af = AtomFolder.make(folder)
+        central = AtomFolder._central_registry(af.way)
+        for i in range(AtomFolder._MAX_REGISTRY_FILES + 3):
+            central.file(
+                f"{Atom(af.way, af.atom.space, 1_600_000_000.0 + i)}.path"
+            ).write(str(folder))
+        count = len(list(central.atom_files()))
+
+        AtomFolder(folder)
+        AtomFolder.get("my_store")
+
+        assert len(list(central.atom_files())) == count
+
+
+class TestAtomFolderRepair:
+    def test_empty_marker_restored_from_name(self, root):
+        folder = root / "my_store"
+        folder.create()
+        (folder / AtomFolder._MARKER).create()
+
+        af = AtomFolder(folder)
+
+        assert af.way == "my_store"
+
+    def test_empty_marker_with_invalid_name_raises(self, root):
+        folder = root / "My-Store"
+        folder.create()
+        (folder / AtomFolder._MARKER).create()
+
+        with pytest.raises(AtomFolderError, match="way="):
+            AtomFolder(folder)
+
+    def test_unmake_leaves_foreign_central_entry(self, root):
+        folder = root / "my_store"
+        folder.create()
+        af = AtomFolder.make(folder)
+        central = AtomFolder._central_registry("my_store")
+        central.file(f"{Atom('my_store')}.path").write("/somewhere/else")
+
+        af.unmake()
+
+        assert central.exists()

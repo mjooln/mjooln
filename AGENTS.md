@@ -89,10 +89,13 @@ rules, store policy). Enforced by `Atom.WAY_REGEX`; `atom.strands` and
   `FileError`/`AtomFolderError` are `OSError`).
 - `encryption/` must not import `filesystem/` (the dependency goes the other
   way).
-- `AtomFolder` identities live in a central registry at
-  `~/.mjooln/atom/<way>`. Its mechanics are deliberately kept simple for
-  now; see the `revisit` skill before refactoring them. Registry files are
-  `<atom>.path` holding the folder's path; identity is the way.
+- An `AtomFolder`'s identity lives in its local `.atom` folder: a bare
+  `<atom>` marker plus config revisions `<atom>.<ext>`; the latest atom
+  file is the folder's atom. The central registry at
+  `~/.mjooln/atom/<way>` holds only `<atom>.path` files with the folder's
+  path. The local `.atom` is the truth; a moved folder updates the central
+  registry when opened. Records are trimmed on write via `_prune()`, never
+  on read. See the `revisit` skill before refactoring the mechanics.
 - An `AtomFile` without an extension has no contents (hidden or not); an
   extension means there is content, and says how to handle it. Convention
   only, not enforced; see the `revisit` skill.

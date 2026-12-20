@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `AtomFolder` records are split: the local `.atom` folder holds an empty
+  bare `<atom>` identity marker and configuration revisions; `.path`
+  files live only in the central registry (`~/.mjooln/atom/<way>/`).
+  Existing atom folders are not migrated.
+- `AtomFolder.write_config()` no longer writes a central `.path` record.
+- `AtomFolder.get()` raises `AtomFolderError` if the registered path no
+  longer holds the atom folder, instead of failing on open.
+
+### Fixed
+
+- A moved atom folder (or store) works again once opened at its new path:
+  the central registry is updated if the old path no longer holds the
+  same way. A copy of an atom folder is reported as a collision.
+- A newer path record can no longer hide an atom folder's configuration.
+
+### Changed
+
+- Registry records are trimmed on write, not on read. Retention is chosen
+  by `AtomFolder._prune()`, which subclasses can override.
+- `AtomFolder.make()` takes over a way whose registered folder no longer
+  exists, instead of raising.
+- `AtomFolder.unmake()` leaves the central registry alone if it points to
+  another folder.
+- `AtomFolder.get_all()` skips stale registry entries with a warning.
+
 ## [v0.19.0]
 
 ### Added
