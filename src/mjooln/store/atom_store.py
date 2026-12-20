@@ -215,6 +215,29 @@ class AtomStore:
             return []
         return [AtomFile(leaf.file(name)) for name in sorted(names)]
 
+    def _stored(
+        self, atom: Atom, multiple: bool, action: str
+    ) -> list[AtomFile]:
+        """The stored files of *atom*. Raises AtomStoreError if there are
+        none, or several and *multiple* is False."""
+        files = self._files(atom)
+        if not files:
+            raise AtomStoreError(f"Not stored in {self}: {atom}")
+        if len(files) > 1 and not multiple:
+            raise AtomStoreError(
+                f"{len(files)} files stored with {atom} in {self}: "
+                f"{[f.name for f in files]}. Use multiple=True to {action} "
+                f"all of them."
+            )
+        return files
+
+    def _contains(self, path: str) -> bool:
+        """True if *path* is the store folder or inside it, with links
+        resolved."""
+        root = os.path.realpath(self._folder)
+        real = os.path.realpath(path)
+        return os.path.commonpath([root, real]) == root
+
     def _prune_folders(self, folder: Folder) -> None:
         """Remove *folder* and its parents up to the store root while they
         are empty."""
@@ -245,14 +268,21 @@ class AtomStore:
         the stored file. The atom is *atom* if given (a way string makes
         a new atom with the time now), else the file's stub, which must
         then be an atom. The file's extensions are kept. Raises
-        AtomStoreError if the file does not exist, there is no atom, or
-        the atom is already stored and *overwrite* is False. With
-        *overwrite*, the new file replaces every file stored with the
-        atom. The file is written through a temporary file, so a crash
-        never leaves a partial file under the atom's name."""
+        AtomStoreError if the file does not exist, is inside the store
+        already, there is no atom, or the atom is already stored and *overwrite* is False. *overwrite*
+        only replaces a stored file with the same name (same extensions):
+        if the atom is stored under other extensions, it raises, and the
+        atom must be removed first. The file is written through a
+        temporary file, so a crash never leaves a partial file under the
+        atom's name."""
         source = File(str(file))
         if not source.is_file():
             raise AtomStoreError(f"Not a file: {source}")
+        if self._contains(source):
+            raise AtomStoreError(
+                f"File is inside the store {self}: {source}. Add files "
+                f"from outside the store."
+            )
         if atom is None:
             if not AtomFile.matches(source.name):
                 raise AtomStoreError(
@@ -260,13 +290,19 @@ class AtomStore:
                 )
             atom = AtomFile(source).atom
         atom = Atom(atom)
+        target = File.new(self._leaf(atom), str(atom), *source.extensions)
         existing = self._files(atom)
+        others = [f.name for f in existing if f != target]
+        if others:
+            raise AtomStoreError(
+                f"Already stored in {self} with other extensions: "
+                f"{others}. Use remove() first to replace them."
+            )
         if existing and not overwrite:
             raise AtomStoreError(
                 f"Already stored in {self}: {atom}. Use overwrite=True to "
                 f"replace."
             )
-        target = File.new(self._leaf(atom), str(atom), *source.extensions)
         try:
             if move:
                 source.move(target, overwrite=overwrite)
@@ -275,9 +311,6 @@ class AtomStore:
         except BaseException:
             self._prune_folders(target.folder)
             raise
-        for old in existing:
-            if old != target:
-                old.delete(missing_ok=True)
         _logger.debug(f"Added {atom} to {self}")
         return AtomFile(target)
 
@@ -292,18 +325,16 @@ class AtomStore:
         the folder *target*, keeping its name, and return the new file.
         Raises AtomStoreError if the atom is not stored, or if several
         files share it (different extensions) and *multiple* is False.
-        With *multiple*, returns a list of all of them. Raises FileError
-        if a file with the same name exists in *target*."""
-        atom = Atom(atom)
-        files = self._files(atom)
-        if not files:
-            raise AtomStoreError(f"Not stored in {self}: {atom}")
-        if len(files) > 1 and not multiple:
-            raise AtomStoreError(
-                f"{len(files)} files stored with {atom} in {self}: "
-                f"{[f.name for f in files]}. Use multiple=True to get all."
-            )
+        With *multiple*, returns a list of all of them. Raises
+        AtomStoreError if *target* is the store folder or inside it, and
+        FileError if a file with the same name exists in *target*."""
         folder = Folder(target)
+        if self._contains(folder):
+            raise AtomStoreError(
+                f"Target is inside the store {self}: {folder}. Get files "
+                f"out to a folder outside the store."
+            )
+        files = self._stored(Atom(atom), multiple, "get")
         out = []
         for stored in files:
             new = folder.file(stored.name)
@@ -317,13 +348,13 @@ class AtomStore:
         _logger.debug(f"Got {atom} from {self}")
         return out if multiple else out[0]
 
-    def remove(self, atom: Atom | str) -> None:
-        """Delete every file stored with *atom*, and any time or strand
-        folders left empty. Raises AtomStoreError if it is not stored."""
+    def remove(self, atom: Atom | str, multiple: bool = False) -> None:
+        """Delete the file stored with *atom*, and any time or strand
+        folders left empty. Raises AtomStoreError if the atom is not
+        stored, or if several files share it (different extensions) and
+        *multiple* is False. With *multiple*, deletes all of them."""
         atom = Atom(atom)
-        files = self._files(atom)
-        if not files:
-            raise AtomStoreError(f"Not stored in {self}: {atom}")
+        files = self._stored(atom, multiple, "remove")
         for file in files:
             file.delete(missing_ok=True)
         self._prune_folders(files[0].folder)

@@ -7,8 +7,13 @@
 - `AtomStore` is a file store. Files are added and got by atom and laid
   out as `<YYYY>/<MM>/<DD>[/<hh>[/<mm>[/<ss>]]]/<strand1>/.../<atom>[.<ext>...]`
   (UTC, from the atom's time). New: `add(file, atom=None, move=False,
-  overwrite=False)`, `get(atom, target, move=False, multiple=False)`;
-  `remove()` deletes every file under the atom and prunes empty folders.
+  overwrite=False)`, `get(atom, target, move=False, multiple=False)`,
+  `remove(atom, multiple=False)`; `remove` prunes empty folders.
+  `overwrite` only replaces a file with the same name; an atom stored
+  under other extensions must be removed first. Several files under one
+  atom make `get` and `remove` raise unless `multiple=True`. `get` raises
+  if the target folder is inside the store, and `add` if the source file
+  is.
   `make(folder, way=None, depth="day")` takes a time `depth` (`year` to
   `second`) instead of `extension`/`compression`. Removed: `put()`,
   `fetch()`, the flat layout, `AtomStoreConfig.extension`/`compression`

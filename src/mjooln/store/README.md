@@ -54,29 +54,33 @@ stored = store.add("~/inbox/draft.md", "notes__daily")  # way string: new atom
 store.add("~/inbox/draft.md", atom)                     # or a full Atom
 store.add(atom_file)                                    # atom from the file's stub
 store.add(path, atom, move=True)                        # move in instead of copy
-store.add(path, atom, overwrite=True)                   # replace what is stored
+store.add(path, atom, overwrite=True)                   # replace the same name
 
 store.exists(atom)                       # True
 store.get(atom, "~/outbox")              # copy out; returns the new AtomFile
 store.get(atom, "~/outbox", move=True)   # move out
 store.get(atom, "~/outbox", multiple=True)  # list of every file with the atom
 store.remove(atom)
+store.remove(atom, multiple=True)  # every file with the atom
 ```
 
 - `add` returns the stored `AtomFile`. Without an `atom` argument, the
   file's stub must be an atom. It raises `AtomStoreError` if the file is
-  missing, there is no atom, or the atom is already stored (under any
-  extension). With `overwrite=True` the new file replaces every file
-  stored with the atom.
+  missing or already inside the store (links resolved), there is no
+  atom, or the atom is already stored (under any extension). `overwrite=True` only replaces a stored file with the same
+  name: if the atom is stored under other extensions, `add` raises, and
+  the atom must be removed first.
 - Writes go through a temporary file that is renamed into place (a move
   on the same file system is a rename), so a crash never leaves a partial
   file under an atom's name. A failed add leaves no folders behind.
 - `get` puts files into the *target* folder (created if missing) under
   their stored names. It raises `AtomStoreError` if the atom is not
   stored, or if several files share it (for example `x.md` and `x.txt`)
-  and `multiple` is False; `FileError` if the target file exists.
-- `remove` deletes every file with the atom and any folders left empty.
-  It raises `AtomStoreError` if the atom is not stored.
+  and `multiple` is False, or if the target is the store folder or inside
+  it (links resolved); `FileError` if the target file exists.
+- `remove` deletes the file with the atom and any folders left empty.
+  Like `get`, it raises `AtomStoreError` if the atom is not stored, or if
+  several files share it and `multiple` is False.
 - Atoms can be given as `Atom` or as the full atom string.
 
 ### Iteration

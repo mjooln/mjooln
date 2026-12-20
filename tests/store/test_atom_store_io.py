@@ -120,6 +120,33 @@ class TestAdd:
         with pytest.raises(AtomStoreError, match="Not a file"):
             store.add(str(tmp_path), "a")
 
+    @pytest.mark.parametrize(
+        "parts", [("x.txt",), ("2026", "x.txt"), (".atom", "x.txt")]
+    )
+    def test_source_inside_store_raises(self, store, parts):
+        path = os.path.join(str(store.folder), *parts)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        File(path).write("x")
+        with pytest.raises(AtomStoreError, match="inside the store"):
+            store.add(path, Atom("a", T))
+        with pytest.raises(AtomStoreError, match="inside the store"):
+            store.add(path, Atom("a", T), move=True)
+        assert os.path.exists(path)
+        assert list(store) == []
+
+    def test_stored_file_cannot_be_added_again(self, store, src):
+        stored = store.add(src("a.txt"), Atom("a", T))
+        with pytest.raises(AtomStoreError, match="inside the store"):
+            store.add(stored, Atom("b", T))
+
+    def test_source_linked_from_store_raises(self, store, tmp_path):
+        inside = store.folder.file("x.txt")
+        inside.write("x")
+        link = tmp_path / "link.txt"
+        link.symlink_to(str(inside))
+        with pytest.raises(AtomStoreError, match="inside the store"):
+            store.add(str(link), Atom("a", T))
+
     def test_existing_atom_raises(self, store, src):
         atom = Atom("a", T)
         store.add(src("a.txt", "1"), atom)
@@ -138,14 +165,25 @@ class TestAdd:
         stored = store.add(src("b.txt", "2"), atom, overwrite=True)
         assert stored.read() == "2"
 
-    def test_overwrite_replaces_other_extensions(self, store, src, out):
+    def test_overwrite_other_extension_raises(self, store, src):
         atom = Atom("a", T)
         store.add(src("a.txt", "1"), atom)
-        store.add(src("a.md", "2"), atom, overwrite=True)
+        with pytest.raises(AtomStoreError, match="remove"):
+            store.add(src("a.md", "2"), atom, overwrite=True)
+        assert [f.name for f in store._files(atom)] == [f"{atom}.txt"]
 
-        got = store.get(atom, out)
-        assert got.extensions == ["md"]
-        assert got.read() == "2"
+    def test_overwrite_with_same_and_other_extension_raises(self, store, src):
+        atom = Atom("a", T)
+        TestGet._two(None, store, atom)
+        with pytest.raises(AtomStoreError, match="remove"):
+            store.add(src("x.md", "new"), atom, overwrite=True)
+
+    def test_replace_after_remove(self, store, src, out):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "1"), atom)
+        store.remove(atom)
+        store.add(src("a.md", "2"), atom)
+        assert store.get(atom, out).extensions == ["md"]
 
     def test_overwrite_with_move(self, store, src):
         atom = Atom("a", T)
@@ -207,6 +245,34 @@ class TestGet:
     def test_missing_raises(self, store, out):
         with pytest.raises(AtomStoreError, match="Not stored"):
             store.get(Atom("a", T), out)
+
+    @pytest.mark.parametrize(
+        "parts", [(), ("2026",), ("2026", "12", "31", "a"), ("new", "deep")]
+    )
+    def test_target_inside_store_raises(self, store, src, parts):
+        atom = Atom("a", T)
+        store.add(src("a.txt"), atom)
+        target = os.path.join(str(store.folder), *parts)
+        with pytest.raises(AtomStoreError, match="inside the store"):
+            store.get(atom, target)
+        with pytest.raises(AtomStoreError, match="inside the store"):
+            store.get(atom, target, move=True)
+        assert store.exists(atom)
+        assert not os.path.exists(os.path.join(str(store.folder), "new"))
+
+    def test_target_link_into_store_raises(self, store, src, tmp_path):
+        atom = Atom("a", T)
+        store.add(src("a.txt"), atom)
+        link = tmp_path / "link"
+        link.symlink_to(str(store.folder))
+        with pytest.raises(AtomStoreError, match="inside the store"):
+            store.get(atom, str(link))
+
+    def test_sibling_with_same_prefix_is_allowed(self, store, src):
+        atom = Atom("a", T)
+        store.add(src("a.txt"), atom)
+        sibling = str(store.folder) + "_out"
+        assert store.get(atom, sibling).exists()
 
     def test_existing_target_raises(self, store, src, out):
         atom = Atom("a", T)
@@ -273,11 +339,19 @@ class TestExistsRemove:
         store.remove(a)
         assert list(store) == [b]
 
-    def test_remove_all_extensions(self, store):
+    def test_remove_several_raises(self, store):
         atom = Atom("a", T)
         TestGet._two(None, store, atom)
-        store.remove(atom)
+        with pytest.raises(AtomStoreError, match="multiple=True"):
+            store.remove(atom)
+        assert len(store._files(atom)) == 2
+
+    def test_remove_multiple(self, store):
+        atom = Atom("a", T)
+        TestGet._two(None, store, atom)
+        store.remove(atom, multiple=True)
         assert not store.exists(atom)
+        assert os.listdir(str(store.folder)) == [".atom"]
 
     def test_remove_missing_raises(self, store):
         with pytest.raises(AtomStoreError, match="Not stored"):
