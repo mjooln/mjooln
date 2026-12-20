@@ -1,6 +1,6 @@
 [project]
 name = "mjooln"
-version = "0.19.0"
+version = "0.20.0"
 description = "Environmentally Friendly File Handling"
 readme = "README.md"
 requires-python = ">=3.11"
