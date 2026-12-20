@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.20.0]
+
 ### Breaking changes
 
 - `AtomStore` is a file store. Files are added and got by atom and laid
@@ -118,6 +120,14 @@ From an independent security review before this release.
 - `AtomFolder.unmake()` leaves the central registry alone if it points to
   another folder.
 - `AtomFolder.get_all()` skips stale registry entries with a warning.
+
+### Packaging
+
+- The sdist and wheel include `LICENSE`; `license` is the SPDX expression
+  `Apache-2.0` (PEP 639), replacing the license classifier.
+- The build backend is pinned to `uv_build>=0.14,<0.15`, and CI to
+  `uv==0.14.0`. The TestPyPI check installs only this version of mjooln
+  from TestPyPI, with `--no-deps`, and the extras' dependencies from PyPI.
 
 ## [v0.19.0]
 
