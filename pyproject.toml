@@ -4,7 +4,8 @@ version = "0.19.0"
 description = "Environmentally Friendly File Handling"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [
   { name = "Vemund Halmø Aarstrand", email = "vemundaa@gmail.com" },
 ]
@@ -26,7 +27,6 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: OS Independent",
   "Topic :: System :: Filesystems",
   "Topic :: Utilities",
@@ -53,7 +53,7 @@ all = [
 ]
 
 [build-system]
-requires = ["uv_build"]
+requires = ["uv_build>=0.14,<0.15"]
 build-backend = "uv_build"
 
 [dependency-groups]
