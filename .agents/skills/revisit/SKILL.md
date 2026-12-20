@@ -20,12 +20,12 @@ Design decisions deferred until usage proves them necessary, plus recurring main
 
 Last reviewed: never (added 2026-10-11). Trigger-based, no fixed cadence.
 
-Current state: `AtomFolder._latest_atom_file` (`src/mjooln/filesystem/atom_folder.py`) picks the latest atom file and trims excess registry files on read. Registry lifecycle (local vs. central, repair, collision detection) lives in `AtomFolder._get_atom`. `AtomFile` is only a validated atom name. Kept this way on purpose until AtomStore gives real usage experience. See `docs/ATOM_FILE_REVISIT.md`.
+Current state: `AtomFolder._latest_atom_file` (`src/mjooln/filesystem/atom_folder.py`) picks the latest atom file without side effects; old records are trimmed on write by `_trim`, with retention chosen by the overridable `_prune` (default: newest ten per kind). Local `.atom` holds identity and config; the central registry holds only `.path` files. Registry lifecycle (repair, moved folders, collision detection) lives in `AtomFolder._get_atom`. `AtomFile` is only a validated atom name. Kept this way on purpose until AtomStore gives real usage experience.
 
 Triggers to refactor:
 
-- Store needs to keep history, so trimming in the getter becomes wrong.
-- Concurrent reads make the getter's deletes racy.
+- Store needs to keep full history: override `_prune`, or make retention configurable.
+- Concurrent writes make trimming racy (two writers pruning the same registry).
 - A second consumer needs "latest atom file in a folder". Extract `AtomFile` classmethods (pick one or many from a folder).
 - Registry logic grows beyond `AtomFolder`. Extract a separate registry class with `AtomFolder` as a client.
 

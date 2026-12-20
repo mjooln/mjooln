@@ -142,3 +142,21 @@ class TestSearch:
 
         found = AtomFolder.search(root)
         assert [f.way for f in found] == ["sensor"]
+
+
+class TestMoved:
+    def test_moved_store_keeps_config_and_data(self, folder, root):
+        import os
+
+        store = AtomStore.make(folder, extension="json")
+        atom = store.put("house", {"t": 1})
+        new = root / "sensor_moved"
+        os.rename(str(folder), str(new))
+
+        moved = AtomStore(new)
+
+        assert moved.config.extension == "json"
+        assert moved.fetch(atom) == {"t": 1}
+        found = AtomStore.get("sensor")
+        assert found is not None
+        assert found.folder == new

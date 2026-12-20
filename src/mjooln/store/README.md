@@ -33,9 +33,8 @@ extension = "json"
 compression = "gz"   # optional
 ```
 
-Each revision has the store's way and space and a new time, and the
-central registry gets a matching `<atom>.path`. The last ten revisions are
-kept. The store atom's space is fixed for the life of the store.
+Each revision has the store's way and space and a new time. The last ten
+revisions are kept. The store atom's space is fixed for the life of the store.
 
 ### Data
 
