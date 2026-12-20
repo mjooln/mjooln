@@ -5,15 +5,30 @@
 
 import logging
 import os
+import re
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
 from mjooln.core import Atom, AtomStoreError, FileError, Toml
+from mjooln.encryption import Cipher
 from mjooln.filesystem import AtomFile, AtomFolder, Compressor, Folder
 
 _logger = logging.getLogger(__name__)
+
+# A data extension: strand grammar, and not a compression or encryption
+# extension. Store policy until the store is reworked (see CHANGELOG).
+_DATA_EXTENSION_RE = re.compile(r"[a-z](?:[a-z0-9]|_[a-z0-9])*")
+
+
+def _is_data_extension(extension: str) -> bool:
+    return (
+        _DATA_EXTENSION_RE.fullmatch(extension) is not None
+        and extension not in Compressor.COMPRESSIONS
+        and extension != Cipher.EXTENSION
+    )
+
 
 # Extensions whose data is a dict, serialized by File; any other
 # extension holds raw str/bytes.
@@ -30,7 +45,7 @@ class AtomStoreConfig:
     compression: str | None = None
 
     def __post_init__(self) -> None:
-        if not AtomFile.is_data_extension(self.extension):
+        if not _is_data_extension(self.extension):
             raise AtomStoreError(f"Invalid store extension: {self.extension!r}")
         if (
             self.compression is not None
@@ -167,9 +182,10 @@ class AtomStore:
         return stores
 
     def _file(self, atom: Atom, compression: str | None) -> AtomFile:
-        return AtomFile.build(
-            self._folder, atom, self._config.extension, compression
-        )
+        extensions = [self._config.extension]
+        if compression is not None:
+            extensions.append(compression)
+        return AtomFile.new(self._folder, atom, *extensions)
 
     def _find(self, atom: Atom) -> AtomFile | None:
         """The stored file for *atom* under any compression, so files
@@ -208,9 +224,10 @@ class AtomStore:
                 file = AtomFile(name)
             except FileError:
                 continue
-            if (
-                file.extension == self._config.extension
-                and file.encryption is None
+            exts = file.extensions
+            if exts[:1] == [self._config.extension] and (
+                len(exts) == 1
+                or (len(exts) == 2 and exts[1] in Compressor.COMPRESSIONS)
             ):
                 atoms.add(file.atom)
         return atoms

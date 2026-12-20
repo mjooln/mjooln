@@ -50,9 +50,24 @@ fi = fi.compress()      # -> data.json.gz (new File instance, delete_original=Tr
 fi = fi.decompress()    # -> data.json
 fi.checksum()            # sha256 hex digest by default
 
-backup = fo.append("backup")
-backup.create()
-fi.copy(backup)          # copy into another folder
+fi = File.new(fo, "notes", "md")        # notes.md in fo; nothing created yet
+fi.write("# Notes")
+```
+
+`move()` and `copy()` take the full new path (str or `File`) as their first
+argument, or keywords that replace single parts of the name -- on top of
+that path, or of the file itself: `folder`, `stub`, `extensions` (replaces
+all of them; `[]` removes them) and `hidden`. Missing folders are created.
+Both raise `FileError` if the target is the file itself, or if it exists
+and `overwrite` is False. A copy is written to a temporary file and
+renamed into place, so the target never holds a partial copy.
+
+```python
+fi = fi.move(stub="todo")                # rename in place: todo.md
+fi = fi.move(hidden=True)                # .todo.md
+fi = fi.move(extensions=["txt"], hidden=False)  # todo.txt
+fi.copy(folder=fo / "backup")            # backup/todo.txt
+fi.copy("/tmp/elsewhere/todo.txt")       # full path
 ```
 
 YAML support requires the `yaml` extra:
@@ -82,28 +97,22 @@ entries such as `.git` are skipped).
 
 ## `AtomFile`
 
-A `File` whose name is structurally an `Atom`, optionally followed by a
-data extension, a compression extension (`gz`/`bz2`/`xz`) and an
-encryption extension (`mjc`), in strict order -- e.g. `<atom>`,
-`<atom>.json`, `<atom>.json.gz.mjc`. A bare `<atom>` with no extensions is
-valid but cannot carry compression or encryption. By convention a bare
-`<atom>` file has no contents (an extension means there is content, and
-says how to read it); this is not enforced. Constructing one from a
-name that doesn't match the grammar raises `FileError`.
+A `File` whose stub is an `Atom`: `[.]<atom>[.<extension>...]`. The
+leading dot (hidden) and the extensions are free; only the stub is
+checked. What extensions mean is up to the user, or to an `AtomStore`
+through its configuration. By convention a bare `<atom>` file has no
+contents; this is not enforced. Constructing one from a name whose stub
+is not an atom raises `FileError`.
 
 ```python
 from mjooln import Atom, AtomFile
 
-fi = AtomFile.build(fo, Atom("sensor"), data_extension="json")
-fi.atom          # the Atom the name is built from
-fi.extension     # 'json' -- the data extension only, never gz/mjc
-fi.compression   # 'gz' / 'bz2' / 'xz' or None
-fi.encryption    # 'mjc' or None
-AtomFile.matches(fi.name)   # validity check without constructing
+fi = AtomFile.new(fo, Atom("sensor"), "json")   # <atom>.json
+fi.atom                      # the Atom the stub is
+fi.extensions                # ['json'] (inherited from File)
+AtomFile.matches(fi.name)    # validity check without constructing
+fi.move(extensions=["md"])   # still an AtomFile; a non-atom stub gives a File
 ```
-
-`extension` overrides `File.extension`, which returns the last extension
-regardless of whether it is a compression or encryption suffix.
 
 ## `AtomFolder`
 

@@ -4,6 +4,7 @@
 """File: read/write with optional compression and encryption, built on
 top of Path."""
 
+import errno
 import hashlib
 import logging
 import os
@@ -363,64 +364,144 @@ class File(Path):
         with Compressor.COMPRESSION_TOOL[tool].open(self, mode=mode) as f:
             return f.read()
 
-    def rename(self, new_name: str) -> "File":
-        """Rename the file on disk (in place) to *new_name* and return
-        the new File."""
-        if "/" in new_name:
-            new_path = File(new_name)
-        else:
-            new_path = self.folder.file(new_name)
-        os.rename(self, new_path)
-        return new_path
-
     @property
     def folder(self) -> Folder:
         """The Folder containing this file."""
         return Folder(self.parent)
 
-    def move(self, new_folder: Folder, new_name=None, overwrite: bool = False):
-        """Move the file to *new_folder*, optionally renaming it. Raises
-        FileError if the file does not exist, or if the target already
-        exists and ``overwrite`` is False."""
-        if not self.exists():
-            raise FileError(f"Cannot move non existent file: {self}")
-        new_folder.touch()
-        if new_name:
-            new_file = new_folder.file(new_name)
-        else:
-            new_file = new_folder.file(self.name)
-        if not overwrite and new_file.exists():
+    @staticmethod
+    def _check_part(kind: str, part: str) -> None:
+        if not part or "." in part or "/" in part or os.sep in part:
             raise FileError(
-                "Target file already exists. Use overwrite=True to allow overwrite"
+                f"Invalid {kind} {part!r}: must be non-empty, without "
+                f"periods or path separators"
             )
-        shutil.move(self, new_file)
-        return new_file
+
+    @classmethod
+    def new(
+        cls,
+        folder: "Folder | str",
+        stub: str,
+        *extensions: str,
+        hidden: bool = False,
+    ) -> "File":
+        """Return the file ``[.]<stub>[.<ext>...]`` in *folder*. The stub
+        and each extension must be non-empty and contain no periods or
+        path separators. Only builds the path; nothing is created on
+        disk (use ``touch()`` or ``write()`` for that)."""
+        stub = str(stub)
+        cls._check_part("stub", stub)
+        for ext in extensions:
+            cls._check_part("extension", ext)
+        name = ".".join([stub, *extensions])
+        if hidden:
+            name = "." + name
+        return cls(Folder(folder).file(name))
+
+    def _with_parts(
+        self,
+        target: "File | str | None",
+        folder: "Folder | str | None",
+        stub: str | None,
+        extensions: "list[str] | tuple[str, ...] | None",
+        hidden: bool | None,
+    ) -> "File":
+        """Resolve the target of a move or copy: start from *target* (a
+        full path) or this file, then replace the parts given."""
+        base = File(str(target)) if target is not None else File(str(self))
+        if base.is_dir():
+            raise FileError(
+                f"Target is a folder, not a file path: {base}. Give the "
+                f"full file path, or use folder="
+            )
+        new_folder = Folder(folder) if folder is not None else base.folder
+        new_stub = str(stub) if stub is not None else base.stub
+        new_exts = (
+            list(extensions) if extensions is not None else base.extensions
+        )
+        new_hidden = hidden if hidden is not None else base.is_hidden
+        return File.new(new_folder, new_stub, *new_exts, hidden=new_hidden)
+
+    def _same_kind(self, path: "File") -> "File":
+        """Wrap a move/copy result. Subclasses keep their own type when
+        the new name allows it."""
+        return File(path)
+
+    def _prepare_target(self, new_file: "File", overwrite: bool) -> None:
+        if not self.exists():
+            raise FileError(f"File does not exist: {self}")
+        if new_file == self:
+            raise FileError(f"Target is the same file: {self}")
+        if new_file.exists() and not overwrite:
+            raise FileError(
+                f"Target file exists: {new_file}. Use overwrite=True to "
+                f"allow overwrite"
+            )
+        new_file.folder.touch()
+
+    def _copy_via_temp(self, new_file: "File") -> None:
+        """Copy to a temporary file next to *new_file*, then rename it into
+        place, so *new_file* never holds a partial copy."""
+        tmp = new_file.folder.file(f".{new_file.name}.{os.getpid()}.tmp")
+        try:
+            shutil.copyfile(self, tmp)
+            os.replace(tmp, new_file)
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+
+    def move(
+        self,
+        target: "File | str | None" = None,
+        *,
+        folder: "Folder | str | None" = None,
+        stub: str | None = None,
+        extensions: "list[str] | tuple[str, ...] | None" = None,
+        hidden: bool | None = None,
+        overwrite: bool = False,
+    ) -> "File":
+        """Move (or rename) the file and return the new File.
+
+        *target* is the full new path (str or File). The keywords replace
+        single parts of the name, on top of *target* or, without it, of
+        this file: *folder*, *stub*, *extensions* (replaces all of them;
+        ``[]`` removes them) and *hidden*. For example
+        ``fi.move(stub="new")`` renames in place, and
+        ``fi.move(hidden=True)`` hides the file. Missing folders are
+        created. Raises FileError if the file does not exist, the target
+        is this file, or the target exists and *overwrite* is False."""
+        new_file = self._with_parts(target, folder, stub, extensions, hidden)
+        self._prepare_target(new_file, overwrite)
+        try:
+            os.replace(self, new_file)
+        except OSError as e:
+            if e.errno != errno.EXDEV:
+                raise
+            # Different file system: copy safely, then remove the source
+            self._copy_via_temp(new_file)
+            self.unlink()
+        self._logger.debug(f"Moved {self} to {new_file}")
+        return self._same_kind(new_file)
 
     def copy(
         self,
-        new_folder: str | Folder,
-        new_name: str | None = None,
+        target: "File | str | None" = None,
+        *,
+        folder: "Folder | str | None" = None,
+        stub: str | None = None,
+        extensions: "list[str] | tuple[str, ...] | None" = None,
+        hidden: bool | None = None,
         overwrite: bool = False,
-    ):
-        """Copy the file to *new_folder*, optionally under *new_name*.
-        Raises FileError if copying to the same folder under the same
-        name, or if the target exists and ``overwrite`` is False."""
-        new_folder = Folder(new_folder)
-        if self.folder == new_folder and new_name is None:
-            raise FileError(
-                f"Cannot copy a file to the same folder: {new_folder}"
-            )
-        new_folder.touch()
-        if new_name:
-            new_file = new_folder.file(new_name)
-        else:
-            new_file = new_folder.file(self.name)
-        if not overwrite and new_file.exists():
-            raise FileError(
-                f"Target file exists: {new_file}; Use overwrite=True to allow overwrite"
-            )
-        shutil.copyfile(self, new_file)
-        return new_file
+    ) -> "File":
+        """Copy the file and return the copy. Arguments as for
+        ``move()``. The copy is written to a temporary file in the target
+        folder first and then renamed, so the target never holds a
+        partial copy."""
+        new_file = self._with_parts(target, folder, stub, extensions, hidden)
+        self._prepare_target(new_file, overwrite)
+        self._copy_via_temp(new_file)
+        self._logger.debug(f"Copied {self} to {new_file}")
+        return self._same_kind(new_file)
 
     def compress(
         self,

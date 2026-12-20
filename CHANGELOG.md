@@ -4,6 +4,18 @@
 
 ### Breaking changes
 
+- `AtomFile` only requires the stub to be an atom: `[.]<atom>[.<ext>...]`
+  with any extensions. Removed: `AtomFile.build()` (use `AtomFile.new()`),
+  `AtomFile.is_data_extension()`, `AtomFile.compression`,
+  `AtomFile.encryption`, and the `extension` override (`extension` is now
+  the inherited `File.extension`, the last extension).
+- `File.rename()` is removed; use `move()`.
+- `File.move()` and `File.copy()` take the full new path (str or `File`)
+  as the first argument instead of a folder, plus keyword-only `folder`,
+  `stub`, `extensions`, `hidden` and `overwrite`. `new_name` is gone.
+- `AtomFolder.write_config()` accepts any extension in strand grammar
+  except `path` (compression extensions are no longer special there).
+
 - `AtomFolder` records are split: the local `.atom` folder holds an empty
   bare `<atom>` identity marker and configuration revisions; `.path`
   files live only in the central registry (`~/.mjooln/atom/<way>/`).
@@ -11,6 +23,11 @@
 - `AtomFolder.write_config()` no longer writes a central `.path` record.
 - `AtomFolder.get()` raises `AtomFolderError` if the registered path no
   longer holds the atom folder, instead of failing on open.
+
+### Added
+
+- `File.new(folder, stub, *extensions, hidden=False)` and
+  `AtomFile.new(folder, atom, *extensions, hidden=False)`.
 
 ### Fixed
 
@@ -20,6 +37,11 @@
 - A newer path record can no longer hide an atom folder's configuration.
 
 ### Changed
+
+- `File.copy()` writes to a temporary file and renames it into place.
+  `File.move()` falls back to that when moving across file systems.
+- A moved or copied `AtomFile` stays an `AtomFile` when its new stub is
+  an atom, and becomes a plain `File` otherwise.
 
 - Registry records are trimmed on write, not on read. Retention is chosen
   by `AtomFolder._prune()`, which subclasses can override.

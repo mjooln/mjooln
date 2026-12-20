@@ -138,88 +138,138 @@ class TestFileOperations:
             fi.read()
 
 
-class TestFileRename:
-    def test_rename(self, tmp_path):
-        fi = File(str(tmp_path / "old.txt"))
-        fi.write("content")
-        fi2 = fi.rename("new.txt")
-        assert fi2.exists()
-        assert fi2.name == "new.txt"
+class TestFileNew:
+    def test_new(self, tmp_path):
+        fi = File.new(str(tmp_path), "notes", "md")
+        assert fi.name == "notes.md"
+        assert fi.folder == Folder(str(tmp_path))
         assert not fi.exists()
 
-    def test_rename_with_absolute_path(self, tmp_path):
-        fi = File(str(tmp_path / "old.txt"))
-        fi.write("content")
-        dest = tmp_path / "sub"
-        dest.mkdir()
-        fi2 = fi.rename(str(dest / "moved.txt"))
-        assert fi2.exists()
-        assert fi2.name == "moved.txt"
-        assert not fi.exists()
+    def test_new_hidden_no_extensions(self, tmp_path):
+        fi = File.new(str(tmp_path), "notes", hidden=True)
+        assert fi.name == ".notes"
+        assert fi.is_hidden
+        assert fi.extensions == []
+
+    def test_new_several_extensions(self, tmp_path):
+        fi = File.new(str(tmp_path), "data", "json", "gz")
+        assert fi.extensions == ["json", "gz"]
+
+    @pytest.mark.parametrize(
+        "stub, exts",
+        [("", ()), ("a.b", ()), ("a/b", ()), ("a", ("",)), ("a", ("x.y",))],
+    )
+    def test_new_rejects_invalid_parts(self, tmp_path, stub, exts):
+        with pytest.raises(FileError):
+            File.new(str(tmp_path), stub, *exts)
 
 
-class TestFileMoveCopy:
-    def test_move(self, tmp_path):
-        src = File(str(tmp_path / "test.txt"))
-        src.write("content")
-        dest = Folder(str(tmp_path / "dest"))
-        moved = src.move(dest)
-        assert moved.exists()
+@pytest.fixture
+def src(tmp_path):
+    fi = File(str(tmp_path / "test.txt"))
+    fi.write("content")
+    return fi
+
+
+class TestFileMove:
+    def test_move_to_full_path(self, tmp_path, src):
+        moved = src.move(str(tmp_path / "dest" / "moved.txt"))
+        assert moved.name == "moved.txt"
+        assert moved.read() == "content"
         assert not src.exists()
+
+    def test_move_to_file_object(self, tmp_path, src):
+        moved = src.move(File(str(tmp_path / "other.txt")))
         assert moved.read() == "content"
 
-    def test_copy(self, tmp_path):
-        src = File(str(tmp_path / "test.txt"))
-        src.write("content")
-        dest = Folder(str(tmp_path / "dest"))
-        copied = src.copy(dest)
-        assert copied.exists()
-        assert src.exists()
-        assert copied.read() == "content"
+    def test_move_folder_keyword(self, tmp_path, src):
+        moved = src.move(folder=str(tmp_path / "dest"))
+        assert moved.name == "test.txt"
+        assert moved.folder == Folder(str(tmp_path / "dest"))
 
-    def test_copy_same_folder_raises(self, tmp_path):
-        src = File(str(tmp_path / "test.txt"))
-        src.write("content")
+    def test_move_stub_only(self, src):
+        moved = src.move(stub="renamed")
+        assert moved.name == "renamed.txt"
+        assert moved.folder == src.folder
+
+    def test_move_extensions_replaces_all(self, tmp_path):
+        fi = File(str(tmp_path / "data.json.gz"))
+        fi.write("x")
+        moved = fi.move(extensions=["md"])
+        assert moved.name == "data.md"
+
+    def test_move_extensions_empty_removes(self, src):
+        moved = src.move(extensions=[])
+        assert moved.name == "test"
+
+    def test_move_hide_and_unhide(self, src):
+        hidden = src.move(hidden=True)
+        assert hidden.name == ".test.txt"
+        shown = hidden.move(hidden=False)
+        assert shown.name == "test.txt"
+
+    def test_keywords_apply_on_top_of_target(self, tmp_path, src):
+        moved = src.move(str(tmp_path / "a" / "x.txt"), stub="y")
+        assert moved == File(str(tmp_path / "a" / "y.txt"))
+
+    def test_move_to_itself_raises(self, src):
         with pytest.raises(FileError):
-            src.copy(Folder(str(tmp_path)))
+            src.move()
+
+    def test_move_to_folder_path_raises(self, tmp_path, src):
+        (tmp_path / "dest").mkdir()
+        with pytest.raises(FileError, match="folder"):
+            src.move(str(tmp_path / "dest"))
+        assert src.exists()
 
     def test_move_nonexistent_raises(self, tmp_path):
         fi = File(str(tmp_path / "nope.txt"))
         with pytest.raises(FileError):
-            fi.move(Folder(str(tmp_path / "dest")))
+            fi.move(stub="other")
 
-    def test_move_overwrite(self, tmp_path):
-        src = File(str(tmp_path / "test.txt"))
-        src.write("new content")
-        dest = Folder(str(tmp_path / "dest"))
-        dest.touch()
-        existing = dest.file("test.txt")
+    def test_move_overwrite(self, tmp_path, src):
+        existing = File(str(tmp_path / "other.txt"))
         existing.write("old content")
         with pytest.raises(FileError):
-            src.move(dest)
-        moved = src.move(dest, overwrite=True)
-        assert moved.read() == "new content"
+            src.move(existing)
+        assert existing.read() == "old content"
+        moved = src.move(existing, overwrite=True)
+        assert moved.read() == "content"
 
-    def test_copy_overwrite(self, tmp_path):
-        src = File(str(tmp_path / "test.txt"))
-        src.write("new content")
-        dest = Folder(str(tmp_path / "dest"))
-        dest.touch()
-        existing = dest.file("test.txt")
-        existing.write("old content")
-        with pytest.raises(FileError):
-            src.copy(dest)
-        copied = src.copy(dest, overwrite=True)
-        assert copied.read() == "new content"
+    def test_move_returns_file(self, src):
+        assert type(src.move(stub="x")) is File
+
+
+class TestFileCopy:
+    def test_copy(self, tmp_path, src):
+        copied = src.copy(folder=str(tmp_path / "dest"))
+        assert copied.read() == "content"
         assert src.exists()
 
-    def test_copy_with_new_name(self, tmp_path):
-        src = File(str(tmp_path / "test.txt"))
-        src.write("content")
-        dest = Folder(str(tmp_path / "dest"))
-        copied = src.copy(dest, new_name="renamed.txt")
+    def test_copy_to_full_path(self, tmp_path, src):
+        copied = src.copy(str(tmp_path / "dest" / "renamed.txt"))
         assert copied.name == "renamed.txt"
         assert copied.read() == "content"
+
+    def test_copy_to_itself_raises(self, src):
+        with pytest.raises(FileError):
+            src.copy()
+
+    def test_copy_overwrite(self, tmp_path, src):
+        existing = File(str(tmp_path / "other.txt"))
+        existing.write("old content")
+        with pytest.raises(FileError):
+            src.copy(existing)
+        copied = src.copy(existing, overwrite=True)
+        assert copied.read() == "content"
+        assert src.exists()
+
+    def test_copy_leaves_no_temp_file(self, tmp_path, src):
+        src.copy(stub="copy")
+        assert sorted(p.name for p in tmp_path.iterdir()) == [
+            "copy.txt",
+            "test.txt",
+        ]
 
 
 class TestFileChecksum:

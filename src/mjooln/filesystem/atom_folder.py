@@ -4,8 +4,9 @@
 """AtomFolder: a Folder with a persistent identity, discoverable by way
 from anywhere via a central registry."""
 
-import os
 import logging
+import os
+import re
 
 from mjooln.core import Atom, AtomFolderError
 from mjooln.core import settings
@@ -13,6 +14,10 @@ from .atom_file import AtomFile
 from .folder import Folder
 
 _logger = logging.getLogger(__name__)
+
+# A configuration extension: lowercase letters and digits, optionally
+# joined by single underscores (the strand grammar).
+_EXTENSION_RE = re.compile(r"[a-z](?:[a-z0-9]|_[a-z0-9])*")
 
 
 class AtomFolder(Folder):
@@ -85,17 +90,18 @@ class AtomFolder(Folder):
     def write_config(self, extension: str, content: str) -> "AtomFile":
         """Record a new configuration revision: an atom file in ``.atom``
         with this folder's way and space, a new time and *extension*,
-        which says how the content is to be read and cannot be
-        ``path``. Older revisions with the same extension are trimmed
+        which says how the content is to be read. It must be lowercase
+        letters and digits, optionally joined by single underscores, and
+        cannot be ``path``. Older revisions with the same extension are trimmed
         per ``_prune()``."""
         if extension == self._PATH_EXTENSION or not (
-            AtomFile.is_data_extension(extension)
+            _EXTENSION_RE.fullmatch(extension)
         ):
             raise AtomFolderError(
                 f"Invalid configuration extension: {extension!r}"
             )
         atom = Atom(self._atom.way, self._atom.space)
-        regfile = AtomFile.build(self._registry, atom, extension)
+        regfile = AtomFile.new(self._registry, atom, extension)
         regfile.write(content)
         self._trim(self._registry, extension)
         self._atom = atom
@@ -189,7 +195,7 @@ class AtomFolder(Folder):
         *atom*'s way and space with a new time."""
         central_registry = self._central_registry(atom.way)
         central_registry.touch()
-        AtomFile.build(
+        AtomFile.new(
             central_registry,
             Atom(atom.way, atom.space),
             self._PATH_EXTENSION,
@@ -220,7 +226,7 @@ class AtomFolder(Folder):
                 f"Restoring identity from the folder name."
             )
             atom = Atom(self.name)
-            AtomFile.build(self._registry, atom).touch()
+            AtomFile.new(self._registry, atom).touch()
 
         registered = self._registered_path(atom.way)
         if registered is None:
@@ -291,7 +297,7 @@ class AtomFolder(Folder):
         folder.touch()
         marker = folder / cls._MARKER
         marker.create()
-        AtomFile.build(marker, Atom(way)).touch()
+        AtomFile.new(marker, Atom(way)).touch()
         return cls(folder)
 
     def unmake(self):

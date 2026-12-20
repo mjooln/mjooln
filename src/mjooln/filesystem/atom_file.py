@@ -1,170 +1,77 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-"""AtomFile: a File whose name is structurally an Atom, optionally
-followed by a data extension, a compression extension, and an
-encryption extension, in that strict order."""
-
-import re
+"""AtomFile: a File whose stub is an Atom."""
 
 from mjooln.core import Atom, FileError
-from mjooln.encryption import Cipher
-from mjooln.filesystem.compressor import Compressor
 from mjooln.filesystem.file import File
 from mjooln.filesystem.folder import Folder
 
-# A data extension follows the same grammar as an Atom strand: starts
-# with a lowercase letter, then lowercase letters/digits optionally
-# separated by single underscores. No leading/trailing/double
-# underscores.
-_DATA_EXTENSION_RE = re.compile(r"^[a-z](?:[a-z0-9]|_[a-z0-9])*$")
-
 
 class AtomFile(File):
-    """A File whose name is structurally an Atom, with an optional
-    strictly-ordered chain of extensions.
+    """A File whose stub is an Atom: ``[.]<atom>[.<extension>...]``.
 
-    Canonical forms (each optionally prefixed with a leading dot, for a
-    hidden file): ``<atom>``, ``<atom>.<data>``, ``<atom>.<data>.<comp>``,
-    ``<atom>.<data>.mjc``, ``<atom>.<data>.<comp>.mjc`` -- where
-    ``<comp>`` is one of ``gz``/``bz2``/``xz``.
+    The leading dot (hidden) and the extensions are free; only the stub
+    is checked. What the extensions mean is up to the user, or to an
+    ``AtomStore`` through its configuration.
 
-    A bare ``<atom>`` (no extensions) is valid, but then it can carry
-    neither compression nor encryption -- there is no data extension to
-    anchor them to. By convention it also has no contents: an extension
-    means there is content, and says how to read it. This is not enforced.
+    By convention, an atom file without an extension has no contents (for
+    example a marker). This is not enforced.
 
-    Constructing an ``AtomFile`` from a name that doesn't match this
-    grammar raises ``FileError``.
+    Constructing an ``AtomFile`` from a name whose stub is not an atom
+    raises ``FileError``.
+
+    Example::
+
+        fi = AtomFile.new("~/data", Atom("sensor"), "json")
+        fi.atom                         # Atom('...___sensor___...')
+        fi.move(extensions=["md"])      # still an AtomFile
     """
 
     def __new__(cls, *args, **kwargs) -> "AtomFile":
         if len(args) == 1 and isinstance(args[0], cls):
             return args[0]  # type: ignore[return-value]
         self = super().__new__(cls, *args, **kwargs)
-        cls._parse(self.name)  # validate, raises FileError if invalid
+        if not cls.matches(self.name):
+            raise FileError(
+                f"Not a valid AtomFile name (stub is not an atom): "
+                f"{self.name!r}"
+            )
         return self  # type: ignore[return-value]
 
     @staticmethod
-    def _strip_leading_dot(name: str) -> tuple[bool, str]:
-        if name.startswith("."):
-            return True, name[1:]
-        return False, name
-
-    @classmethod
-    def _parse(
-        cls, name: str
-    ) -> tuple[Atom, str | None, str | None, str | None]:
-        """Parse *name* into ``(atom, data_extension, compression,
-        encryption)``. Raises FileError if *name* is not a valid
-        AtomFile name."""
-        _, body = cls._strip_leading_dot(name)
-        parts = body.split(".")
-        stem, exts = parts[0], parts[1:]
-
-        if not Atom.matches(stem):
-            raise FileError(
-                f"Not a valid AtomFile name (bad atom stem): {name!r}"
-            )
-        atom = Atom(stem)
-
-        remaining = list(exts)
-        encryption: str | None = None
-        compression: str | None = None
-
-        if remaining and remaining[-1] == Cipher.EXTENSION:
-            encryption = remaining.pop()
-        if remaining and remaining[-1] in Compressor.COMPRESSIONS:
-            compression = remaining.pop()
-
-        data_extension: str | None = None
-        if encryption is not None or compression is not None:
-            if len(remaining) != 1:
-                raise FileError(
-                    f"Not a valid AtomFile name (compression/encryption "
-                    f"requires exactly one data extension): {name!r}"
-                )
-            data_extension = remaining[0]
-        elif len(remaining) == 1:
-            data_extension = remaining[0]
-        elif len(remaining) > 1:
-            raise FileError(
-                f"Not a valid AtomFile name (at most one data extension "
-                f"allowed): {name!r}"
-            )
-
-        if data_extension is not None:
-            if not cls.is_data_extension(data_extension):
-                raise FileError(
-                    f"Not a valid AtomFile name (invalid data extension "
-                    f"{data_extension!r}): {name!r}"
-                )
-
-        return atom, data_extension, compression, encryption
-
-    @classmethod
-    def is_data_extension(cls, extension: str) -> bool:
-        """True if *extension* is a valid data extension: strand grammar,
-        and not a compression or encryption extension."""
-        return (
-            _DATA_EXTENSION_RE.fullmatch(extension) is not None
-            and extension not in Compressor.COMPRESSIONS
-            and extension != Cipher.EXTENSION
-        )
+    def _stub_of(name: str) -> str:
+        return name.removeprefix(".").split(".")[0]
 
     @classmethod
     def matches(cls, name: str) -> bool:
-        """Return True if *name* is a valid AtomFile name, without
+        """True if the stub of file name *name* is a valid atom, without
         constructing an instance."""
-        try:
-            cls._parse(name)
-        except FileError:
-            return False
-        return True
+        return Atom.matches(cls._stub_of(name))
 
     @classmethod
-    def build(
+    def new(  # type: ignore[override]
         cls,
         folder: "Folder | str",
-        atom: Atom,
-        data_extension: str | None = None,
-        compression: str | None = None,
-        encrypted: bool = False,
+        atom: "Atom | str",
+        *extensions: str,
+        hidden: bool = False,
     ) -> "AtomFile":
-        """Build an AtomFile path for *atom* inside *folder*, with an
-        optional data extension, compression extension, and encryption
-        flag. Does not create the file on disk."""
-        name = str(atom)
-        if data_extension is not None:
-            name += f".{data_extension}"
-        if compression is not None:
-            name += f".{compression}"
-        if encrypted:
-            name += f".{Cipher.EXTENSION}"
-        return cls(Folder(folder).file(name))
+        """Return the atom file ``[.]<atom>[.<ext>...]`` in *folder*.
+        *atom* is an Atom or an atom string; a way string makes a new
+        atom (time now, default space). Only builds the path; nothing is
+        created on disk."""
+        return cls(
+            File.new(folder, str(Atom(atom)), *extensions, hidden=hidden)
+        )
 
     @property
     def atom(self) -> Atom:
-        """The Atom this file's name is built from."""
-        atom, _, _, _ = self._parse(self.name)
-        return atom
+        """The Atom this file's stub is."""
+        return Atom(self.stub)
 
-    @property
-    def extension(self) -> str | None:  # type: ignore[override]
-        """The data extension, or None if this file is extensionless.
-        Overrides File.extension, which would otherwise return the last
-        extension regardless of whether it's compression/encryption."""
-        _, data_extension, _, _ = self._parse(self.name)
-        return data_extension
-
-    @property
-    def compression(self) -> str | None:
-        """The compression extension (``gz``/``bz2``/``xz``), or None."""
-        _, _, compression, _ = self._parse(self.name)
-        return compression
-
-    @property
-    def encryption(self) -> str | None:
-        """The encryption extension (``mjc``), or None."""
-        _, _, _, encryption = self._parse(self.name)
-        return encryption
+    def _same_kind(self, path: File) -> File:
+        """A move or copy stays an AtomFile if the new stub is an atom."""
+        if self.matches(path.name):
+            return AtomFile(path)
+        return File(path)
