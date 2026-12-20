@@ -4,6 +4,19 @@
 
 ### Breaking changes
 
+- `AtomStore` is a file store. Files are added and got by atom and laid
+  out as `<YYYY>/<MM>/<DD>[/<hh>[/<mm>[/<ss>]]]/<strand1>/.../<atom>[.<ext>...]`
+  (UTC, from the atom's time). New: `add(file, atom=None, move=False,
+  overwrite=False)`, `get(atom, target, move=False, multiple=False)`;
+  `remove()` deletes every file under the atom and prunes empty folders.
+  `make(folder, way=None, depth="day")` takes a time `depth` (`year` to
+  `second`) instead of `extension`/`compression`. Removed: `put()`,
+  `fetch()`, the flat layout, `AtomStoreConfig.extension`/`compression`
+  and the TOML config (now JSON with `version` and `depth`). Old stores
+  are not read.
+- `AtomStore.get(way)` is renamed `AtomStore.named(way)`; `get` now gets
+  a file out of the store.
+
 - `AtomFile` only requires the stub to be an atom: `[.]<atom>[.<ext>...]`
   with any extensions. Removed: `AtomFile.build()` (use `AtomFile.new()`),
   `AtomFile.is_data_extension()`, `AtomFile.compression`,

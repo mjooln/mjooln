@@ -100,17 +100,17 @@ fi.extensions    # ['json']
 list(fo.atom_files())  # -> [AtomFile(...)]
 ```
 
-### `AtomStore`: put data in, get it back by atom
+### `AtomStore`: add files, get them back by atom
 
 ```python
 from mjooln import AtomStore
 
-store = AtomStore.make("~/projects/sensor", extension="json")
-atom = store.put("house__kitchen__temp", {"t": 21.5})
-store.fetch(atom)  # {'t': 21.5}
+store = AtomStore.make("~/projects/notes")             # depth="day" by default
+stored = store.add("~/inbox/draft.md", "notes__daily")  # copy in; a way makes a new atom
+store.get(stored.atom, "~/outbox")                      # copy out (move=True to move)
 list(store)        # [atom], in time order
 
-AtomStore.get("sensor")  # find it by name later, from anywhere
+AtomStore.named("notes")  # find it by name later, from anywhere
 ```
 
 ## Modules

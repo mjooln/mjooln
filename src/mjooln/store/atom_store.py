@@ -1,89 +1,94 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-"""AtomStore: an AtomFolder with a persistent configuration."""
+"""AtomStore: a file store keyed by atom, laid out by time and strands."""
 
+import json
 import logging
 import os
 import re
-import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any
 
-from mjooln.core import Atom, AtomStoreError, FileError, Toml
-from mjooln.encryption import Cipher
-from mjooln.filesystem import AtomFile, AtomFolder, Compressor, Folder
+from mjooln.core import Atom, AtomStoreError
+from mjooln.filesystem import AtomFile, AtomFolder, File, Folder
 
 _logger = logging.getLogger(__name__)
 
-# A data extension: strand grammar, and not a compression or encryption
-# extension. Store policy until the store is reworked (see CHANGELOG).
-_DATA_EXTENSION_RE = re.compile(r"[a-z](?:[a-z0-9]|_[a-z0-9])*")
-
-
-def _is_data_extension(extension: str) -> bool:
-    return (
-        _DATA_EXTENSION_RE.fullmatch(extension) is not None
-        and extension not in Compressor.COMPRESSIONS
-        and extension != Cipher.EXTENSION
-    )
-
-
-# Extensions whose data is a dict, serialized by File; any other
-# extension holds raw str/bytes.
-_STRUCTURED_EXTENSIONS = ("json", "yaml")
+# Time depths, coarsest first, with the strftime code of each level's
+# folder name and the pattern a folder at that level must match.
+_DEPTHS = ("year", "month", "day", "hour", "minute", "second")
+_LEVEL_FORMATS = ("%Y", "%m", "%d", "%H", "%M", "%S")
+_LEVEL_PATTERNS = tuple(
+    re.compile(p)
+    for p in (r"\d{4}", r"\d{2}", r"\d{2}", r"\d{2}", r"\d{2}", r"\d{2}")
+)
 
 
 @dataclass(frozen=True)
 class AtomStoreConfig:
-    """Configuration of an AtomStore. ``extension`` is the one data
-    extension every file in the store has; ``compression`` is applied
-    on top of it when writing."""
+    """Configuration of an AtomStore. *depth* is the finest time folder
+    level: ``year``, ``month``, ``day`` (default), ``hour``, ``minute``
+    or ``second``. *version* is the config format version."""
 
-    extension: str
-    compression: str | None = None
+    depth: str = "day"
+    version: int = 1
+
+    VERSION = 1
 
     def __post_init__(self) -> None:
-        if not _is_data_extension(self.extension):
-            raise AtomStoreError(f"Invalid store extension: {self.extension!r}")
-        if (
-            self.compression is not None
-            and self.compression not in Compressor.COMPRESSIONS
-        ):
+        if self.depth not in _DEPTHS:
             raise AtomStoreError(
-                f"Invalid store compression: {self.compression!r}. "
-                f"Must be one of {Compressor.COMPRESSIONS} or None."
+                f"Invalid store depth: {self.depth!r}. Must be one of {_DEPTHS}."
+            )
+        if self.version != self.VERSION:
+            raise AtomStoreError(
+                f"Unsupported store config version: {self.version!r}. "
+                f"This mjooln reads version {self.VERSION}."
             )
 
+    @property
+    def levels(self) -> int:
+        """Number of time folder levels."""
+        return _DEPTHS.index(self.depth) + 1
+
     def dumps(self) -> str:
-        """The configuration as a TOML string."""
-        data: dict[str, object] = {"extension": self.extension}
-        if self.compression is not None:
-            data["compression"] = self.compression
-        return Toml.dumps(data)
+        """The configuration as a JSON string."""
+        return json.dumps({"version": self.version, "depth": self.depth})
 
     @classmethod
-    def from_file(cls, file: AtomFile) -> "AtomStoreConfig":
-        """Read a configuration from a TOML *file*. Raises AtomStoreError
-        if it is malformed, has unknown keys or is invalid."""
+    def from_file(cls, file: File) -> "AtomStoreConfig":
+        """Read a configuration from a JSON *file*. Raises AtomStoreError
+        if it is malformed, has missing or unknown keys or is invalid."""
         try:
-            data = Toml.read(file)
-        except tomllib.TOMLDecodeError as e:
+            data = json.loads(file.read())
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
             raise AtomStoreError(f"Invalid store config {file}: {e}") from e
-        unknown = set(data) - {"extension", "compression"}
+        if not isinstance(data, dict):
+            raise AtomStoreError(f"Store config {file} is not a JSON object")
+        keys = {"version", "depth"}
+        unknown = set(data) - keys
         if unknown:
             raise AtomStoreError(
                 f"Unknown keys in store config {file}: {sorted(unknown)}"
             )
-        if "extension" not in data:
-            raise AtomStoreError(f"Store config {file} has no extension")
-        return cls(data["extension"], data.get("compression"))
+        missing = keys - set(data)
+        if missing:
+            raise AtomStoreError(
+                f"Missing keys in store config {file}: {sorted(missing)}"
+            )
+        return cls(depth=data["depth"], version=data["version"])
 
 
 class AtomStore:
-    """An AtomFolder that carries a configuration, kept as a TOML
-    revision in its ``.atom`` registry. The store's name is its way.
+    """A file store: files are added and got by atom. The store's name is
+    its way.
+
+    Files live at
+    ``<store>/<YYYY>/<MM>/<DD>[/<hh>[/<mm>[/<ss>]]]/<strand1>/.../<atom>[.<ext>...]``,
+    with the time folders (UTC, from the atom's time) down to the
+    configured depth. The atom alone identifies a stored file; the
+    extensions are kept as they are and mean nothing to the store.
 
     A store is not a path: it holds its folder rather than being one.
     ``store.folder`` is the explicit way out to the underlying
@@ -91,12 +96,12 @@ class AtomStore:
 
     Example::
 
-        store = AtomStore.make("~/data/sensor", extension="json")
-        AtomStore.get("sensor").config.extension  # 'json'
+        store = AtomStore.make("~/data/notes")
+        stored = store.add("~/inbox/draft.md", "notes__daily")
+        store.get(stored.atom, "~/outbox")
     """
 
-    CONFIG_EXTENSION = "toml"
-    _WARN_FILE_COUNT = 10_000
+    CONFIG_EXTENSION = "json"
 
     def __init__(self, folder: Folder | str):
         af = folder if isinstance(folder, AtomFolder) else AtomFolder(folder)
@@ -117,7 +122,7 @@ class AtomStore:
     @property
     def folder(self) -> AtomFolder:
         """The underlying AtomFolder. Writing to it directly bypasses the
-        store's configuration."""
+        store."""
         return self._folder
 
     @property
@@ -133,22 +138,25 @@ class AtomStore:
 
     @property
     def config(self) -> AtomStoreConfig:
-        """The store's current configuration."""
+        """The store's configuration."""
         return self._config
+
+    # ------------------------------------------------------------------
+    # Making and finding stores
 
     @classmethod
     def make(
         cls,
         folder: Folder | str,
-        extension: str,
         way: str | None = None,
-        compression: str | None = None,
+        depth: str = "day",
     ) -> "AtomStore":
-        """Turn *folder* into an atom store with the given *extension* and
-        optional *compression*. *way* is the store's name, and defaults
-        to the folder's name. Raises AtomStoreError on invalid
-        configuration, and whatever AtomFolder.make() raises otherwise."""
-        config = AtomStoreConfig(extension, compression)
+        """Turn *folder* into an atom store. *way* is the store's name,
+        and defaults to the folder's name. *depth* is the finest time
+        folder level (see AtomStoreConfig). Raises AtomStoreError on
+        invalid configuration, and whatever AtomFolder.make() raises
+        otherwise."""
+        config = AtomStoreConfig(depth)
         af = AtomFolder.make(folder, way)
         try:
             af.write_config(cls.CONFIG_EXTENSION, config.dumps())
@@ -159,10 +167,10 @@ class AtomStore:
         return cls(af)
 
     @classmethod
-    def get(cls, way: str) -> "AtomStore | None":
-        """Resolve an atom store by way from anywhere. Returns None if
-        nothing is registered under *way*, and raises AtomStoreError if
-        it is registered but is a plain atom folder."""
+    def named(cls, way: str) -> "AtomStore | None":
+        """Resolve an atom store by way (its name) from anywhere. Returns
+        None if nothing is registered under *way*, and raises
+        AtomStoreError if it is registered but is not a store."""
         af = AtomFolder.get(way)
         if af is None:
             return None
@@ -171,118 +179,197 @@ class AtomStore:
     @classmethod
     def search(cls, root: Folder | str | None = None) -> list["AtomStore"]:
         """Find all atom stores under *root* (default: home folder).
-        Plain atom folders are skipped."""
+        Atom folders that are not stores are skipped."""
         stores = []
         for af in AtomFolder.search(root):
-            config_file = af.config_file
-            if config_file is not None and (
-                config_file.extension == cls.CONFIG_EXTENSION
-            ):
+            try:
                 stores.append(cls(af))
+            except AtomStoreError:
+                continue
         return stores
 
-    def _file(self, atom: Atom, compression: str | None) -> AtomFile:
-        extensions = [self._config.extension]
-        if compression is not None:
-            extensions.append(compression)
-        return AtomFile.new(self._folder, atom, *extensions)
+    # ------------------------------------------------------------------
+    # Layout
 
-    def _find(self, atom: Atom) -> AtomFile | None:
-        """The stored file for *atom* under any compression, so files
-        written before a config change stay reachable."""
-        for compression in (None, *Compressor.COMPRESSIONS):
-            file = self._file(atom, compression)
-            if file.exists():
-                return file
-        return None
+    def _leaf(self, atom: Atom) -> Folder:
+        """The folder an atom's files live in."""
+        parts = [
+            atom.time.strftime(fmt)
+            for fmt in _LEVEL_FORMATS[: self._config.levels]
+        ]
+        return Folder(os.path.join(self._folder, *parts, *atom.strands))
 
-    def exists(self, atom: Atom) -> bool:
-        """True if *atom* is stored."""
-        return self._find(atom) is not None
+    def _files(self, atom: Atom) -> list[AtomFile]:
+        """The stored files of *atom*, sorted by name."""
+        leaf = self._leaf(atom)
+        stub = str(atom)
+        try:
+            with os.scandir(leaf) as entries:
+                names = [
+                    e.name
+                    for e in entries
+                    if (e.name == stub or e.name.startswith(stub + "."))
+                    and e.is_file()
+                ]
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        return [AtomFile(leaf.file(name)) for name in sorted(names)]
+
+    def _prune_folders(self, folder: Folder) -> None:
+        """Remove *folder* and its parents up to the store root while they
+        are empty."""
+        root = os.path.abspath(self._folder)
+        path = os.path.abspath(folder)
+        while path != root and path.startswith(root + os.sep):
+            try:
+                os.rmdir(path)
+            except OSError:
+                return
+            path = os.path.dirname(path)
+
+    # ------------------------------------------------------------------
+    # Files
+
+    def exists(self, atom: Atom | str) -> bool:
+        """True if a file with *atom* is stored."""
+        return bool(self._files(Atom(atom)))
+
+    def add(
+        self,
+        file: File | str,
+        atom: Atom | str | None = None,
+        move: bool = False,
+        overwrite: bool = False,
+    ) -> AtomFile:
+        """Copy (or with *move*, move) *file* into the store and return
+        the stored file. The atom is *atom* if given (a way string makes
+        a new atom with the time now), else the file's stub, which must
+        then be an atom. The file's extensions are kept. Raises
+        AtomStoreError if the file does not exist, there is no atom, or
+        the atom is already stored and *overwrite* is False. With
+        *overwrite*, the new file replaces every file stored with the
+        atom. The file is written through a temporary file, so a crash
+        never leaves a partial file under the atom's name."""
+        source = File(str(file))
+        if not source.is_file():
+            raise AtomStoreError(f"Not a file: {source}")
+        if atom is None:
+            if not AtomFile.matches(source.name):
+                raise AtomStoreError(
+                    f"File stub is not an atom: {source.name}. Give an atom."
+                )
+            atom = AtomFile(source).atom
+        atom = Atom(atom)
+        existing = self._files(atom)
+        if existing and not overwrite:
+            raise AtomStoreError(
+                f"Already stored in {self}: {atom}. Use overwrite=True to "
+                f"replace."
+            )
+        target = File.new(self._leaf(atom), str(atom), *source.extensions)
+        try:
+            if move:
+                source.move(target, overwrite=overwrite)
+            else:
+                source.copy(target, overwrite=overwrite)
+        except BaseException:
+            self._prune_folders(target.folder)
+            raise
+        for old in existing:
+            if old != target:
+                old.delete(missing_ok=True)
+        _logger.debug(f"Added {atom} to {self}")
+        return AtomFile(target)
+
+    def get(
+        self,
+        atom: Atom | str,
+        target: Folder | str,
+        move: bool = False,
+        multiple: bool = False,
+    ) -> AtomFile | list[AtomFile]:
+        """Copy (or with *move*, move) the file stored with *atom* into
+        the folder *target*, keeping its name, and return the new file.
+        Raises AtomStoreError if the atom is not stored, or if several
+        files share it (different extensions) and *multiple* is False.
+        With *multiple*, returns a list of all of them. Raises FileError
+        if a file with the same name exists in *target*."""
+        atom = Atom(atom)
+        files = self._files(atom)
+        if not files:
+            raise AtomStoreError(f"Not stored in {self}: {atom}")
+        if len(files) > 1 and not multiple:
+            raise AtomStoreError(
+                f"{len(files)} files stored with {atom} in {self}: "
+                f"{[f.name for f in files]}. Use multiple=True to get all."
+            )
+        folder = Folder(target)
+        out = []
+        for stored in files:
+            new = folder.file(stored.name)
+            if move:
+                stored.move(new)
+            else:
+                stored.copy(new)
+            out.append(AtomFile(new))
+        if move:
+            self._prune_folders(files[0].folder)
+        _logger.debug(f"Got {atom} from {self}")
+        return out if multiple else out[0]
+
+    def remove(self, atom: Atom | str) -> None:
+        """Delete every file stored with *atom*, and any time or strand
+        folders left empty. Raises AtomStoreError if it is not stored."""
+        atom = Atom(atom)
+        files = self._files(atom)
+        if not files:
+            raise AtomStoreError(f"Not stored in {self}: {atom}")
+        for file in files:
+            file.delete(missing_ok=True)
+        self._prune_folders(files[0].folder)
+        _logger.debug(f"Removed {atom} from {self}")
+
+    # ------------------------------------------------------------------
+    # Iteration
 
     def __iter__(self) -> Iterator[Atom]:
-        """Iterate the stored atoms in time order. Files that are not
-        store data (other extensions, encrypted files, hidden files,
-        subfolders, names that are not atoms) are skipped, not errors."""
-        return iter(sorted(self._atoms()))
+        """Iterate the stored atoms in time order (then way, then space).
+        An atom stored with several extensions counts once. Anything
+        that is not a stored file is skipped, not an error: hidden files
+        and folders (temporary files are hidden), names that are not atoms, and atom
+        files that are not where their atom puts them."""
+        yield from self._walk(Folder(self._folder), 0)
 
-    def _atoms(self) -> set[Atom]:
-        with os.scandir(self._folder) as entries:
-            names = [
+    @staticmethod
+    def _entries(folder: str) -> list[os.DirEntry]:
+        try:
+            with os.scandir(folder) as entries:
+                return [e for e in entries if not e.name.startswith(".")]
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+
+    def _walk(self, folder: str, level: int) -> Iterator[Atom]:
+        if level < self._config.levels:
+            pattern = _LEVEL_PATTERNS[level]
+            subs = sorted(
                 e.name
-                for e in entries
-                if not e.name.startswith(".") and e.is_file()
-            ]
-        if len(names) > self._WARN_FILE_COUNT:
-            _logger.warning(
-                f"{self} folder has {len(names)} files. Listing it reads "
-                f"and sorts them all."
+                for e in self._entries(folder)
+                if pattern.fullmatch(e.name) and e.is_dir()
             )
-        atoms = set()
-        for name in names:
-            try:
-                file = AtomFile(name)
-            except FileError:
-                continue
-            exts = file.extensions
-            if exts[:1] == [self._config.extension] and (
-                len(exts) == 1
-                or (len(exts) == 2 and exts[1] in Compressor.COMPRESSIONS)
-            ):
-                atoms.add(file.atom)
-        return atoms
+            for name in subs:
+                yield from self._walk(os.path.join(folder, name), level + 1)
+            return
+        atoms: set[Atom] = set()
+        self._collect(folder, folder, atoms)
+        yield from sorted(atoms)
 
-    def put(self, atom: Atom | str, data: Any) -> Atom:
-        """Store *data* under *atom* and return the atom. A way string
-        generates a new atom (time now, default space). For a ``json`` or
-        ``yaml`` store, *data* is a dict; for any other extension it is
-        str or bytes, written as is. Compression follows the store
-        configuration. Raises AtomStoreError if the atom is already
-        stored or *data* does not fit the extension."""
-        atom = Atom(atom)
-        ext = self._config.extension
-        structured = ext in _STRUCTURED_EXTENSIONS
-        if structured and not isinstance(data, dict):
-            raise AtomStoreError(
-                f"A {ext} store takes a dict, not {type(data).__name__}"
-            )
-        if not structured and not isinstance(data, (str, bytes)):
-            raise AtomStoreError(
-                f"A {ext} store takes str or bytes, not {type(data).__name__}"
-            )
-        if self.exists(atom):
-            raise AtomStoreError(f"Already stored in {self}: {atom}")
-        file = self._file(atom, self._config.compression)
-        if ext == "json":
-            file.write_json(data)
-        elif ext == "yaml":
-            file.write_yaml(data)
-        elif isinstance(data, bytes):
-            file.write(data, mode="wb")
-        else:
-            file.write(data)
-        _logger.debug(f"Stored {atom} in {self}")
-        return atom
-
-    def fetch(self, atom: Atom, binary: bool = False) -> Any:
-        """Return the data stored under *atom*, decompressed: a dict for
-        a ``json`` or ``yaml`` store, otherwise str, or bytes if *binary*.
-        Raises AtomStoreError if the atom is not stored."""
-        file = self._find(atom)
-        if file is None:
-            raise AtomStoreError(f"Not stored in {self}: {atom}")
-        ext = self._config.extension
-        if ext in _STRUCTURED_EXTENSIONS:
-            if binary:
-                raise AtomStoreError(f"A {ext} store cannot be read as bytes")
-            return file.read_json() if ext == "json" else file.read_yaml()
-        return file.read(mode="rb" if binary else "r")
-
-    def remove(self, atom: Atom) -> None:
-        """Delete *atom* from the store. Raises AtomStoreError if it is
-        not stored."""
-        file = self._find(atom)
-        if file is None:
-            raise AtomStoreError(f"Not stored in {self}: {atom}")
-        file.delete()
-        _logger.debug(f"Removed {atom} from {self}")
+    def _collect(self, leaf: str, folder: str, atoms: set[Atom]) -> None:
+        """Add the atoms of the files under the time *leaf* folder that sit
+        where their atom puts them."""
+        for entry in self._entries(folder):
+            if entry.is_dir():
+                self._collect(leaf, entry.path, atoms)
+            elif entry.is_file() and AtomFile.matches(entry.name):
+                atom = AtomFile(entry.path).atom
+                if os.path.abspath(self._leaf(atom)) == os.path.abspath(folder):
+                    atoms.add(atom)
