@@ -3,7 +3,7 @@
 
 import pytest
 
-from mjooln import AtomFile, Atom, Folder
+from mjooln import AtomFile, Atom, File, Folder
 from mjooln.core import FileError
 
 
@@ -18,10 +18,7 @@ class TestAtomFileValidNames:
         fi = AtomFile(str(a))
         assert fi.atom == a
         assert fi.extension is None
-        assert fi.compression is None
-        assert fi.encryption is None
-        assert not fi.is_compressed
-        assert not fi.is_encrypted
+        assert fi.extensions == []
 
     def test_hidden_bare_atom(self):
         a = Atom("sensor")
@@ -30,94 +27,41 @@ class TestAtomFileValidNames:
         assert fi.is_hidden
         assert fi.extension is None
 
-    def test_atom_with_data_extension(self):
+    @pytest.mark.parametrize(
+        "exts",
+        [
+            ["json"],
+            ["json", "gz", "mjc"],
+            ["gz"],
+            ["mjc"],
+            ["json", "txt"],
+            ["JSON"],
+            ["some__ext"],
+            ["_x"],
+        ],
+    )
+    def test_any_extensions(self, exts):
         a = Atom("sensor")
-        fi = AtomFile(f"{a}.json")
+        fi = AtomFile(".".join([str(a), *exts]))
         assert fi.atom == a
-        assert fi.extension == "json"
-        assert fi.compression is None
-        assert fi.encryption is None
+        assert fi.extensions == exts
+        assert fi.extension == exts[-1]
 
-    def test_atom_with_data_extension_and_compression(self):
+    def test_hidden_with_extensions(self):
         a = Atom("sensor")
-        fi = AtomFile(f"{a}.json.gz")
-        assert fi.extension == "json"
-        assert fi.compression == "gz"
-        assert fi.encryption is None
-        assert fi.is_compressed
-
-    def test_atom_with_data_extension_and_encryption(self):
-        a = Atom("sensor")
-        fi = AtomFile(f"{a}.json.mjc")
-        assert fi.extension == "json"
-        assert fi.compression is None
-        assert fi.encryption == "mjc"
-        assert fi.is_encrypted
-
-    def test_atom_with_data_extension_compression_and_encryption(self):
-        a = Atom("sensor")
-        fi = AtomFile(f"{a}.json.gz.mjc")
-        assert fi.extension == "json"
-        assert fi.compression == "gz"
-        assert fi.encryption == "mjc"
-        assert fi.is_compressed
-        assert fi.is_encrypted
-
-    def test_strand_data_extension(self):
-        a = Atom("sensor")
-        fi = AtomFile(f"{a}.some_ext")
-        assert fi.extension == "some_ext"
+        fi = AtomFile(f".{a}.json.gz")
+        assert fi.is_hidden
+        assert fi.atom == a
+        assert fi.extensions == ["json", "gz"]
 
 
 class TestAtomFileInvalidNames:
-    def test_non_atom_stem(self):
+    @pytest.mark.parametrize(
+        "name", ["not_an_atom.json", "sensor", "", ".json", "Sensor.json"]
+    )
+    def test_stub_not_an_atom(self, name):
         with pytest.raises(FileError):
-            AtomFile("not_an_atom.json")
-
-    def test_compression_without_data_extension(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}.gz")
-
-    def test_encryption_without_data_extension(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}.mjc")
-
-    def test_compression_and_encryption_without_data_extension(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}.gz.mjc")
-
-    def test_reserved_extension_as_data(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}.gz.gz")
-
-    def test_two_data_extensions(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}.json.txt")
-
-    def test_compression_after_encryption(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}.json.mjc.gz")
-
-    def test_uppercase_data_extension(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}.JSON")
-
-    def test_leading_underscore_data_extension(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}._txt")
-
-    def test_double_underscore_data_extension(self):
-        a = Atom("sensor")
-        with pytest.raises(FileError):
-            AtomFile(f"{a}.some__ext")
+            AtomFile(name)
 
 
 class TestAtomFileMatches:
@@ -125,52 +69,84 @@ class TestAtomFileMatches:
         a = Atom("sensor")
         assert AtomFile.matches(str(a))
         assert AtomFile.matches(f"{a}.json.gz.mjc")
-        assert not AtomFile.matches(f"{a}.gz")
+        assert AtomFile.matches(f"{a}.gz")
+        assert AtomFile.matches(f".{a}.anything")
         assert not AtomFile.matches("not_an_atom.json")
 
 
-class TestAtomFileBuild:
-    def test_build_bare(self, folder):
+class TestAtomFileNew:
+    def test_new_bare(self, folder):
         a = Atom("sensor")
-        fi = AtomFile.build(folder, a)
+        fi = AtomFile.new(folder, a)
+        assert isinstance(fi, AtomFile)
         assert fi.atom == a
-        assert fi.extension is None
-
-    def test_build_with_extensions(self, folder):
-        a = Atom("sensor")
-        fi = AtomFile.build(folder, a, "json", compression="gz", encrypted=True)
-        assert fi.extension == "json"
-        assert fi.compression == "gz"
-        assert fi.encryption == "mjc"
+        assert fi.extensions == []
         assert fi.folder == folder
+        assert not fi.exists()
+
+    def test_new_with_extensions_and_hidden(self, folder):
+        a = Atom("sensor")
+        fi = AtomFile.new(folder, a, "json", "gz", hidden=True)
+        assert fi.name == f".{a}.json.gz"
+        assert fi.atom == a
+
+    def test_new_from_atom_string(self, folder):
+        a = Atom("sensor")
+        fi = AtomFile.new(folder, str(a), "json")
+        assert fi.atom == a
+
+    def test_new_from_way_makes_new_atom(self, folder):
+        fi = AtomFile.new(folder, "sensor", "json")
+        assert fi.atom.way == "sensor"
+
+
+class TestAtomFileMoveCopy:
+    def test_move_extensions_stays_atom_file(self, folder):
+        fi = AtomFile.new(folder, Atom("sensor"), "txt")
+        fi.write("x")
+        moved = fi.move(extensions=["md"])
+        assert isinstance(moved, AtomFile)
+        assert moved.atom == fi.atom
+        assert moved.extensions == ["md"]
+
+    def test_move_stub_to_other_atom(self, folder):
+        fi = AtomFile.new(folder, Atom("sensor"), "txt")
+        fi.write("x")
+        other = Atom("other")
+        moved = fi.move(stub=str(other))
+        assert isinstance(moved, AtomFile)
+        assert moved.atom == other
+
+    def test_move_stub_to_non_atom_becomes_file(self, folder):
+        fi = AtomFile.new(folder, Atom("sensor"), "txt")
+        fi.write("x")
+        moved = fi.move(stub="plain")
+        assert type(moved) is File
+        assert moved.name == "plain.txt"
+
+    def test_copy_hidden(self, folder):
+        fi = AtomFile.new(folder, Atom("sensor"), "txt")
+        fi.write("x")
+        copied = fi.copy(hidden=True)
+        assert isinstance(copied, AtomFile)
+        assert copied.is_hidden
+        assert copied.read() == "x"
+        assert fi.exists()
 
 
 class TestFolderAtomFiles:
     def test_atom_files_returns_atom_files(self, folder):
         a = Atom("sensor")
-        AtomFile.build(folder, a, "json").write_json({"k": "v"})
+        AtomFile.new(folder, a, "json").write_json({"k": "v"})
         files = list(folder.atom_files())
         assert len(files) == 1
         assert isinstance(files[0], AtomFile)
         assert files[0].atom == a
 
-    def test_atom_files_skips_near_misses(self, folder):
+    def test_atom_files_skips_non_atom_stubs(self, folder):
         a = Atom("sensor")
-        AtomFile.build(folder, a, "json").write_json({"k": "v"})
+        AtomFile.new(folder, a, "json").write_json({"k": "v"})
         folder.file(f"{a}.gz").write("junk")
         folder.file("not_an_atom.txt").write("junk")
         files = list(folder.atom_files())
-        assert len(files) == 1
-        assert files[0].extension == "json"
-
-
-class TestIsDataExtension:
-    @pytest.mark.parametrize("ext", ["json", "some_ext", "t2"])
-    def test_valid(self, ext):
-        assert AtomFile.is_data_extension(ext)
-
-    @pytest.mark.parametrize(
-        "ext", ["gz", "mjc", "Json", "a.b", "_x", "x_", "1x", ""]
-    )
-    def test_invalid(self, ext):
-        assert not AtomFile.is_data_extension(ext)
+        assert sorted(f.extensions for f in files) == [["gz"], ["json"]]

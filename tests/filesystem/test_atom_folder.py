@@ -497,7 +497,7 @@ class TestAtomFolderWriteConfig:
             f"a = {AtomFolder._MAX_REGISTRY_FILES + 2}\n"
         )
 
-    @pytest.mark.parametrize("ext", ["path", "gz", "Bad"])
+    @pytest.mark.parametrize("ext", ["path", "Bad", "a.b", ""])
     def test_write_config_rejects_invalid_extension(self, af, ext):
         with pytest.raises(AtomFolderError):
             af.write_config(ext, "x")

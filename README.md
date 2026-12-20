@@ -86,16 +86,16 @@ fi = fi.compress()  # data.json.gz
 fi.checksum()        # sha256 hex digest
 ```
 
-### `AtomFile`: files structurally named after an `Atom`
+### `AtomFile`: files whose stub is an `Atom`
 
 ```python
 from mjooln import AtomFile, Atom
 
-fi = AtomFile.build(fo, Atom("sensor"), data_extension="json")
+fi = AtomFile.new(fo, Atom("sensor"), "json")
 fi.write_json({"hello": "world"})
 
-fi.atom          # the Atom this file's name is built from
-fi.extension     # 'json' -- the data extension, never gz/mjc
+fi.atom          # the Atom this file's stub is
+fi.extensions    # ['json']
 
 list(fo.atom_files())  # -> [AtomFile(...)]
 ```
