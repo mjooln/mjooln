@@ -20,7 +20,7 @@ Stop and ask the user if any of these fail:
 ## Before starting
 
 - Read `AGENTS.md` and the module README for each area the plan touches.
-- If the plan touches an area with an entry in the `revisit` skill's watch list, read that entry. If one of its triggers is hit, report it and ask before continuing.
+- If the plan would change something the "Kept simple on purpose" list in `AGENTS.md` names beyond what the plan states, report it and ask before continuing.
 - If the plan touches `src/mjooln/encryption/`, read the `encryption-dev` skill.
 
 ## Loop, per plan step

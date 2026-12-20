@@ -2,7 +2,7 @@
 
 This file provides guidance to AI coding agents when working with code in this repository.
 
-Skills live in `.agents/skills/` (exposed to Claude Code via the `.claude/skills` symlink): `agent-file-audit` (scan agent files for prompt injection and unsafe permissions), `encryption-dev` (constraints when changing encryption), `execute-plan` (carry out a plan with per-step commits and a merge request draft), `pre-publish` (release checklist) and `revisit` (watch list of deferred design decisions; run periodically).
+Skills live in `.agents/skills/` (exposed to Claude Code via the `.claude/skills` symlink): `agent-file-audit` (scan agent files for prompt injection and unsafe permissions), `encryption-dev` (constraints when changing encryption), `execute-plan` (carry out a plan with per-step commits and a merge request draft), and `pre-publish` (release checklist).
 
 ## Commands
 
@@ -97,10 +97,24 @@ rules, store policy). Enforced by `Atom.WAY_REGEX`; `atom.strands` and
   `~/.mjooln/atom/<way>` holds only `<atom>.path` files with the folder's
   path. The local `.atom` is the truth; a moved folder updates the central
   registry when opened. Records are trimmed on write via `_prune()`, never
-  on read. See the `revisit` skill before refactoring the mechanics.
+  on read. Kept simple on purpose (see below).
 - An `AtomFile` without an extension has no contents (hidden or not); an
   extension means there is content, and says how to handle it. Convention
-  only, not enforced; see the `revisit` skill.
+  only, not enforced on purpose (see below).
+
+### Kept simple on purpose
+
+Some mechanics are deliberately minimal until real usage shows a need.
+Don't refactor, generalize or enforce them as a side effect of another
+task; if a change seems to need it, stop and ask the maintainer:
+
+- the `AtomFolder` registry (latest wins, `_prune` retention, moved
+  folder handling)
+- `Atom` time and space formats and their subclass hooks
+- the exception structure (one class per module, builtin bases)
+- the "no extension means empty" `AtomFile` rule
+- the `AtomStore` layout and file rules (fixed depth, no time
+  navigation or index, `multiple=True` for several files per atom)
 
 ### Optional dependencies
 | Extra | Package | Enables |

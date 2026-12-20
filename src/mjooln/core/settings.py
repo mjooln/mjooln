@@ -33,7 +33,7 @@ _CONFIG_FILE = os.path.join(HOME, "config.toml")
 # Everything not listed here is either hardcoded as a class constant
 # (Atom's word/strand/way separators, the .mjc cipher extension) because
 # it defines the on-disk persistence format, or has been removed as dead
-# weight (see docs/CLEANUP.md).
+# weight.
 _DEFAULT = {
     "filesystem": {
         "default_compression": "gz",
