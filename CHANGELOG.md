@@ -12,7 +12,8 @@
   `overwrite` only replaces a file with the same name; an atom stored
   under other extensions must be removed first. Several files under one
   atom make `get` and `remove` raise unless `multiple=True`. `get` raises
-  if the target folder is inside the store.
+  if the target folder is inside the store, and `add` if the source file
+  is.
   `make(folder, way=None, depth="day")` takes a time `depth` (`year` to
   `second`) instead of `extension`/`compression`. Removed: `put()`,
   `fetch()`, the flat layout, `AtomStoreConfig.extension`/`compression`

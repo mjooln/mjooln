@@ -66,8 +66,8 @@ store.remove(atom, multiple=True)  # every file with the atom
 
 - `add` returns the stored `AtomFile`. Without an `atom` argument, the
   file's stub must be an atom. It raises `AtomStoreError` if the file is
-  missing, there is no atom, or the atom is already stored (under any
-  extension). `overwrite=True` only replaces a stored file with the same
+  missing or already inside the store (links resolved), there is no
+  atom, or the atom is already stored (under any extension). `overwrite=True` only replaces a stored file with the same
   name: if the atom is stored under other extensions, `add` raises, and
   the atom must be removed first.
 - Writes go through a temporary file that is renamed into place (a move

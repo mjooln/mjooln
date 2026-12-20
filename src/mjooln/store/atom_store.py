@@ -268,8 +268,8 @@ class AtomStore:
         the stored file. The atom is *atom* if given (a way string makes
         a new atom with the time now), else the file's stub, which must
         then be an atom. The file's extensions are kept. Raises
-        AtomStoreError if the file does not exist, there is no atom, or
-        the atom is already stored and *overwrite* is False. *overwrite*
+        AtomStoreError if the file does not exist, is inside the store
+        already, there is no atom, or the atom is already stored and *overwrite* is False. *overwrite*
         only replaces a stored file with the same name (same extensions):
         if the atom is stored under other extensions, it raises, and the
         atom must be removed first. The file is written through a
@@ -278,6 +278,11 @@ class AtomStore:
         source = File(str(file))
         if not source.is_file():
             raise AtomStoreError(f"Not a file: {source}")
+        if self._contains(source):
+            raise AtomStoreError(
+                f"File is inside the store {self}: {source}. Add files "
+                f"from outside the store."
+            )
         if atom is None:
             if not AtomFile.matches(source.name):
                 raise AtomStoreError(
