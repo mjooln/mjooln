@@ -26,6 +26,8 @@
 
 ### Added
 
+- `AtomFolder.read_config()` and `AtomFolder.config_files()`.
+
 - `File.new(folder, stub, *extensions, hidden=False)` and
   `AtomFile.new(folder, atom, *extensions, hidden=False)`.
 
@@ -37,6 +39,9 @@
 - A newer path record can no longer hide an atom folder's configuration.
 
 ### Changed
+
+- Config revisions in `.atom` are trimmed together, whatever their
+  extension, so switching extension doesn't leave old revisions behind.
 
 - `File.copy()` writes to a temporary file and renames it into place.
   `File.move()` falls back to that when moving across file systems.
