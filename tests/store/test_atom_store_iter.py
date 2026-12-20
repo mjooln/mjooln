@@ -116,3 +116,9 @@ class TestStrays:
 
     def test_does_not_list_registry(self, store):
         assert list(store) == []
+
+    def test_impossible_date_name_is_skipped(self, store, stored):
+        bad = "20269915T120000Z___a__b___AB"
+        self.write(store, "2026", "06", "15", "a", "b", f"{bad}.txt")
+        assert list(store) == [stored]
+        assert store.exists(stored)

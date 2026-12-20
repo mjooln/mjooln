@@ -110,7 +110,7 @@ def create_default_config_file(overwrite: bool = False) -> None:
             f"Configuration file already exists: {_CONFIG_FILE}; "
             f"Delete it or set overwrite=True"
         )
-    os.makedirs(HOME, exist_ok=True)
+    os.makedirs(HOME, mode=0o700, exist_ok=True)
     Toml.write(_CONFIG_FILE, _DEFAULT)
     _logger.debug(f"Created default config file: {_CONFIG_FILE}")
 

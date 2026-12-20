@@ -276,6 +276,11 @@ class AtomStore:
         temporary file, so a crash never leaves a partial file under the
         atom's name."""
         source = File(str(file))
+        if os.path.islink(source):
+            raise AtomStoreError(
+                f"Will not add a symbolic link: {source}. Add the file it "
+                f"points to instead."
+            )
         if not source.is_file():
             raise AtomStoreError(f"Not a file: {source}")
         if self._contains(source):

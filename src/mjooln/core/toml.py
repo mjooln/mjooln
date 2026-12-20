@@ -3,9 +3,35 @@
 
 """Toml: minimal TOML read/write, with no third-party dependency."""
 
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
+
+_BARE_KEY_RE = re.compile(r"[A-Za-z0-9_-]+")
+_ESCAPES = {
+    "\\": "\\\\",
+    '"': '\\"',
+    "\b": "\\b",
+    "\t": "\\t",
+    "\n": "\\n",
+    "\f": "\\f",
+    "\r": "\\r",
+}
+
+
+def _quote(text: str) -> str:
+    """*text* as a TOML basic string, with every control character
+    escaped."""
+    out = []
+    for ch in text:
+        if ch in _ESCAPES:
+            out.append(_ESCAPES[ch])
+        elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+            out.append(f"\\u{ord(ch):04X}")
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
 
 
 class Toml:
@@ -39,14 +65,7 @@ class Toml:
         elif isinstance(value, float):
             return repr(value)
         elif isinstance(value, str):
-            escaped = (
-                value.replace("\\", "\\\\")
-                .replace('"', '\\"')
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t")
-            )
-            return f'"{escaped}"'
+            return _quote(value)
         elif isinstance(value, list):
             items = ", ".join(Toml._format_value(v) for v in value)
             return f"[{items}]"
@@ -56,11 +75,19 @@ class Toml:
             )
 
     @staticmethod
+    def _format_key(key: str) -> str:
+        """*key* bare if TOML allows it, else quoted."""
+        if not isinstance(key, str):
+            raise TypeError(f"TOML keys must be str, not {type(key).__name__}")
+        return key if _BARE_KEY_RE.fullmatch(key) else _quote(key)
+
+    @staticmethod
     def _dumps(data: dict[str, Any], prefix: str = "") -> str:
         scalars: list[str] = []
         tables: list[tuple[str, dict[str, Any]]] = []
 
         for key, value in data.items():
+            key = Toml._format_key(key)
             if isinstance(value, dict):
                 tables.append((key, value))
             else:

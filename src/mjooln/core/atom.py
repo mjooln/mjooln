@@ -332,7 +332,7 @@ class Atom:
             except ValueError:
                 continue
             return parsed.replace(tzinfo=timezone.utc)
-        raise ValueError(f"invalid time string: {timestr!r}")
+        raise cls._ERROR(f"invalid time string: {timestr!r}")
 
     @staticmethod
     def _time_from_datetime(value: datetime) -> datetime:
@@ -382,10 +382,16 @@ class Atom:
 
     @classmethod
     def matches(cls, value: str) -> bool:
-        """Return True if *value* is exactly a serialized atom of this class."""
-        return (
-            isinstance(value, str) and cls._ATOM_RE.fullmatch(value) is not None
-        )
+        """Return True if *value* is exactly a serialized atom of this
+        class: it has the atom form and parses (so ``20269920T...``, with
+        month 99, does not match)."""
+        if not (isinstance(value, str) and cls._ATOM_RE.fullmatch(value)):
+            return False
+        try:
+            cls(value)
+        except (ValueError, TypeError, cls._ERROR):
+            return False
+        return True
 
     @classmethod
     def found_in(cls, text: str) -> bool:

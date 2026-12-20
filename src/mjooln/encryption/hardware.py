@@ -130,7 +130,12 @@ def enroll(
         raise CipherError(
             "Device did not create the credential with hmac-secret enabled"
         )
-    auth_data = server.register_complete(state, result)
+    try:
+        auth_data = server.register_complete(state, result)
+    except (ValueError, TypeError, KeyError) as e:
+        raise CipherError(
+            f"Device returned an invalid registration: {e}"
+        ) from e
     if auth_data.credential_data is None:
         raise CipherError("Device returned no credential data")
     return bytes(auth_data.credential_data)
@@ -144,12 +149,19 @@ def derive(
 ) -> bytes:
     """Derive a stable 32-byte secret from *credential* and *salt* via
     the device's hmac-secret extension. Prompts for touch."""
+    _require_fido2()
+    try:
+        credentials = [AttestedCredentialData(credential)]
+    except (ValueError, TypeError, KeyError, IndexError) as e:
+        raise CipherError(f"Invalid hardware credential: {e}") from e
     client = _client(pin)
     server = _server()
-    credentials = [AttestedCredentialData(credential)]
-    request_options, state = server.authenticate_begin(
-        credentials, user_verification=user_verification
-    )
+    try:
+        request_options, state = server.authenticate_begin(
+            credentials, user_verification=user_verification
+        )
+    except (ValueError, TypeError, KeyError) as e:
+        raise CipherError(f"Invalid hardware credential: {e}") from e
     try:
         result = client.get_assertion(
             {
@@ -157,7 +169,7 @@ def derive(
                 "extensions": {"hmacGetSecret": {"salt1": salt}},
             }
         ).get_response(0)
-    except ClientError as e:
+    except (ClientError, ValueError, TypeError) as e:
         raise CipherError(f"Security key operation failed: {e}") from e
     try:
         server.authenticate_complete(state, credentials, result)

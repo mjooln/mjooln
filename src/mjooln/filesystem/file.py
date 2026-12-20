@@ -4,11 +4,15 @@
 """File: read/write with optional compression and encryption, built on
 top of Path."""
 
+import contextlib
 import errno
 import hashlib
 import logging
 import os
 import shutil
+import tempfile
+from collections.abc import Callable
+from typing import BinaryIO
 
 from mjooln.core.settings import FILESYSTEM__DEFAULT_COMPRESSION
 
@@ -127,8 +131,9 @@ class File(Path):
 
     @property
     def is_encrypted(self):
-        """True if the file name has the Cipher envelope extension (``.mjc``)."""
-        return Cipher.EXTENSION in self.extensions
+        """True if the file name ends with the Cipher envelope extension
+        (``.mjc``)."""
+        return self.extension == Cipher.EXTENSION
 
     @property
     def is_compressed(self):
@@ -439,16 +444,66 @@ class File(Path):
             )
         new_file.folder.touch()
 
-    def _copy_via_temp(self, new_file: "File") -> None:
-        """Copy to a temporary file next to *new_file*, then rename it into
-        place, so *new_file* never holds a partial copy."""
-        tmp = new_file.folder.file(f".{new_file.name}.{os.getpid()}.tmp")
+    def _replace_with(
+        self,
+        write: Callable[[BinaryIO], object],
+        mode_source: "File | None" = None,
+    ) -> None:
+        """Replace this file with what *write* writes to a binary stream.
+        The content goes to a new temporary file next to this one, with
+        a random name, created exclusively and readable by the owner
+        only. It is synced and then renamed into place, so this file
+        never holds partial content, and a symlink at this path or at
+        the temporary path is never followed. The result gets the
+        permissions of *mode_source* if given, else stays owner-only."""
+        self.folder.touch()
+        fd, tmp = tempfile.mkstemp(
+            dir=str(self.folder), prefix=f".{self.name}.", suffix=".tmp"
+        )
         try:
-            shutil.copyfile(self, tmp)
-            os.replace(tmp, new_file)
-        finally:
-            if tmp.exists():
-                tmp.unlink()
+            with os.fdopen(fd, "wb") as f:
+                write(f)
+                f.flush()
+                os.fsync(f.fileno())
+            if mode_source is not None:
+                shutil.copymode(mode_source, tmp)
+            os.replace(tmp, self)
+        except BaseException:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(tmp)
+            raise
+
+    def _refuse_link(self, action: str) -> None:
+        """Raise FileError if this file is a symbolic link."""
+        if os.path.islink(self):
+            raise FileError(f"Will not {action} a symbolic link: {self}")
+
+    def _open_source(self, action: str) -> BinaryIO:
+        """Open this file for binary reading without following a symbolic
+        link: the check and the open are one system call where the
+        platform has ``O_NOFOLLOW``, so the file cannot be swapped for a
+        link in between. Raises FileError if it is a link."""
+        self._refuse_link(action)
+        nofollow = getattr(os, "O_NOFOLLOW", 0)
+        try:
+            fd = os.open(self, os.O_RDONLY | nofollow)
+        except OSError as e:
+            if e.errno == errno.ELOOP:
+                raise FileError(
+                    f"Will not {action} a symbolic link: {self}"
+                ) from e
+            raise
+        return os.fdopen(fd, "rb")
+
+    def _copy_via_temp(self, new_file: "File") -> None:
+        """Copy to *new_file* through a temporary file (see
+        ``_replace_with``), keeping this file's permissions."""
+
+        def write(out: BinaryIO) -> None:
+            with self._open_source("copy") as src:
+                shutil.copyfileobj(src, out)
+
+        new_file._replace_with(write, mode_source=self)
 
     def move(
         self,
@@ -470,6 +525,7 @@ class File(Path):
         ``fi.move(hidden=True)`` hides the file. Missing folders are
         created. Raises FileError if the file does not exist, the target
         is this file, or the target exists and *overwrite* is False."""
+        self._refuse_link("move")
         new_file = self._with_parts(target, folder, stub, extensions, hidden)
         self._prepare_target(new_file, overwrite)
         try:
@@ -497,6 +553,7 @@ class File(Path):
         ``move()``. The copy is written to a temporary file in the target
         folder first and then renamed, so the target never holds a
         partial copy."""
+        self._refuse_link("copy")
         new_file = self._with_parts(target, folder, stub, extensions, hidden)
         self._prepare_target(new_file, overwrite)
         self._copy_via_temp(new_file)
@@ -517,11 +574,18 @@ class File(Path):
             raise FileError(
                 f"Cannot compress encrypted file: {self}. Decrypt file first"
             )
+        self._refuse_link("compress")
         self._logger.debug(f"Compress file: {self}")
         new_file = File(f"{self}.{tool}")
         if new_file.exists():
             self._logger.warning(f"Overwrite existing {tool}-file: {new_file}")
-        Compressor.compress_file(self, new_file, tool=tool)
+
+        def write(out: BinaryIO) -> None:
+            with self._open_source("compress") as src:
+                with Compressor.COMPRESSION_TOOL[tool].open(out, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+
+        new_file._replace_with(write, mode_source=self)
         if delete_original:
             self.delete()
         return new_file
@@ -539,6 +603,7 @@ class File(Path):
             raise FileError(
                 f"Cannot decompress encrypted file: {self}. Decrypt file first."
             )
+        self._refuse_link("decompress")
         self._logger.debug(f"Decompress file: {self}")
         # The compression extension must be the last extension on a
         # non-encrypted file.
@@ -553,7 +618,15 @@ class File(Path):
                     f"File already exists: '{new_file}'. "
                     f"Use replace_if_exists=True to ignore."
                 )
-        Compressor.decompress_file(self, new_file, tool=comp_ext)
+
+        def write(out: BinaryIO) -> None:
+            with self._open_source("decompress") as raw:
+                with Compressor.COMPRESSION_TOOL[comp_ext].open(
+                    raw, "rb"
+                ) as src:
+                    shutil.copyfileobj(src, out)
+
+        new_file._replace_with(write, mode_source=self)
         if delete_original:
             self.delete()
         return File(new_file)
@@ -565,15 +638,22 @@ class File(Path):
     ):
         """Encrypt the file to a new ``.mjc`` File (Cipher envelope),
         deleting the original by default. *key* may be raw/base64 bytes
-        or an unlocked MasterKey. Raises FileError if already encrypted."""
+        or an unlocked MasterKey. The new file is written through a
+        temporary file and keeps this file's permissions. Raises
+        FileError if already encrypted, or if this file is a symbolic
+        link."""
         if key is None:
             raise FileError("key missing, cannot encrypt")
         if self.is_encrypted:
             raise FileError(f"File is already encrypted: {self}")
+        self._refuse_link("encrypt")
         self._logger.debug(f"Encrypt file: {self}")
         encrypted_file = File(f"{self}.{Cipher.EXTENSION}")
-        data = self._read(mode="rb")
-        encrypted_file._write(self._cipher_encrypt(data, key=key), mode="wb")
+        with self._open_source("encrypt") as src:
+            encrypted = self._cipher_encrypt(src.read(), key=key)
+        encrypted_file._replace_with(
+            lambda out: out.write(encrypted), mode_source=self
+        )
         if delete_original:
             self.delete()
         return encrypted_file
@@ -584,16 +664,25 @@ class File(Path):
         delete_original: bool = True,
     ):
         """Decrypt the file to a new File, deleting the encrypted
-        original by default. Raises FileError if not encrypted."""
+        original by default. The new file is this file's name without
+        the trailing ``.mjc``, in the same folder, written through a
+        temporary file with this file's permissions. Raises FileError if
+        not encrypted, or if this file is a symbolic link."""
         if key is None:
             raise FileError("key missing, cannot decrypt")
         if not self.is_encrypted:
             raise FileError(f"File is not encrypted: {self}")
 
+        self._refuse_link("decrypt")
         self._logger.debug(f"Decrypt file: {self}")
-        decrypted_file = File(str(self).replace("." + Cipher.EXTENSION, ""))
-        decrypted = self._cipher_decrypt(self._read(mode="rb"), key=key)
-        decrypted_file._write(decrypted, mode="wb")
+        decrypted_file = File(
+            self.folder.file(self.name.removesuffix("." + Cipher.EXTENSION))
+        )
+        with self._open_source("decrypt") as src:
+            decrypted = self._cipher_decrypt(src.read(), key=key)
+        decrypted_file._replace_with(
+            lambda out: out.write(decrypted), mode_source=self
+        )
         if delete_original:
             self.delete()
         return decrypted_file

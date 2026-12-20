@@ -144,7 +144,7 @@ class TestAdd:
         inside.write("x")
         link = tmp_path / "link.txt"
         link.symlink_to(str(inside))
-        with pytest.raises(AtomStoreError, match="inside the store"):
+        with pytest.raises(AtomStoreError, match="symbolic link"):
             store.add(str(link), Atom("a", T))
 
     def test_existing_atom_raises(self, store, src):
@@ -199,7 +199,7 @@ class TestAdd:
         def boom(*args, **kwargs):
             raise OSError("disk full")
 
-        monkeypatch.setattr(shutil, "copyfile", boom)
+        monkeypatch.setattr(shutil, "copyfileobj", boom)
         with pytest.raises(OSError, match="disk full"):
             store.add(src("a.txt", "x"), atom)
 

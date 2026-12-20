@@ -82,3 +82,31 @@ def test_derive_client_error_becomes_cipher_error(monkeypatch, stub_credential):
     _install(monkeypatch, client, _Server())
     with pytest.raises(CipherError, match="Security key operation failed"):
         hardware.derive(b"cred", b"salt")
+
+
+# Security review F6: malformed slot data raises CipherError, so a bad
+# hardware slot cannot stop KeyFile.unlock() from trying the next slot.
+
+
+def test_derive_unparseable_credential_is_cipher_error(monkeypatch):
+    _install(monkeypatch, _Client(), _Server())
+    with pytest.raises(CipherError, match="Invalid hardware credential"):
+        hardware.derive(b"\x00\x01not a credential", b"\x00" * 32)
+
+
+def test_derive_begin_error_is_cipher_error(monkeypatch, stub_credential):
+    class BadServer(_Server):
+        def authenticate_begin(self, credentials, user_verification=None):
+            raise ValueError("bad credential")
+
+    _install(monkeypatch, _Client(), BadServer())
+    with pytest.raises(CipherError, match="Invalid hardware credential"):
+        hardware.derive(b"cred", b"salt")
+
+
+def test_derive_client_value_error_is_cipher_error(
+    monkeypatch, stub_credential
+):
+    _install(monkeypatch, _Client(error=ValueError("bad salt")), _Server())
+    with pytest.raises(CipherError, match="Security key operation failed"):
+        hardware.derive(b"cred", b"salt")

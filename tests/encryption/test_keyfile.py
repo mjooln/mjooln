@@ -342,6 +342,76 @@ class TestCorruptFiles:
         with pytest.raises(CipherError, match="user verification"):
             kf.unlock()
 
+    def test_hardware_salt_wrong_length(self, kf, key_path):
+        def to_hardware(d):
+            slot = d["slots"]["password"]
+            slot["protection"] = "hardware"
+            slot["hardware"] = {
+                "credential_id": "AAAA",
+                "salt": "AAAA",
+                "uv": "required",
+            }
+
+        self._mutate(key_path, to_hardware)
+        with pytest.raises(CipherError, match="32 bytes"):
+            kf.unlock()
+
+    def test_bad_hardware_slot_does_not_block_password_slot(
+        self, key_path, monkeypatch
+    ):
+        # F6: the hardware slot is tried first and its data is garbage.
+        from mjooln.encryption import hardware
+
+        monkeypatch.setattr(hardware, "_client", lambda pin: object())
+        monkeypatch.setattr(hardware, "_server", lambda: object())
+        kf = KeyFile.create(key_path, password="hunter2", label="good")
+        data = Toml.read(key_path)
+        good = data["slots"].pop("good")
+        data["slots"]["hw"] = {
+            "protection": "hardware",
+            "created": "x",
+            "wrapped": good["wrapped"],
+            "hardware": {
+                "credential_id": "AAEC",
+                "salt": "A" * 43 + "=",
+                "uv": "required",
+            },
+        }
+        data["slots"]["good"] = good
+        Toml.write(key_path, data)
+        assert kf.unlock(password="hunter2") is not None
+
+    def test_odd_slot_label_survives_rewrite(self, key_path):
+        # F5: a label TOML can read but the old writer could not quote.
+        kf = KeyFile.create(key_path, password="hunter2", label="good")
+        kf.add_protector("second", password="pw2", unlock_password="hunter2")
+        evil = 'evil]\nkey_id = "x"'
+
+        def rename(d):
+            d["slots"][evil] = d["slots"].pop("second")
+
+        self._mutate(key_path, rename)
+        assert kf.unlock(password="hunter2") is not None
+
+        kf.add_protector("third", password="pw3", unlock_password="hunter2")
+
+        assert kf.unlock(password="hunter2") is not None
+        assert kf.unlock(password="pw3") is not None
+        assert evil in Toml.read(key_path)["slots"]
+
+    def test_invalid_slot_label_is_skipped_on_unlock(self, key_path):
+        kf = KeyFile.create(key_path, password="hunter2", label="good")
+        kf.add_protector("second", password="pw2", unlock_password="hunter2")
+        self._mutate(
+            key_path,
+            lambda d: d["slots"].update(
+                {"bad label": d["slots"].pop("second")}
+            ),
+        )
+        with pytest.raises(CipherError, match="invalid slot label"):
+            kf.unlock(password="pw2")
+        assert kf.unlock(password="hunter2") is not None
+
     def _two_slots_one_bad(self, key_path):
         kf = KeyFile.create(key_path, password="hunter2", label="good")
         kf.add_protector("bad", password="pw2", unlock_password="hunter2")
