@@ -57,7 +57,7 @@ Questions to answer from real usage:
 - Do callers catch by builtin base (`OSError`, `ValueError`) or by `MjoolnException`? If never by builtin, the dual inheritance is speculative.
 - Is an `OSError` base misleading for errors that are not I/O (policy violations, wrong extension, store/folder identity mismatch)?
 - Does the exception count (one per class) justify a flatter or more grouped hierarchy once `AtomStore` exists?
-- Does a module need subtypes so callers can tell failures apart without matching message text? For example `AtomStoreError` as the base, with `AtomStoreValidationError` (bad config, wrong extension on `put`/`fetch`, way not matching the store policy) as a subclass, and likely a validation family for the layout checks too. Candidates to split off are failures a caller would handle differently: invalid input vs. not a store vs. I/O failure. A validation subtype is naturally a `ValueError` rather than an `OSError`, which raises the base-class question above.
+- Does a module need subtypes so callers can tell failures apart without matching message text? For example `AtomStoreError` as the base, with `AtomStoreValidationError` (bad config, atom already stored, several files under one atom) as a subclass, and likely a validation family for the layout checks too. Candidates to split off are failures a caller would handle differently: invalid input vs. not a store vs. I/O failure. A validation subtype is naturally a `ValueError` rather than an `OSError`, which raises the base-class question above.
 - Is there a shared validation base across modules (`AtomError`, `CipherError` and the store ones), or does each module keep its own?
 
 Check: grep for `except` clauses on `MjoolnException` and its subclasses in `src/` and `tests/`, read `core/exception.py`, and look at which `raise AtomStoreError(...)` sites tests assert on with `match=` (a sign that the message is doing the job of a type).
@@ -75,6 +75,23 @@ Triggers to enforce it in code:
 - `AtomFile` gets its own write path (for example through `AtomStore`), so one check covers it without overriding every `File.write*` method.
 
 Check: grep for writes to `AtomFile` or `AtomFile.build(...)` results without a data extension, and for any code reading a bare atom file's contents.
+
+### AtomStore layout and file rules
+
+Last reviewed: never (added 2026-12-20). Trigger-based, no fixed cadence.
+
+Current state (`src/mjooln/store/atom_store.py`): a file store. Files sit at `<time folders down to depth>/<strands>/<atom>[.<ext>...]`; the atom alone identifies a file, extensions are kept but mean nothing to the store. Config is JSON (`version`, `depth`), fixed at `make()`. Iteration walks every time folder in order, with no index and no time range. `get` takes a target folder only (files keep their names). `remove` deletes every file under the atom and prunes empty folders. Several files under one atom are tolerated on disk; `get` raises unless `multiple=True`.
+
+Triggers to refactor:
+
+- Callers need part of the timeline (`first`/`last`/range): add time navigation (see `docs/PLAN_ATOMSTORE_LAYOUT.md`).
+- Iterating a large store is slow, or the same folders are walked repeatedly: consider an index, or walking only a time range.
+- Someone needs to change depth on an existing store: a relayout tool, never a silent move.
+- Several files per atom turn out to be common (not a mistake): give it a first-class shape (e.g. metadata files in a hidden folder, D19) instead of `multiple=True`.
+- Callers want to `get` to a full file path, or overwrite on `get`.
+- Concurrent writers to one store: `add` checks for the atom, then writes, which is racy across processes.
+
+Check: grep for `multiple=True`, `_walk`, `_leaf`, and for callers that filter `list(store)` by time.
 
 ### Encryption hardening
 

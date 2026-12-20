@@ -1,72 +1,79 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
+import json
+import os
+
 import pytest
 
-from mjooln import AtomFolder, AtomStore, Folder
+from mjooln import Atom, AtomFolder, AtomStore, Folder
 from mjooln.core import AtomStoreError
+from mjooln.store import AtomStoreConfig
 
 
 class TestMake:
     def test_make_creates_store(self, folder):
-        store = AtomStore.make(folder, extension="json")
+        store = AtomStore.make(folder)
 
         assert isinstance(store, AtomStore)
         assert store.way == "sensor"
-        assert store.config.extension == "json"
-        assert store.config.compression is None
+        assert store.config.depth == "day"
+        assert store.config.version == 1
         assert isinstance(store.folder, AtomFolder)
         assert AtomFolder.is_atom_folder(folder)
 
-    def test_make_with_compression_and_way(self, folder):
-        store = AtomStore.make(
-            folder, extension="csv", way="my_tag", compression="gz"
-        )
+    def test_make_with_way_and_depth(self, folder):
+        store = AtomStore.make(folder, way="my_tag", depth="minute")
 
         assert store.way == "my_tag"
-        assert store.config.compression == "gz"
-        assert AtomStore.get("my_tag") is not None
+        assert store.config.depth == "minute"
+        assert AtomStore.named("my_tag") is not None
 
     def test_store_is_not_a_path(self, folder):
-        store = AtomStore.make(folder, extension="json")
+        store = AtomStore.make(folder)
         assert not isinstance(store, Folder)
         assert not isinstance(store, str)
 
-    @pytest.mark.parametrize("ext", ["gz", "mjc", "Json", "a.b", ""])
-    def test_make_rejects_invalid_extension(self, folder, ext):
+    @pytest.mark.parametrize("depth", ["week", "Day", "", "millisecond"])
+    def test_make_rejects_invalid_depth(self, folder, depth):
         with pytest.raises(AtomStoreError):
-            AtomStore.make(folder, extension=ext)
-        assert not AtomFolder.is_atom_folder(folder)
-
-    def test_make_rejects_invalid_compression(self, folder):
-        with pytest.raises(AtomStoreError):
-            AtomStore.make(folder, extension="json", compression="zip")
+            AtomStore.make(folder, depth=depth)
         assert not AtomFolder.is_atom_folder(folder)
 
     def test_make_on_existing_atom_folder_raises(self, folder):
         AtomFolder.make(folder)
         with pytest.raises(FileExistsError):
-            AtomStore.make(folder, extension="json")
+            AtomStore.make(folder)
 
-    def test_registries_hold_config_and_path(self, folder):
-        store = AtomStore.make(folder, extension="json")
+    def test_config_is_json_revision(self, folder):
+        store = AtomStore.make(folder, depth="hour")
 
         local = store.folder.config_file
         assert local is not None
-        assert local.extension == "toml"
+        assert local.extension == "json"
         assert local.atom == store.atom
+        assert json.loads(local.read()) == {"version": 1, "depth": "hour"}
         central = list(AtomFolder._central_registry("sensor").atom_files())
         assert {f.extension for f in central} == {"path"}
-        assert store.atom.space == store.folder.atom.space
+
+
+class TestConfig:
+    def test_levels(self):
+        assert AtomStoreConfig("year").levels == 1
+        assert AtomStoreConfig().levels == 3
+        assert AtomStoreConfig("second").levels == 6
+
+    def test_unsupported_version_raises(self):
+        with pytest.raises(AtomStoreError, match="version"):
+            AtomStoreConfig(version=2)
 
 
 class TestOpen:
     def test_open_reads_config(self, folder):
-        AtomStore.make(folder, extension="json", compression="gz")
+        AtomStore.make(folder, depth="month")
 
         store = AtomStore(folder)
-        assert store.config.extension == "json"
-        assert store.config.compression == "gz"
+        assert store.config.depth == "month"
 
     def test_open_plain_atom_folder_raises(self, folder):
         AtomFolder.make(folder)
@@ -78,85 +85,88 @@ class TestOpen:
             AtomStore(folder)
 
     def test_unknown_config_key_raises(self, folder):
-        store = AtomStore.make(folder, extension="json")
-        store.folder.write_config("toml", 'extension = "json"\nfoo = 1\n')
+        store = AtomStore.make(folder)
+        store.folder.write_config(
+            "json", '{"version": 1, "depth": "day", "foo": 1}'
+        )
         with pytest.raises(AtomStoreError, match="foo"):
             AtomStore(folder)
 
-    def test_missing_extension_raises(self, folder):
-        store = AtomStore.make(folder, extension="json")
-        store.folder.write_config("toml", 'compression = "gz"\n')
-        with pytest.raises(AtomStoreError, match="no extension"):
+    def test_missing_key_raises(self, folder):
+        store = AtomStore.make(folder)
+        store.folder.write_config("json", '{"depth": "day"}')
+        with pytest.raises(AtomStoreError, match="version"):
             AtomStore(folder)
 
-    def test_malformed_toml_raises(self, folder):
-        store = AtomStore.make(folder, extension="json")
-        store.folder.write_config("toml", "not = = toml")
+    def test_malformed_json_raises(self, folder):
+        store = AtomStore.make(folder)
+        store.folder.write_config("json", "{not json")
         with pytest.raises(AtomStoreError):
             AtomStore(folder)
 
-    def test_non_toml_config_raises(self, folder):
+    def test_non_object_json_raises(self, folder):
+        store = AtomStore.make(folder)
+        store.folder.write_config("json", "[1, 2]")
+        with pytest.raises(AtomStoreError, match="object"):
+            AtomStore(folder)
+
+    def test_old_toml_store_raises(self, folder):
         af = AtomFolder.make(folder)
-        af.write_config("json", "{}")
+        af.write_config("toml", 'extension = "json"\n')
         with pytest.raises(AtomStoreError):
             AtomStore(folder)
 
 
-class TestGet:
-    def test_get_by_way(self, folder):
-        AtomStore.make(folder, extension="json")
+class TestNamed:
+    def test_named(self, folder):
+        AtomStore.make(folder)
 
-        store = AtomStore.get("sensor")
+        store = AtomStore.named("sensor")
         assert store is not None
         assert store.folder == folder
 
-    def test_get_unknown_way_returns_none(self):
-        assert AtomStore.get("nothing_here") is None
+    def test_unknown_way_returns_none(self):
+        assert AtomStore.named("nothing_here") is None
 
-    def test_get_plain_atom_folder_raises(self, folder):
+    def test_plain_atom_folder_raises(self, folder):
         AtomFolder.make(folder)
         with pytest.raises(AtomStoreError):
-            AtomStore.get("sensor")
+            AtomStore.named("sensor")
 
 
 class TestSearch:
     def test_search_returns_only_stores(self, root):
         store_folder = root / "sensor"
         store_folder.create()
-        AtomStore.make(store_folder, extension="json")
+        AtomStore.make(store_folder)
         plain_folder = root / "plain"
         plain_folder.create()
         AtomFolder.make(plain_folder)
+        other_folder = root / "other"
+        other_folder.create()
+        AtomFolder.make(other_folder).write_config("json", '{"a": 1}')
 
         found = AtomStore.search(root)
         assert [s.way for s in found] == ["sensor"]
         assert {f.way for f in AtomFolder.search(root)} == {
+            "other",
             "plain",
             "sensor",
         }
 
-    def test_atom_folder_search_returns_stores(self, root):
-        store_folder = root / "sensor"
-        store_folder.create()
-        AtomStore.make(store_folder, extension="json")
-
-        found = AtomFolder.search(root)
-        assert [f.way for f in found] == ["sensor"]
-
 
 class TestMoved:
-    def test_moved_store_keeps_config_and_data(self, folder, root):
-        import os
-
-        store = AtomStore.make(folder, extension="json")
-        atom = store.put("house", {"t": 1})
+    def test_moved_store_keeps_config_and_files(self, folder, root, src):
+        store = AtomStore.make(folder, depth="hour")
+        atom = Atom("house", 1_600_000_000.0)
+        store.add(src("a.txt", "hi"), atom)
         new = root / "sensor_moved"
         os.rename(str(folder), str(new))
 
         moved = AtomStore(new)
 
-        assert moved.config.extension == "json"
-        assert moved.fetch(atom) == {"t": 1}
-        found = AtomStore.get("sensor")
+        assert moved.config.depth == "hour"
+        assert list(moved) == [atom]
+        found = AtomStore.named("sensor")
         assert found is not None
         assert found.folder == new

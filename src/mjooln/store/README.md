@@ -2,73 +2,91 @@
 
 ## `AtomStore`
 
-An atom folder with a configuration. The store's name is its way. It holds
-an `AtomFolder` (`store.folder`) rather than being one, so a store is not
-a path.
+A file store: files are added and got by atom. The store's name is its
+way. It holds an `AtomFolder` (`store.folder`) rather than being one, so
+a store is not a path. The store does not read files: no parsing,
+compression or encryption.
 
 ```python
 from mjooln import AtomStore
 
-store = AtomStore.make("~/data/sensor", extension="json", compression="gz")
-store.way                      # 'sensor'
-store.config.extension         # 'json'
-store.config.compression       # 'gz' or None
+store = AtomStore.make("~/data/notes")              # way 'notes', depth 'day'
+AtomStore.make("~/data/ticks", way="ticks", depth="minute")
 
-AtomStore.get("sensor")        # resolve by way; None if unknown
-AtomStore.search("~/data")     # all stores under a root (plain atom folders skipped)
-AtomStore("~/data/sensor")     # open directly
+AtomStore.named("notes")       # resolve by way; None if unknown
+AtomStore.search("~/data")     # all stores under a root (other atom folders skipped)
+AtomStore("~/data/notes")      # open directly
 ```
 
-`AtomStore.get()` and `AtomStore()` raise `AtomStoreError` if the way or
-folder is a plain atom folder. `AtomFolder.search()` and
-`AtomFolder.get()` still return stores, as plain `AtomFolder`.
+`AtomStore.named()` and `AtomStore()` raise `AtomStoreError` if the way
+or folder is an atom folder that is not a store. `AtomFolder.search()`
+and `AtomFolder.get()` still return stores, as plain `AtomFolder`.
 
 ### Configuration
 
-The configuration is a TOML atom file in the store's `.atom` folder
-(`<atom>.toml`):
+The configuration is a JSON atom file in the store's `.atom` folder
+(`<atom>.json`), set when the store is made:
 
-```toml
-extension = "json"
-compression = "gz"   # optional
+```json
+{"version": 1, "depth": "day"}
 ```
 
-Each revision has the store's way and space and a new time. The last ten
-revisions are kept. The store atom's space is fixed for the life of the store.
+- `depth`: the finest time folder level: `year`, `month`, `day`
+  (default), `hour`, `minute` or `second`.
+- `version`: the config format. Stores in an older format (TOML, flat
+  layout) are not read.
 
-### Data
+### Layout
 
-Every file in a store has the store's extension. Files are named
-`<atom>.<extension>[.<compression>]` and sit directly in the store
-folder. Reads are tolerant: `fetch`, `exists` and `remove` find a file
-under any compression, so data written before a config change stays
-reachable.
+```
+<store>/<YYYY>/<MM>/<DD>[/<hh>[/<mm>[/<ss>]]]/<strand1>/<strand2>/.../<atom>[.<ext>...]
+```
+
+Time folders come from the atom's time in UTC, down to the configured
+depth; then one folder per strand of the way. The file is named by the
+atom, with whatever extensions the added file had. Extensions mean
+nothing to the store: the atom alone identifies a stored file.
+
+### Files
 
 ```python
-store = AtomStore.make("~/data/sensor", extension="json", compression="gz")
+stored = store.add("~/inbox/draft.md", "notes__daily")  # way string: new atom
+store.add("~/inbox/draft.md", atom)                     # or a full Atom
+store.add(atom_file)                                    # atom from the file's stub
+store.add(path, atom, move=True)                        # move in instead of copy
+store.add(path, atom, overwrite=True)                   # replace what is stored
 
-atom = store.put("house__kitchen__temp", {"t": 21.5})  # way string: new atom
-store.put(atom2, {"t": 22.0})                           # or a full Atom
-store.fetch(atom)                                       # {'t': 21.5}
-store.exists(atom)                                      # True
+store.exists(atom)                       # True
+store.get(atom, "~/outbox")              # copy out; returns the new AtomFile
+store.get(atom, "~/outbox", move=True)   # move out
+store.get(atom, "~/outbox", multiple=True)  # list of every file with the atom
 store.remove(atom)
 ```
 
-- `json` and `yaml` stores take and return a dict (`yaml` needs
-  `mjooln[yaml]`). Any other extension takes str or bytes, written as is;
-  `fetch` returns str, or bytes with `binary=True`.
-- `put` raises `AtomStoreError` if the atom is already stored or the data
-  does not fit the extension. `fetch` and `remove` raise it if the atom is
-  not stored.
-- Fetching, checking and removing take the full `Atom`.
+- `add` returns the stored `AtomFile`. Without an `atom` argument, the
+  file's stub must be an atom. It raises `AtomStoreError` if the file is
+  missing, there is no atom, or the atom is already stored (under any
+  extension). With `overwrite=True` the new file replaces every file
+  stored with the atom.
+- Writes go through a temporary file that is renamed into place (a move
+  on the same file system is a rename), so a crash never leaves a partial
+  file under an atom's name. A failed add leaves no folders behind.
+- `get` puts files into the *target* folder (created if missing) under
+  their stored names. It raises `AtomStoreError` if the atom is not
+  stored, or if several files share it (for example `x.md` and `x.txt`)
+  and `multiple` is False; `FileError` if the target file exists.
+- `remove` deletes every file with the atom and any folders left empty.
+  It raises `AtomStoreError` if the atom is not stored.
+- Atoms can be given as `Atom` or as the full atom string.
 
 ### Iteration
 
 `for atom in store` yields the stored atoms in time order (then way, then
-space). Anything that is not store data is skipped rather than raising:
-hidden files, subfolders, names that are not atoms, other extensions and
-encrypted files. A compressed and an uncompressed copy of the same atom
-count once. A folder with more than 10 000 files logs a warning, since
-listing reads and sorts all of them.
+space), walking the time folders in order. An atom stored with several
+extensions counts once. Anything else is skipped rather than raising:
+hidden files and folders (including temporary files), folders that are
+not time folders, names that are not atoms, and atom files that are not
+where their atom puts them.
 
-Not yet implemented: subfolder layout, and encryption.
+Not yet implemented: time navigation (first, last, range), changing the
+depth of an existing store, reading, compression and encryption.

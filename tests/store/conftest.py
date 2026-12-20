@@ -3,7 +3,7 @@
 
 import pytest
 
-from mjooln import Folder
+from mjooln import File, Folder
 from mjooln.core import settings
 
 
@@ -27,3 +27,17 @@ def folder(root):
     folder = root / "sensor"
     folder.create()
     return folder
+
+
+@pytest.fixture
+def src(tmp_path):
+    """Make a source file outside the store: ``src(name, content)``."""
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+
+    def make(name: str, content: str = "") -> File:
+        file = File(str(inbox / name))
+        file.write(content)
+        return file
+
+    return make

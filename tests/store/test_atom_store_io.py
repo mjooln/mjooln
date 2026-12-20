@@ -1,151 +1,313 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
+import os
+import shutil
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
-from mjooln import Atom, AtomStore
-from mjooln.core import AtomStoreError
+from mjooln import Atom, AtomFile, AtomStore, File, Folder
+from mjooln.core import AtomStoreError, FileError
+
+T = datetime(2026, 12, 31, 23, 59, 58, 123456, tzinfo=timezone.utc)
 
 
 @pytest.fixture
-def json_store(folder):
-    return AtomStore.make(folder, extension="json")
+def store(folder):
+    return AtomStore.make(folder)
 
 
-class TestPutFetch:
-    def test_json_roundtrip(self, json_store):
-        atom = json_store.put("house__kitchen", {"t": 21.5})
+@pytest.fixture
+def out(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    return Folder(str(out))
 
-        assert isinstance(atom, Atom)
-        assert atom.way == "house__kitchen"
-        assert json_store.fetch(atom) == {"t": 21.5}
 
-    def test_put_atom_keeps_atom(self, json_store):
-        atom = Atom("house__kitchen")
-        assert json_store.put(atom, {"a": 1}) is atom
+def rel(store, file):
+    return os.path.relpath(str(file), str(store.folder))
 
-    def test_file_is_named_after_atom(self, json_store, folder):
-        atom = json_store.put("sensor_a", {"a": 1})
-        assert folder.file(f"{atom}.json").exists()
 
-    def test_text_roundtrip(self, folder):
-        store = AtomStore.make(folder, extension="txt")
-        atom = store.put("note", "hello")
-        assert store.fetch(atom) == "hello"
+class TestLayout:
+    @pytest.mark.parametrize(
+        "depth, time_parts",
+        [
+            ("year", "2026"),
+            ("month", "2026/12"),
+            ("day", "2026/12/31"),
+            ("hour", "2026/12/31/23"),
+            ("minute", "2026/12/31/23/59"),
+            ("second", "2026/12/31/23/59/58"),
+        ],
+    )
+    def test_depths(self, folder, src, depth, time_parts):
+        store = AtomStore.make(folder, depth=depth)
+        atom = Atom("house__kitchen__temp", T)
+        stored = store.add(src("a.json", "{}"), atom)
 
-    def test_bytes_roundtrip(self, folder):
-        store = AtomStore.make(folder, extension="bin")
-        atom = store.put("blob", b"\x00\x01\xff")
-        assert store.fetch(atom, binary=True) == b"\x00\x01\xff"
+        assert rel(store, stored) == (
+            f"{time_parts}/house/kitchen/temp/{atom}.json"
+        )
 
-    def test_text_fetched_as_bytes(self, folder):
-        store = AtomStore.make(folder, extension="txt")
-        atom = store.put("note", "hello")
-        assert store.fetch(atom, binary=True) == b"hello"
+    def test_time_is_utc(self, store, src):
+        plus2 = datetime(2027, 1, 1, 1, 30, tzinfo=timezone(timedelta(hours=2)))
+        stored = store.add(src("a.txt"), Atom("a", plus2))
+        assert rel(store, stored).startswith("2026/12/31/a/")
 
-    def test_compressed_roundtrip(self, folder):
-        store = AtomStore.make(folder, extension="json", compression="gz")
-        atom = store.put("sensor_a", {"a": 1})
+    def test_extensions_kept(self, store, src):
+        stored = store.add(src("a.tar.gz", "x"), Atom("a", T))
+        assert stored.extensions == ["tar", "gz"]
 
-        assert folder.file(f"{atom}.json.gz").exists()
-        assert store.fetch(atom) == {"a": 1}
+    def test_no_extension(self, store, src):
+        atom = Atom("a", T)
+        stored = store.add(src("a"), atom)
+        assert stored.name == str(atom)
+        assert store.exists(atom)
 
-    def test_compressed_bytes_roundtrip(self, folder):
-        store = AtomStore.make(folder, extension="bin", compression="gz")
-        atom = store.put("blob", b"\x00\x01\xff")
-        assert store.fetch(atom, binary=True) == b"\x00\x01\xff"
+    def test_hidden_source_is_stored_visible(self, store, src):
+        stored = store.add(src(".a.txt", "x"), Atom("a", T))
+        assert not stored.is_hidden
 
-    def test_put_same_atom_twice_raises(self, json_store):
-        atom = json_store.put("sensor_a", {"a": 1})
+
+class TestAdd:
+    def test_copy_keeps_source(self, store, src):
+        source = src("a.txt", "hello")
+        stored = store.add(source, Atom("a", T))
+
+        assert isinstance(stored, AtomFile)
+        assert source.exists()
+        assert stored.read() == "hello"
+
+    def test_move_removes_source(self, store, src):
+        source = src("a.txt", "hello")
+        stored = store.add(source, Atom("a", T), move=True)
+
+        assert not source.exists()
+        assert stored.read() == "hello"
+
+    def test_accepts_path_string(self, store, src):
+        stored = store.add(str(src("a.txt", "x")), Atom("a", T))
+        assert stored.exists()
+
+    def test_atom_from_file_stub(self, store, src):
+        atom = Atom("a__b", T)
+        stored = store.add(src(f"{atom}.md", "x"))
+        assert stored.atom == atom
+        assert store.exists(atom)
+
+    def test_atom_argument_wins_over_stub(self, store, src):
+        stub_atom = Atom("a", T)
+        atom = Atom("b", T)
+        stored = store.add(src(f"{stub_atom}.md"), atom)
+        assert stored.atom == atom
+        assert not store.exists(stub_atom)
+
+    def test_way_string_makes_new_atom(self, store, src):
+        stored = store.add(src("a.txt"), "notes__daily")
+        assert stored.atom.way == "notes__daily"
+        assert stored.atom.auto
+
+    def test_no_atom_raises(self, store, src):
+        with pytest.raises(AtomStoreError, match="not an atom"):
+            store.add(src("plain.txt"))
+
+    def test_missing_file_raises(self, store, tmp_path):
+        with pytest.raises(AtomStoreError, match="Not a file"):
+            store.add(str(tmp_path / "nope.txt"), "a")
+
+    def test_folder_raises(self, store, tmp_path):
+        with pytest.raises(AtomStoreError, match="Not a file"):
+            store.add(str(tmp_path), "a")
+
+    def test_existing_atom_raises(self, store, src):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "1"), atom)
         with pytest.raises(AtomStoreError, match="Already stored"):
-            json_store.put(atom, {"a": 2})
-        assert json_store.fetch(atom) == {"a": 1}
+            store.add(src("b.txt", "2"), atom)
 
-    def test_json_store_rejects_non_dict(self, json_store):
-        with pytest.raises(AtomStoreError, match="dict"):
-            json_store.put("sensor_a", "text")
+    def test_existing_atom_other_extension_raises(self, store, src):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "1"), atom)
+        with pytest.raises(AtomStoreError, match="Already stored"):
+            store.add(src("a.md", "2"), atom)
 
-    def test_raw_store_rejects_dict(self, folder):
-        store = AtomStore.make(folder, extension="txt")
-        with pytest.raises(AtomStoreError, match="str or bytes"):
-            store.put("note", {"a": 1})
+    def test_overwrite_same_extension(self, store, src):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "1"), atom)
+        stored = store.add(src("b.txt", "2"), atom, overwrite=True)
+        assert stored.read() == "2"
 
-    def test_json_store_cannot_fetch_binary(self, json_store):
-        atom = json_store.put("sensor_a", {"a": 1})
-        with pytest.raises(AtomStoreError, match="bytes"):
-            json_store.fetch(atom, binary=True)
+    def test_overwrite_replaces_other_extensions(self, store, src, out):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "1"), atom)
+        store.add(src("a.md", "2"), atom, overwrite=True)
 
-    def test_fetch_missing_raises(self, json_store):
+        got = store.get(atom, out)
+        assert got.extensions == ["md"]
+        assert got.read() == "2"
+
+    def test_overwrite_with_move(self, store, src):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "1"), atom)
+        source = src("b.txt", "2")
+        stored = store.add(source, atom, move=True, overwrite=True)
+        assert stored.read() == "2"
+        assert not source.exists()
+
+    def test_failed_copy_leaves_nothing(self, store, src, monkeypatch):
+        atom = Atom("a", T)
+
+        def boom(*args, **kwargs):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(shutil, "copyfile", boom)
+        with pytest.raises(OSError, match="disk full"):
+            store.add(src("a.txt", "x"), atom)
+
+        assert not store.exists(atom)
+        assert list(store) == []
+        assert os.listdir(str(store.folder)) == [".atom"]
+
+
+class TestGet:
+    def test_copy_out(self, store, src, out):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "hello"), atom)
+
+        got = store.get(atom, out)
+
+        assert isinstance(got, AtomFile)
+        assert got.folder == out
+        assert got.name == f"{atom}.txt"
+        assert got.read() == "hello"
+        assert store.exists(atom)
+
+    def test_move_out(self, store, src, out):
+        atom = Atom("a__b", T)
+        store.add(src("a.txt", "hello"), atom)
+
+        got = store.get(atom, out, move=True)
+
+        assert got.read() == "hello"
+        assert not store.exists(atom)
+        assert os.listdir(str(store.folder)) == [".atom"]
+
+    def test_accepts_atom_string(self, store, src, out):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "x"), atom)
+        assert store.get(str(atom), str(out)).exists()
+
+    def test_creates_target_folder(self, store, src, out):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "x"), atom)
+        got = store.get(atom, out / "new" / "deep")
+        assert got.exists()
+
+    def test_missing_raises(self, store, out):
         with pytest.raises(AtomStoreError, match="Not stored"):
-            json_store.fetch(Atom("sensor_a"))
+            store.get(Atom("a", T), out)
 
-    def test_invalid_way_raises(self, json_store):
-        with pytest.raises(ValueError):
-            json_store.put("Not-A-Way", {"a": 1})
+    def test_existing_target_raises(self, store, src, out):
+        atom = Atom("a", T)
+        store.add(src("a.txt", "x"), atom)
+        store.get(atom, out)
+        with pytest.raises(FileError):
+            store.get(atom, out)
+
+    def _two(self, store, atom):
+        leaf = store._leaf(atom)
+        leaf.touch()
+        File.new(leaf, str(atom), "md").write("md")
+        File.new(leaf, str(atom), "txt").write("txt")
+
+    def test_multiple_files_raise(self, store, out):
+        atom = Atom("a", T)
+        self._two(store, atom)
+        with pytest.raises(AtomStoreError, match="multiple=True"):
+            store.get(atom, out)
+
+    def test_multiple_returns_list(self, store, out):
+        atom = Atom("a", T)
+        self._two(store, atom)
+        got = store.get(atom, out, multiple=True)
+        assert [f.extensions for f in got] == [["md"], ["txt"]]
+
+    def test_multiple_single_file_returns_list(self, store, src, out):
+        atom = Atom("a", T)
+        store.add(src("a.txt"), atom)
+        got = store.get(atom, out, multiple=True)
+        assert isinstance(got, list) and len(got) == 1
+
+    def test_similar_atom_names_not_mixed(self, store, src, out):
+        # An atom whose string is a prefix of a stored name must not match.
+        atom = Atom("a", T, "AB")
+        store.add(src("x.txt"), Atom("a", T, "ABC"))
+        assert not store.exists(atom)
 
 
 class TestExistsRemove:
-    def test_exists(self, json_store):
-        atom = json_store.put("sensor_a", {"a": 1})
-        assert json_store.exists(atom)
-        assert not json_store.exists(Atom("sensor_a"))
+    def test_exists(self, store, src):
+        atom = Atom("a", T)
+        assert not store.exists(atom)
+        store.add(src("a.txt"), atom)
+        assert store.exists(atom)
 
-    def test_remove(self, json_store):
-        atom = json_store.put("sensor_a", {"a": 1})
-        json_store.remove(atom)
-        assert not json_store.exists(atom)
+    def test_remove(self, store, src):
+        atom = Atom("a", T)
+        store.add(src("a.txt"), atom)
+        store.remove(atom)
+        assert not store.exists(atom)
 
-    def test_remove_missing_raises(self, json_store):
+    def test_remove_prunes_empty_folders(self, store, src):
+        atom = Atom("a__b__c", T)
+        store.add(src("a.txt"), atom)
+        store.remove(atom)
+        assert os.listdir(str(store.folder)) == [".atom"]
+
+    def test_remove_keeps_folders_in_use(self, store, src):
+        a = Atom("a__b", T)
+        b = Atom("a__c", T)
+        store.add(src("a.txt"), a)
+        store.add(src("b.txt"), b)
+        store.remove(a)
+        assert list(store) == [b]
+
+    def test_remove_all_extensions(self, store):
+        atom = Atom("a", T)
+        TestGet._two(None, store, atom)
+        store.remove(atom)
+        assert not store.exists(atom)
+
+    def test_remove_missing_raises(self, store):
         with pytest.raises(AtomStoreError, match="Not stored"):
-            json_store.remove(Atom("sensor_a"))
-
-    def test_only_data_files_are_listed(self, json_store, folder):
-        json_store.put("sensor_a", {"a": 1})
-        names = [f.name for f in folder.list()]
-        assert len(names) == 1
+            store.remove(Atom("a", T))
 
 
-class TestSetTime:
-    def test_set_atom_roundtrip(self, json_store, folder):
-        atom = Atom("sensor_a", 1_600_000_000.0)
-        json_store.put(atom, {"a": 1})
+class TestRoundTrip:
+    @pytest.mark.parametrize("depth", ["year", "day", "second"])
+    def test_across_time_boundaries(self, folder, src, out, depth):
+        store = AtomStore.make(folder, depth=depth)
+        times = [
+            datetime(2025, 12, 31, 23, 59, 59, 999999, tzinfo=timezone.utc),
+            datetime(2026, 1, 1, 0, 0, 0, tzinfo=timezone.utc),
+            datetime(2026, 2, 28, 23, 59, 59, tzinfo=timezone.utc),
+            datetime(2026, 3, 1, 0, 0, 0, 1, tzinfo=timezone.utc),
+            datetime(2028, 2, 29, 12, 0, 0, tzinfo=timezone.utc),
+        ]
+        atoms = [Atom("x__y", t) for t in times]
+        for i, atom in enumerate(reversed(atoms)):
+            store.add(src(f"{i}.txt", str(atom)), atom)
 
-        assert not atom.auto
-        assert folder.file(f"{atom}.json").exists()
-        assert json_store.fetch(atom) == {"a": 1}
+        assert list(store) == atoms
+        for atom in atoms:
+            assert store.get(atom, out).read() == str(atom)
 
-    def test_put_way_string_is_auto(self, json_store):
-        assert json_store.put("sensor_a", {"a": 1}).auto
-
-    def test_auto_and_set_with_equal_time_are_separate_entries(
-        self, json_store
-    ):
+    def test_auto_and_set_with_equal_time_are_separate(self, store, src):
         auto = Atom("20200512TZ___sensor_a___AB12")
         set_ = Atom("sensor_a", "20200512TZ", "AB12")
-        json_store.put(auto, {"kind": "auto"})
-        json_store.put(set_, {"kind": "set"})
+        store.add(src("a.txt", "auto"), auto)
+        store.add(src("b.txt", "set"), set_)
 
-        assert json_store.fetch(auto) == {"kind": "auto"}
-        assert json_store.fetch(set_) == {"kind": "set"}
-        assert len(list(json_store)) == 2
-
-    def test_iteration_keeps_marker(self, json_store):
-        set_ = json_store.put(Atom("sensor_a", 1_600_000_000.0), {"a": 1})
-        assert [a.auto for a in json_store] == [False]
-        assert list(json_store) == [set_]
-
-
-class TestCompressionChange:
-    def test_files_written_before_config_change_stay_reachable(self, folder):
-        store = AtomStore.make(folder, extension="json")
-        atom = store.put("sensor_a", {"a": 1})
-
-        # Same folder, new config: compression is applied on write only.
-        store.folder.write_config(
-            "toml", 'extension = "json"\ncompression = "gz"\n'
-        )
-        reopened = AtomStore(folder)
-
-        assert reopened.config.compression == "gz"
-        assert reopened.fetch(atom) == {"a": 1}
-        assert reopened.exists(atom)
+        assert store.exists(auto) and store.exists(set_)
+        assert len(list(store)) == 2
