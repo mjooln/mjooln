@@ -46,10 +46,12 @@
 
 From an independent security review before this release.
 
-- `File.encrypt()`, `decrypt()`, `compress()` and `decompress()` refuse
-  a source that is a symbolic link, and `Folder.encrypt()`/`decrypt()`
-  skip symlinked files with a warning, so a planted link can no longer
-  pull a file from elsewhere into the folder.
+- `File.encrypt()`, `decrypt()`, `compress()`, `decompress()`, `copy()`
+  and `move()`, and `AtomStore.add()`, refuse a source that is a symbolic
+  link, and `Folder.encrypt()`/`decrypt()` skip symlinked files with a
+  warning, so a planted link can no longer pull a file from elsewhere
+  into a folder or store. The source is opened with `O_NOFOLLOW` where
+  available, so it cannot be swapped for a link after the check.
 - The same methods and `File.copy()` (and so `AtomStore.add()`/`get()`)
   write through a temporary file with a random name, created
   exclusively and owner-only, then rename it into place. A symlink
@@ -58,8 +60,10 @@ From an independent security review before this release.
   no longer gives a world-readable one.
 - The central registry (`~/.mjooln`, `atom/` and each way) is created
   owner-only, and `.path` records are written `0o600` the same way. A
-  warning is logged if the registry is writable by others. Records that
-  are not a single absolute path are skipped.
+  warning is logged, on write and on read, if the mjooln home, the
+  registry root or a way's folder is writable by others or owned by
+  another user. Records that are not a single absolute path are
+  skipped.
 - `AtomFolder.search()` (and `AtomStore.search()`) no longer registers
   the folders it finds or restores their markers, so searching an
   untrusted tree cannot take over a way.
@@ -69,6 +73,15 @@ From an independent security review before this release.
 - `File.decrypt()` removes only the trailing `.mjc` from the file name;
   `.mjc` elsewhere in the path is kept. `File.is_encrypted` requires
   `.mjc` as the last extension.
+- `Toml.dumps()` quotes keys that are not bare TOML keys and escapes
+  every control character in strings. A key file whose slot label held
+  `]` or a newline could be unlocked but became invalid TOML on the next
+  `add_protector()`/`remove_protector()`, locking out every slot.
+  `KeyFile.unlock()` skips a slot with an invalid label, like any other
+  malformed slot.
+- Malformed hardware slot data (unparseable credential, wrong salt
+  length) raises `CipherError` instead of a raw `fido2`/`ValueError`, so
+  `KeyFile.unlock()` falls back to the next slot.
 - `Atom.matches()` (and so `AtomFile.matches()`) is false for a name with
   the atom form but an impossible time, such as month 99. Such files are
   skipped by store iteration and `.atom` lookups instead of making them

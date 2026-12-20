@@ -99,8 +99,13 @@ entries such as `.git` and symbolic links are skipped).
 file through a private temporary file with a random name, then rename it
 into place, so a symlink at the target is replaced, never written
 through. The new file keeps the source's permissions. `encrypt`,
-`decrypt`, `compress` and `decompress` refuse a source that is a
-symbolic link (`FileError`). `decrypt` removes only the trailing `.mjc`;
+`decrypt`, `compress`, `decompress`, `copy` and `move` refuse a source
+that is a symbolic link (`FileError`; resolve it with
+`os.path.realpath` first if you mean to copy what it points to). The
+source is opened without following links where the platform supports
+it, so it cannot be swapped for a link after the check. The *folder* a
+file is written to is trusted: a symlinked output folder is followed,
+so don't write into folders that others can replace. `decrypt` removes only the trailing `.mjc`;
 `is_encrypted` is true only when `.mjc` is the last extension.
 
 ## `AtomFile`
@@ -167,8 +172,9 @@ left untouched.
 - **Central, `~/.mjooln/atom/<way>/`**: `<atom>.path` files holding the
   folder's absolute path. The latest valid one says where the folder is;
   records that are not a single absolute path are skipped. Folders are
-  created owner-only (`0o700`), records `0o600`, and a warning is logged
-  if the registry is writable by others. `AtomFolder.get()` and
+  created owner-only (`0o700`), records `0o600`. A warning is logged,
+  on write and on read, if the mjooln home, the registry root or a way's
+  folder is writable by other users or owned by another user. `AtomFolder.get()` and
   `AtomStore.named()` trust this registry: anyone who can write it can
   redirect them.
 - `search()` only reads: it neither registers the folders it finds nor

@@ -66,15 +66,16 @@ store.remove(atom, multiple=True)  # every file with the atom
 
 - `add` returns the stored `AtomFile`. Without an `atom` argument, the
   file's stub must be an atom. It raises `AtomStoreError` if the file is
-  missing or already inside the store (links resolved), there is no
-  atom, or the atom is already stored (under any extension). `overwrite=True` only replaces a stored file with the same
+  missing, a symbolic link, or already inside the store (links
+  resolved), there is no atom, or the atom is already stored (under any extension). `overwrite=True` only replaces a stored file with the same
   name: if the atom is stored under other extensions, `add` raises, and
   the atom must be removed first.
 - Writes go through a temporary file that is renamed into place (a move
   on the same file system is a rename), so a crash never leaves a partial
   file under an atom's name. A failed add leaves no folders behind.
 - `get` puts files into the *target* folder (created if missing) under
-  their stored names. It raises `AtomStoreError` if the atom is not
+  their stored names. The target folder must be trusted: a symlinked
+  target folder is followed. It raises `AtomStoreError` if the atom is not
   stored, or if several files share it (for example `x.md` and `x.txt`)
   and `multiple` is False, or if the target is the store folder or inside
   it (links resolved); `FileError` if the target file exists.

@@ -151,6 +151,11 @@ class KeyFile:
         tried_hardware = False
         last_error: CipherError | None = None
         for slot_label, slot in items:
+            if not _LABEL_REGEX.match(slot_label):
+                last_error = CipherError(
+                    f"Invalid key file: invalid slot label {slot_label!r}"
+                )
+                continue
             protection = slot.get("protection")
             try:
                 where = f"wrapped key in slot {slot_label!r}"
@@ -362,6 +367,11 @@ class KeyFile:
             raise CipherError(
                 f"Invalid key file: missing user verification mode "
                 f"in slot {label!r}"
+            )
+        if len(salt) != 32:
+            raise CipherError(
+                f"Invalid key file: hardware salt in slot {label!r} must "
+                f"be 32 bytes"
             )
         return hw.derive(credential, salt, pin=pin, user_verification=uv)
 

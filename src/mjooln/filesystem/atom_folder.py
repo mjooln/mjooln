@@ -143,8 +143,8 @@ class AtomFolder(Folder):
     def _make_private(cls, folder: Folder) -> None:
         """Create the central registry *folder*, and the mjooln home and
         registry root above it, as owner-only (0o700) where they are
-        missing. Existing folders are left as they are, with a warning
-        if the registry root is writable by others."""
+        missing. Existing folders are left as they are; see
+        ``_check_registry``."""
         root = Folder(settings.HOME) / cls.WORD
         os.makedirs(settings.HOME, mode=0o700, exist_ok=True)
         for path in (root, folder):
@@ -152,12 +152,34 @@ class AtomFolder(Folder):
                 os.mkdir(path, 0o700)
             except FileExistsError:
                 pass
-        if os.stat(root).st_mode & 0o022:
-            _logger.warning(
-                f"The atom folder registry {root} is writable by other "
-                f"users. Anyone who can write there can redirect "
-                f"AtomFolder.get() and AtomStore.named(). Use chmod 700."
-            )
+        cls._check_registry(folder)
+
+    @classmethod
+    def _check_registry(cls, folder: Folder) -> None:
+        """Warn if the mjooln home, the registry root or the registry
+        *folder* of a way is writable by other users or owned by another
+        user. Anyone who can write any of them can redirect
+        ``AtomFolder.get()`` and ``AtomStore.named()``. The owner check
+        is skipped where the platform has no user ids."""
+        getuid = getattr(os, "getuid", None)
+        home = Folder(settings.HOME)
+        for path in (home, home / cls.WORD, folder):
+            try:
+                st = os.stat(path)
+            except FileNotFoundError:
+                continue
+            problems = []
+            if st.st_mode & 0o022:
+                problems.append("is writable by other users")
+            if getuid is not None and st.st_uid != getuid():
+                problems.append("is owned by another user")
+            if problems:
+                _logger.warning(
+                    f"The atom folder registry path {path} "
+                    f"{' and '.join(problems)}. Anyone who can write there "
+                    f"can redirect AtomFolder.get() and AtomStore.named(). "
+                    f"Make it yours and use chmod 700."
+                )
 
     @staticmethod
     def _sorted_atom_files(
@@ -227,9 +249,9 @@ class AtomFolder(Folder):
         """The path the central registry has for *way*: the newest record
         that holds a single absolute path. Other records are skipped with
         a warning. None if there is no valid record."""
-        records = cls._sorted_atom_files(
-            cls._central_registry(way), cls._PATH_EXTENSION
-        )
+        registry = cls._central_registry(way)
+        cls._check_registry(registry)
+        records = cls._sorted_atom_files(registry, cls._PATH_EXTENSION)
         for regfile in reversed(records):
             path = regfile.read().strip()
             if os.path.isabs(path) and not any(c in path for c in "\n\r\0"):

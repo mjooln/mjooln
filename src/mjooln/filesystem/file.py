@@ -478,12 +478,29 @@ class File(Path):
         if os.path.islink(self):
             raise FileError(f"Will not {action} a symbolic link: {self}")
 
+    def _open_source(self, action: str) -> BinaryIO:
+        """Open this file for binary reading without following a symbolic
+        link: the check and the open are one system call where the
+        platform has ``O_NOFOLLOW``, so the file cannot be swapped for a
+        link in between. Raises FileError if it is a link."""
+        self._refuse_link(action)
+        nofollow = getattr(os, "O_NOFOLLOW", 0)
+        try:
+            fd = os.open(self, os.O_RDONLY | nofollow)
+        except OSError as e:
+            if e.errno == errno.ELOOP:
+                raise FileError(
+                    f"Will not {action} a symbolic link: {self}"
+                ) from e
+            raise
+        return os.fdopen(fd, "rb")
+
     def _copy_via_temp(self, new_file: "File") -> None:
         """Copy to *new_file* through a temporary file (see
         ``_replace_with``), keeping this file's permissions."""
 
         def write(out: BinaryIO) -> None:
-            with open(self, "rb") as src:
+            with self._open_source("copy") as src:
                 shutil.copyfileobj(src, out)
 
         new_file._replace_with(write, mode_source=self)
@@ -508,6 +525,7 @@ class File(Path):
         ``fi.move(hidden=True)`` hides the file. Missing folders are
         created. Raises FileError if the file does not exist, the target
         is this file, or the target exists and *overwrite* is False."""
+        self._refuse_link("move")
         new_file = self._with_parts(target, folder, stub, extensions, hidden)
         self._prepare_target(new_file, overwrite)
         try:
@@ -535,6 +553,7 @@ class File(Path):
         ``move()``. The copy is written to a temporary file in the target
         folder first and then renamed, so the target never holds a
         partial copy."""
+        self._refuse_link("copy")
         new_file = self._with_parts(target, folder, stub, extensions, hidden)
         self._prepare_target(new_file, overwrite)
         self._copy_via_temp(new_file)
@@ -562,7 +581,7 @@ class File(Path):
             self._logger.warning(f"Overwrite existing {tool}-file: {new_file}")
 
         def write(out: BinaryIO) -> None:
-            with open(self, "rb") as src:
+            with self._open_source("compress") as src:
                 with Compressor.COMPRESSION_TOOL[tool].open(out, "wb") as dst:
                     shutil.copyfileobj(src, dst)
 
@@ -601,8 +620,11 @@ class File(Path):
                 )
 
         def write(out: BinaryIO) -> None:
-            with Compressor.COMPRESSION_TOOL[comp_ext].open(self, "rb") as src:
-                shutil.copyfileobj(src, out)
+            with self._open_source("decompress") as raw:
+                with Compressor.COMPRESSION_TOOL[comp_ext].open(
+                    raw, "rb"
+                ) as src:
+                    shutil.copyfileobj(src, out)
 
         new_file._replace_with(write, mode_source=self)
         if delete_original:
@@ -627,7 +649,8 @@ class File(Path):
         self._refuse_link("encrypt")
         self._logger.debug(f"Encrypt file: {self}")
         encrypted_file = File(f"{self}.{Cipher.EXTENSION}")
-        encrypted = self._cipher_encrypt(self._read(mode="rb"), key=key)
+        with self._open_source("encrypt") as src:
+            encrypted = self._cipher_encrypt(src.read(), key=key)
         encrypted_file._replace_with(
             lambda out: out.write(encrypted), mode_source=self
         )
@@ -655,7 +678,8 @@ class File(Path):
         decrypted_file = File(
             self.folder.file(self.name.removesuffix("." + Cipher.EXTENSION))
         )
-        decrypted = self._cipher_decrypt(self._read(mode="rb"), key=key)
+        with self._open_source("decrypt") as src:
+            decrypted = self._cipher_decrypt(src.read(), key=key)
         decrypted_file._replace_with(
             lambda out: out.write(decrypted), mode_source=self
         )

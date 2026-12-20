@@ -75,6 +75,44 @@ class TestPermissions:
         assert "writable by other users" in caplog.text
 
 
+class TestRegistryChecks:
+    """Security review F13: home, registry root and way folder are all
+    checked, for permissions and owner, on write and on read."""
+
+    def test_warns_if_home_writable_by_others(
+        self, root, isolated_home, caplog
+    ):
+        isolated_home.mkdir()
+        os.chmod(isolated_home, 0o777)
+        make(root, "notes")
+        assert "writable by other users" in caplog.text
+        assert str(isolated_home) in caplog.text
+
+    def test_warns_if_way_folder_writable_by_others(
+        self, root, isolated_home, caplog
+    ):
+        make(root, "notes")
+        os.chmod(isolated_home / "atom" / "notes", 0o777)
+        caplog.clear()
+        AtomFolder.get("notes")
+        assert "writable by other users" in caplog.text
+
+    def test_warns_if_owned_by_another_user(
+        self, root, isolated_home, caplog, monkeypatch
+    ):
+        make(root, "notes")
+        real_uid = os.getuid()
+        monkeypatch.setattr(os, "getuid", lambda: real_uid + 1)
+        caplog.clear()
+        AtomFolder.get("notes")
+        assert "owned by another user" in caplog.text
+
+    def test_silent_when_private(self, root, caplog):
+        make(root, "notes")
+        AtomFolder.get("notes")
+        assert "registry path" not in caplog.text
+
+
 class TestRecords:
     def plant(self, way, content):
         registry = AtomFolder._central_registry(way)

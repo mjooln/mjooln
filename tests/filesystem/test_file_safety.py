@@ -241,3 +241,64 @@ class TestDecryptName:
         assert File(str(tmp_path / "x.gz.mjc")).is_encrypted
         assert not File(str(tmp_path / "x.mjc.gz")).is_encrypted
         assert not File(str(tmp_path / "x.txt")).is_encrypted
+
+
+class TestCopyMoveLinks:
+    """Security review F12: copy and move refuse a symlinked source."""
+
+    @pytest.fixture
+    def planted(self, shared, private):
+        important = private / "important"
+        important.write_text("original")
+        link = shared / "planted.txt"
+        link.symlink_to(str(important))
+        return File(str(link))
+
+    def test_copy_refuses_link(self, planted, tmp_path):
+        with pytest.raises(FileError, match="symbolic link"):
+            planted.copy(folder=str(tmp_path / "out"))
+        assert not (tmp_path / "out").exists()
+
+    def test_move_refuses_link(self, planted, tmp_path):
+        with pytest.raises(FileError, match="symbolic link"):
+            planted.move(folder=str(tmp_path / "out"))
+        assert os.path.islink(planted)
+
+    def test_store_add_refuses_link(self, planted, tmp_path, monkeypatch):
+        from mjooln import Atom, AtomStore
+        from mjooln.core import AtomStoreError, settings
+
+        monkeypatch.setattr(settings, "HOME", str(tmp_path / "home"))
+        store_folder = Folder(str(tmp_path / "store"))
+        store_folder.create()
+        store = AtomStore.make(store_folder)
+        with pytest.raises(AtomStoreError, match="symbolic link"):
+            store.add(planted, Atom("p"))
+        assert list(store) == []
+
+
+class TestNoFollowOpen:
+    """Security review F14: the source is opened without following a
+    link, so swapping it for a link after the check does not help."""
+
+    @pytest.mark.parametrize("verb", ["encrypt", "compress", "copy"])
+    def test_swap_after_check_is_refused(
+        self, shared, private, monkeypatch, verb
+    ):
+        if not hasattr(os, "O_NOFOLLOW"):
+            pytest.skip("platform has no O_NOFOLLOW")
+        secret = private / "secret"
+        secret.write_text("secret")
+        fi = File(str(shared / "x.txt"))
+        fi.write("harmless")
+
+        def swap(self, action):
+            # Pass the check, then swap the file for a link.
+            os.unlink(fi)
+            os.symlink(str(secret), fi)
+
+        monkeypatch.setattr(File, "_refuse_link", swap)
+        args = (KEY,) if verb == "encrypt" else ()
+        kwargs = {"stub": "y"} if verb == "copy" else {}
+        with pytest.raises(FileError, match="symbolic link"):
+            getattr(fi, verb)(*args, **kwargs)
