@@ -503,6 +503,49 @@ class TestAtomFolderWriteConfig:
             af.write_config(ext, "x")
 
 
+class TestAtomFolderConfigApi:
+    @pytest.fixture
+    def af(self, root):
+        folder = root / "my_store"
+        folder.create()
+        return AtomFolder.make(folder)
+
+    def test_read_config_none_initially(self, af):
+        assert af.read_config() is None
+        assert af.config_files() == []
+
+    def test_read_config_returns_latest(self, af):
+        af.write_config("json", '{"a": 1}')
+        af.write_config("json", '{"a": 2}')
+        assert af.read_config() == '{"a": 2}'
+        assert AtomFolder(af).read_config() == '{"a": 2}'
+
+    def test_latest_wins_across_extensions(self, af):
+        af.write_config("toml", "a = 1\n")
+        af.write_config("json", '{"a": 2}')
+        assert af.config_file.extension == "json"
+        assert af.read_config() == '{"a": 2}'
+
+    def test_config_files_oldest_first(self, af):
+        written = [af.write_config("json", str(i)) for i in range(3)]
+        assert af.config_files() == written
+
+    def test_config_files_excludes_marker(self, af):
+        af.write_config("json", "{}")
+        assert all(f.extension for f in af.config_files())
+
+    def test_trim_counts_all_config_extensions(self, af):
+        for i in range(AtomFolder._MAX_REGISTRY_FILES):
+            af.write_config("toml", f"a = {i}\n")
+        for i in range(3):
+            af.write_config("json", str(i))
+
+        files = af.config_files()
+        assert len(files) == AtomFolder._MAX_REGISTRY_FILES
+        assert [f.extension for f in files[-3:]] == ["json"] * 3
+        assert af.read_config() == "2"
+
+
 class TestAtomFolderMoved:
     @pytest.fixture
     def moved(self, root):

@@ -84,16 +84,29 @@ class AtomFolder(Folder):
     @property
     def config_file(self) -> "AtomFile | None":
         """The latest configuration revision (an atom file with an
-        extension in ``.atom``), or None if there is none."""
+        extension in ``.atom``), or None if there is none. The latest
+        time wins, whatever the extension."""
         return self._latest_atom_file(self._registry)
+
+    def config_files(self) -> list[AtomFile]:
+        """All kept configuration revisions, oldest first."""
+        return self._sorted_atom_files(self._registry)
+
+    def read_config(self) -> str | None:
+        """The content of the latest configuration revision, or None if
+        there is none. Its extension (``config_file.extension``) says how
+        to read it."""
+        config_file = self.config_file
+        return None if config_file is None else config_file.read()
 
     def write_config(self, extension: str, content: str) -> "AtomFile":
         """Record a new configuration revision: an atom file in ``.atom``
         with this folder's way and space, a new time and *extension*,
         which says how the content is to be read. It must be lowercase
         letters and digits, optionally joined by single underscores, and
-        cannot be ``path``. Older revisions with the same extension are trimmed
-        per ``_prune()``."""
+        cannot be ``path``. The new revision becomes the current
+        configuration whatever the extension of earlier ones. Older
+        revisions are trimmed per ``_prune()``."""
         if extension == self._PATH_EXTENSION or not (
             _EXTENSION_RE.fullmatch(extension)
         ):
@@ -103,7 +116,7 @@ class AtomFolder(Folder):
         atom = Atom(self._atom.way, self._atom.space)
         regfile = AtomFile.new(self._registry, atom, extension)
         regfile.write(content)
-        self._trim(self._registry, extension)
+        self._trim(self._registry)
         self._atom = atom
         _logger.debug(f"Wrote config revision {regfile.name} for {self}")
         return regfile
@@ -150,16 +163,18 @@ class AtomFolder(Folder):
     @classmethod
     def _prune(cls, files: list[AtomFile]) -> list[AtomFile]:
         """Return which of *files* to delete. *files* are the revisions
-        of one kind (one extension, in one registry folder), oldest
-        first, including the one just written. The default keeps the
+        of one kind (config revisions in ``.atom``, or path records in the
+        central registry), oldest first, including the one just
+        written. The default keeps the
         newest ``_MAX_REGISTRY_FILES``. Override to change retention;
         the newest file must be kept."""
         return files[: -cls._MAX_REGISTRY_FILES]
 
     @classmethod
-    def _trim(cls, folder: Folder, extension: str) -> None:
-        """Delete old revisions with *extension* in *folder*, as chosen
-        by ``_prune()``. Called after each write."""
+    def _trim(cls, folder: Folder, extension: str | None = None) -> None:
+        """Delete old revisions in *folder*, as chosen by ``_prune()``:
+        files with *extension*, or all files with an extension if None.
+        Bare atom files are never trimmed. Called after each write."""
         for fi in cls._prune(cls._sorted_atom_files(folder, extension)):
             fi.delete()
             _logger.debug(f"Removed old registry file: {fi.name}")

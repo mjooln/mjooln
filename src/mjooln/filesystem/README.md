@@ -153,12 +153,25 @@ left untouched.
 ### Records
 
 - **Local, `.atom/`**: the folder's identity. `make()` writes an empty,
-  bare `<atom>` marker file. Configuration revisions
-  (`af.write_config(extension, content)`) are `<atom>.<extension>` with the
-  same way and space and a new time; `af.config_file` is the latest one.
+  bare `<atom>` marker file. Configuration revisions are
+  `<atom>.<extension>` with the same way and space and a new time.
   `af.atom` is the latest atom file there.
 - **Central, `~/.mjooln/atom/<way>/`**: `<atom>.path` files holding the
   folder's path. The latest one says where the folder is.
+
+### Configuration
+
+Any atom folder can carry configuration as text. The latest revision is
+the current one, whatever its extension; the extension says how to read
+it. Interpreting the content is up to the caller (an `AtomStore` reads
+its own).
+
+```python
+af.write_config("json", '{"retention": 30}')   # new revision, returns its AtomFile
+af.read_config()        # '{"retention": 30}', or None if there is none
+af.config_file          # the latest revision's AtomFile, or None
+af.config_files()       # kept revisions, oldest first
+```
 
 ### Moving and collisions
 
@@ -176,7 +189,8 @@ catches a copied atom folder.
 
 Old records are trimmed on write, never on read: after a new config
 revision or path record, `_prune()` chooses which records of that kind
-to delete. The default keeps the newest ten. A subclass can override
+(config revisions of any extension, or path records) to delete. The
+default keeps the newest ten. A subclass can override
 `_prune()` to change retention. The bare marker is never trimmed.
 
 ## `Serializer` / `Compressor`
