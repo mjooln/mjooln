@@ -39,4 +39,4 @@ Facts that are not obvious from the code or `src/mjooln/encryption/README.md`. C
 
 ## Review
 
-A periodic security review is tracked in the `revisit` skill. Do not turn this file into a review checklist; that review should stay unanchored.
+A periodic security review is scheduled outside the repo. Do not turn this file into a review checklist; that review should stay unanchored.
