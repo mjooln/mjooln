@@ -65,6 +65,16 @@ class AtomFolder(Folder):
         self._registry = self / self._MARKER
         self._atom = self._get_atom()
 
+    @classmethod
+    def _unregistered(cls, folder: Folder | str) -> "AtomFolder":
+        """Open *folder* from its local ``.atom`` only, without reading or
+        writing the central registry or restoring a missing marker. Used
+        by ``search()``, which must have no side effects."""
+        self = cls.__new__(cls, folder)
+        self._registry = self / self._MARKER
+        self._atom = self._get_atom(register=False)
+        return self
+
     def __repr__(self):
         return f"AtomFolder('{self}')"
 
@@ -123,8 +133,31 @@ class AtomFolder(Folder):
 
     @classmethod
     def _central_registry(cls, way: str) -> Folder:
-        """The central registry folder for an atom folder way."""
+        """The central registry folder for an atom folder way. Raises
+        AtomFolderError if *way* is not a valid way."""
+        if not Atom.is_way(way):
+            raise AtomFolderError(f"Not a valid way: {way!r}")
         return Folder(settings.HOME) / cls.WORD / way
+
+    @classmethod
+    def _make_private(cls, folder: Folder) -> None:
+        """Create the central registry *folder*, and the mjooln home and
+        registry root above it, as owner-only (0o700) where they are
+        missing. Existing folders are left as they are, with a warning
+        if the registry root is writable by others."""
+        root = Folder(settings.HOME) / cls.WORD
+        os.makedirs(settings.HOME, mode=0o700, exist_ok=True)
+        for path in (root, folder):
+            try:
+                os.mkdir(path, 0o700)
+            except FileExistsError:
+                pass
+        if os.stat(root).st_mode & 0o022:
+            _logger.warning(
+                f"The atom folder registry {root} is writable by other "
+                f"users. Anyone who can write there can redirect "
+                f"AtomFolder.get() and AtomStore.named(). Use chmod 700."
+            )
 
     @staticmethod
     def _sorted_atom_files(
@@ -191,11 +224,18 @@ class AtomFolder(Folder):
 
     @classmethod
     def _registered_path(cls, way: str) -> "str | None":
-        """The path the central registry has for *way*, or None."""
-        regfile = cls._latest_atom_file(
+        """The path the central registry has for *way*: the newest record
+        that holds a single absolute path. Other records are skipped with
+        a warning. None if there is no valid record."""
+        records = cls._sorted_atom_files(
             cls._central_registry(way), cls._PATH_EXTENSION
         )
-        return None if regfile is None else regfile.read().strip()
+        for regfile in reversed(records):
+            path = regfile.read().strip()
+            if os.path.isabs(path) and not any(c in path for c in "\n\r\0"):
+                return path
+            _logger.warning(f"Skipping invalid registry record: {regfile}")
+        return None
 
     @classmethod
     def _holds_way(cls, path: str, way: str) -> bool:
@@ -209,25 +249,33 @@ class AtomFolder(Folder):
         """Record this folder's path in the central registry, under
         *atom*'s way and space with a new time."""
         central_registry = self._central_registry(atom.way)
-        central_registry.touch()
-        AtomFile.new(
+        self._make_private(central_registry)
+        record = AtomFile.new(
             central_registry,
             Atom(atom.way, atom.space),
             self._PATH_EXTENSION,
-        ).write(str(self))
+        )
+        record._replace_with(lambda out: out.write(str(self).encode()))
         self._trim(central_registry, self._PATH_EXTENSION)
 
-    def _get_atom(self) -> Atom:
+    def _get_atom(self, register: bool = True) -> Atom:
         """Resolve this atom folder's atom from ``.atom``, and bring the
-        central registry up to date. Raises AtomFolderError if this isn't
-        an atom folder, or if the way is registered to another atom
-        folder that still exists."""
+        central registry up to date (unless *register* is False). Raises
+        AtomFolderError if this isn't an atom folder, or if the way is
+        registered to another atom folder that still exists."""
         if not self._registry.exists():
             raise AtomFolderError(
                 f"Not an atom folder: {self}. Use AtomFolder.make()"
             )
 
         atom = self._local_atom(self)
+        if atom is None and not register:
+            if not Atom.is_way(self.name):
+                raise AtomFolderError(
+                    f"Atom folder {self} has an empty {self._MARKER} folder "
+                    f"and its name is not a valid way."
+                )
+            return Atom(self.name)
         if atom is None:
             if not Atom.is_way(self.name):
                 raise AtomFolderError(
@@ -243,6 +291,8 @@ class AtomFolder(Folder):
             atom = Atom(self.name)
             AtomFile.new(self._registry, atom).touch()
 
+        if not register:
+            return atom
         registered = self._registered_path(atom.way)
         if registered is None:
             _logger.debug(f"Registering atom folder {atom.way} at {self}")
@@ -405,7 +455,9 @@ class AtomFolder(Folder):
     @classmethod
     def search(cls, root: Folder | str | None = None) -> list["AtomFolder"]:
         """Find all atom folders under *root* (default: home folder).
-        Does not descend into an atom folder's own contents once found."""
+        Does not descend into an atom folder's own contents once found.
+        Has no side effects: found folders are not registered (opening
+        one with ``AtomFolder(path)`` does that)."""
         if root is None:
             root = Folder.home()
         root = Folder(root)
@@ -414,7 +466,7 @@ class AtomFolder(Folder):
         for dirpath, dirnames, _ in os.walk(str(root), topdown=True):
             current = Folder(dirpath)
             if cls._MARKER in dirnames:
-                atom_folders.append(cls(current))
+                atom_folders.append(cls._unregistered(current))
                 dirnames.clear()
             else:
                 dirnames[:] = [d for d in dirnames if not d.startswith(".")]

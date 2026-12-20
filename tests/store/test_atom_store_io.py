@@ -199,7 +199,7 @@ class TestAdd:
         def boom(*args, **kwargs):
             raise OSError("disk full")
 
-        monkeypatch.setattr(shutil, "copyfile", boom)
+        monkeypatch.setattr(shutil, "copyfileobj", boom)
         with pytest.raises(OSError, match="disk full"):
             store.add(src("a.txt", "x"), atom)
 

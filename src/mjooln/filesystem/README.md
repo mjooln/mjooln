@@ -93,7 +93,15 @@ fi = fi.decrypt(key)
 `key` may be raw/base64 bytes or an unlocked `MasterKey`; `read()`/
 `write()` also accept `password=`. Whole folders can be encrypted
 recursively with `Folder.encrypt(key)` / `Folder.decrypt(key)` (hidden
-entries such as `.git` are skipped).
+entries such as `.git` and symbolic links are skipped).
+
+`encrypt`, `decrypt`, `compress`, `decompress` and `copy` write the new
+file through a private temporary file with a random name, then rename it
+into place, so a symlink at the target is replaced, never written
+through. The new file keeps the source's permissions. `encrypt`,
+`decrypt`, `compress` and `decompress` refuse a source that is a
+symbolic link (`FileError`). `decrypt` removes only the trailing `.mjc`;
+`is_encrypted` is true only when `.mjc` is the last extension.
 
 ## `AtomFile`
 
@@ -132,7 +140,7 @@ af.way                                       # 'my_data'
 
 AtomFolder.is_atom_folder("~/projects/my_data")  # True
 AtomFolder.get("my_data")                        # resolve by way, from anywhere
-AtomFolder.search("~/projects")                  # find all atom folders under a root
+AtomFolder.search("~/projects")                  # find atom folders under a root (no side effects)
 
 af.empty()                               # wipe contents, atom folder status is preserved
 af.unmake()                              # strip atom folder status; contents untouched
@@ -157,7 +165,15 @@ left untouched.
   `<atom>.<extension>` with the same way and space and a new time.
   `af.atom` is the latest atom file there.
 - **Central, `~/.mjooln/atom/<way>/`**: `<atom>.path` files holding the
-  folder's path. The latest one says where the folder is.
+  folder's absolute path. The latest valid one says where the folder is;
+  records that are not a single absolute path are skipped. Folders are
+  created owner-only (`0o700`), records `0o600`, and a warning is logged
+  if the registry is writable by others. `AtomFolder.get()` and
+  `AtomStore.named()` trust this registry: anyone who can write it can
+  redirect them.
+- `search()` only reads: it neither registers the folders it finds nor
+  repairs their `.atom`. Opening a folder with `AtomFolder(path)` does
+  both.
 
 ### Configuration
 

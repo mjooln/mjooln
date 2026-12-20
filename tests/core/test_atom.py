@@ -505,3 +505,20 @@ class TestAtomSubclassing:
         # wide atom's way "sensor__temp" does NOT match [a-z]+, so it won't
         # appear as a NarrowAtom match (the way portion fails the narrow regex)
         assert not any(a.way == "sensor__temp" for a in found_narrow)
+
+
+class TestImpossibleDates:
+    """Security review F9: a name with the atom form but an impossible
+    date is not an atom."""
+
+    BAD = "20269920T120000Z___a___AB"
+
+    def test_matches_is_false(self):
+        assert not Atom.matches(self.BAD)
+
+    def test_constructing_raises_value_error(self):
+        with pytest.raises(ValueError, match="invalid time string"):
+            Atom(self.BAD)
+
+    def test_valid_atom_still_matches(self):
+        assert Atom.matches("20261220T120000Z___a___AB")

@@ -42,6 +42,38 @@
 - `AtomFolder.get()` raises `AtomFolderError` if the registered path no
   longer holds the atom folder, instead of failing on open.
 
+### Security
+
+From an independent security review before this release.
+
+- `File.encrypt()`, `decrypt()`, `compress()` and `decompress()` refuse
+  a source that is a symbolic link, and `Folder.encrypt()`/`decrypt()`
+  skip symlinked files with a warning, so a planted link can no longer
+  pull a file from elsewhere into the folder.
+- The same methods and `File.copy()` (and so `AtomStore.add()`/`get()`)
+  write through a temporary file with a random name, created
+  exclusively and owner-only, then rename it into place. A symlink
+  planted at the target or the temporary name is never followed. The
+  new file keeps the source's permissions, so decrypting a `0o600` file
+  no longer gives a world-readable one.
+- The central registry (`~/.mjooln`, `atom/` and each way) is created
+  owner-only, and `.path` records are written `0o600` the same way. A
+  warning is logged if the registry is writable by others. Records that
+  are not a single absolute path are skipped.
+- `AtomFolder.search()` (and `AtomStore.search()`) no longer registers
+  the folders it finds or restores their markers, so searching an
+  untrusted tree cannot take over a way.
+- `AtomFolder.get(way)` and `AtomStore.named(way)` raise
+  `AtomFolderError` for an invalid way instead of building a path from
+  it.
+- `File.decrypt()` removes only the trailing `.mjc` from the file name;
+  `.mjc` elsewhere in the path is kept. `File.is_encrypted` requires
+  `.mjc` as the last extension.
+- `Atom.matches()` (and so `AtomFile.matches()`) is false for a name with
+  the atom form but an impossible time, such as month 99. Such files are
+  skipped by store iteration and `.atom` lookups instead of making them
+  raise.
+
 ### Added
 
 - `AtomFolder.read_config()` and `AtomFolder.config_files()`.
