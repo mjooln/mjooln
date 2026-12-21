@@ -58,7 +58,7 @@ before changing a module; this file only holds the map and the invariants.
 ### Naming grammar (word, strand, way)
 
 Used by `Atom` today and intended for wider use later (e.g. file extension
-rules, store policy). Enforced by `Atom.WAY_REGEX`; `atom.strands` and
+rules, store policy). Enforced by `Atom` (see `spec/atom.md`); `atom.strands` and
 `atom.words` split a way back into its parts.
 
 - *word*: lowercase letters and digits, no underscores (`sensor`, `t2`).
@@ -73,12 +73,12 @@ rules, store policy). Enforced by `Atom.WAY_REGEX`; `atom.strands` and
 
 ### Invariants
 
-- An `Atom` serializes as `<time>___<way>___<space>`. Time is UTC and ends
-  in `Z` when generated (auto) or `ZS` when passed in by the caller (set).
-  The marker is part of the identity and a stored flag (`atom.auto`), and
-  plain `Z` always means auto. Space is an uppercase string that defaults
-  to a generated UUID4 (underscores for hyphens) and can be supplied or
-  customized by subclass.
+- An `Atom` serializes as `<time>___<way>___<space>`, specified in
+  `spec/atom.md` with shared fixtures in `spec/atom.json`. Time is UTC,
+  fixed width `YYYYMMDDTHHMMSSuffffffZ`; space is a UUIDv4 (uppercase,
+  `_` between groups). `Atom(way, *, time, space)` creates, `Atom.parse`
+  reads strictly and never generates. Identity and order are the
+  canonical string. Change the spec and fixtures together with the code.
 - Anything that defines the on-disk persistence format (Atom separators,
   the `.mjc` extension) is a hardcoded class constant, not a setting.
   Changing it would make existing data unreadable.
@@ -110,7 +110,6 @@ task; if a change seems to need it, stop and ask the maintainer:
 
 - the `AtomFolder` registry (latest wins, `_prune` retention, moved
   folder handling)
-- `Atom` time and space formats and their subclass hooks
 - the exception structure (one class per module, builtin bases)
 - the "no extension means empty" `AtomFile` rule
 - the `AtomStore` layout and file rules (fixed depth, no time

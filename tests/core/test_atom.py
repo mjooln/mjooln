@@ -1,524 +1,252 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-from datetime import datetime, timezone
+"""Atom tests. The shared, language-neutral cases live in spec/atom.json;
+the tests here run them and cover the Python-specific API."""
+
+import json
+import logging
+import pickle
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
-from mjooln.core.atom import Atom
-
+from mjooln import Atom, AtomError
 
 UTC = timezone.utc
-TS = datetime(2020, 5, 12, 0, 0, 0, tzinfo=UTC)
-TS_STR = "20200512TZ"
-SERIALIZED = f"{TS_STR}___sensor___AB12"
-SERIALIZED_SET = f"{TS_STR}S___sensor___AB12"
+FIXTURES = json.loads(
+    (Path(__file__).parents[2] / "spec" / "atom.json").read_text(
+        encoding="utf-8"
+    )
+)
+U1 = "39A238F6_83FE_40DB_BDA5_FABDE915016A"
+T = datetime(2026, 12, 21, 14, 30, 52, 123456, tzinfo=UTC)
+TEXT = f"20261221T143052u123456Z___weather__air_temperature___{U1}"
 
-TS_SEC = datetime(2020, 5, 12, 12, 9, 6, tzinfo=UTC)
-TS_SEC_STR = "20200512T120906Z"
-TS_MICRO = datetime(2020, 5, 12, 12, 9, 6, 123456, tzinfo=UTC)
-TS_MICRO_STR = "20200512T120906u123456Z"
+
+def _ids(cases, key="text"):
+    return [str(c[key])[:60] for c in cases]
 
 
-class TestAtomConstruction:
+# ----------------------------------------------------------------------
+# Shared fixtures
+
+
+class TestSpecFixtures:
+    @pytest.mark.parametrize(
+        "case", FIXTURES["valid"], ids=_ids(FIXTURES["valid"])
+    )
+    def test_valid_roundtrip(self, case):
+        a = Atom.parse(case["text"])
+        assert str(a) == case["text"]
+        assert a.time == datetime.fromisoformat(case["time"])
+        assert a.way == case["way"]
+        assert a.space == case["space"]
+        assert a.strands == case["strands"]
+        assert a.words == case["words"]
+        rebuilt = Atom(a.way, time=a.time, space=a.space)
+        assert rebuilt == a
+        assert hash(rebuilt) == hash(a)
+
+    @pytest.mark.parametrize(
+        "case", FIXTURES["from_parts"], ids=_ids(FIXTURES["from_parts"], "time")
+    )
+    def test_from_parts(self, case):
+        a = Atom(
+            case["way"],
+            time=datetime.fromisoformat(case["time"]),
+            space=case["space"],
+        )
+        assert str(a) == case["text"]
+
+    @pytest.mark.parametrize(
+        "case",
+        FIXTURES["invalid"],
+        ids=[c["reason"] for c in FIXTURES["invalid"]],
+    )
+    def test_invalid_rejected(self, case):
+        with pytest.raises(AtomError):
+            Atom.parse(case["text"])
+        assert not Atom.matches(case["text"])
+
+    def test_order(self):
+        texts = FIXTURES["order"]
+        atoms = [Atom.parse(t) for t in texts]
+        assert sorted(reversed(atoms)) == atoms
+        assert sorted(texts) == texts
+        for a, b in zip(atoms, atoms[1:]):
+            assert a < b and a <= b and b > a and b >= a
+
+    @pytest.mark.parametrize(
+        "case", FIXTURES["find"], ids=_ids(FIXTURES["find"])
+    )
+    def test_find(self, case):
+        assert [str(a) for a in Atom.find(case["text"])] == case["found"]
+
+
+# ----------------------------------------------------------------------
+# Python API
+
+
+class TestCreate:
     def test_way_only_generates_time_and_space(self):
+        before = datetime.now(UTC)
         a = Atom("sensor")
         assert a.way == "sensor"
-        assert isinstance(a.time, datetime)
-        assert a.time.tzinfo == UTC
-        assert Atom._SPACE_RE.fullmatch(a.space)
+        assert before <= a.time <= datetime.now(UTC)
+        assert uuid.UUID(a.space.replace("_", "-")).version == 4
 
-    def test_way_and_space(self):
-        a = Atom("sensor", "AB12")
-        assert a.way == "sensor"
-        assert a.space == "AB12"
+    def test_generated_spaces_unique(self):
+        assert len({Atom("x").space for _ in range(100)}) == 100
 
-    def test_way_and_datetime(self):
-        a = Atom("sensor", TS)
-        assert a.time == TS
-        assert Atom._SPACE_RE.fullmatch(a.space)
+    def test_all_parts(self):
+        assert str(Atom("weather__air_temperature", time=T, space=U1)) == TEXT
 
-    def test_way_and_epoch_float(self):
-        epoch = TS.timestamp()
-        a = Atom("sensor", epoch)
-        assert a.time == TS
-
-    def test_way_and_epoch_int(self):
-        epoch = int(TS.timestamp())
-        a = Atom("sensor", epoch)
-        assert a.time == TS
-
-    def test_way_time_space_explicit(self):
-        a = Atom("sensor", TS_STR, "AB12")
-        assert str(a) == SERIALIZED_SET
-
-    def test_serialized_string(self):
-        a = Atom(SERIALIZED)
-        assert a.way == "sensor"
-        assert a.space == "AB12"
-        assert a.time == TS
-
-    def test_argument_order_irrelevant(self):
-        a = Atom("AB12", TS, "sensor")
-        b = Atom("sensor", TS, "AB12")
-        assert a == b
-
-
-class TestAtomTimeForms:
-    @pytest.mark.parametrize(
-        "form",
-        ["20200512TZ", "20200512T000000Z", "20200512T000000u000000Z"],
-    )
-    def test_short_forms_canonicalize(self, form):
-        a = Atom("sensor", form, "AB12")
-        assert str(a) == SERIALIZED_SET
-
-    @pytest.mark.parametrize(
-        "ts, expected",
-        [
-            (TS, TS_STR),
-            (TS_SEC, TS_SEC_STR),
-            (TS_MICRO, TS_MICRO_STR),
-        ],
-    )
-    def test_output_shortest_lossless(self, ts, expected):
-        a = Atom("sensor", ts, "AB12")
-        assert a.timestr == f"{expected}S"
-        assert str(a) == f"{expected}S___sensor___AB12"
-
-    def test_datetime_epoch_string_equivalent(self):
-        from_dt = Atom("sensor", TS, "AB12")
-        from_epoch = Atom("sensor", TS.timestamp(), "AB12")
-        from_str = Atom("sensor", TS_STR, "AB12")
-        assert from_dt == from_epoch == from_str
-
-    def test_naive_datetime_raises(self):
-        with pytest.raises(ValueError):
-            Atom("sensor", datetime(2020, 5, 12))
-
-    def test_non_utc_datetime_converted(self):
-        from datetime import timedelta
-
-        other = timezone(timedelta(hours=2))
-        aware = datetime(2020, 5, 12, 2, 0, 0, tzinfo=other)
-        a = Atom("sensor", aware, "AB12")
-        assert a.time == TS
-
-
-class TestAtomTimeMarker:
-    def test_generated_time_is_auto(self):
-        a = Atom("sensor")
-        assert a.auto
-        assert not a.timestr.endswith("S")
-        assert a.timestr.endswith("Z")
-
-    @pytest.mark.parametrize("time", [TS, TS.timestamp(), TS_STR, TS_STR + "S"])
-    def test_time_argument_is_set(self, time):
-        a = Atom("sensor", time, "AB12")
-        assert not a.auto
-        assert str(a) == SERIALIZED_SET
-
-    def test_set_time_equal_to_now_is_still_set(self):
-        assert not Atom("sensor", datetime.now(UTC)).auto
-
-    def test_serialized_plain_z_is_auto(self):
-        a = Atom(SERIALIZED)
-        assert a.auto
-        assert str(a) == SERIALIZED
-
-    def test_serialized_marker_is_kept(self):
-        a = Atom(SERIALIZED_SET)
-        assert not a.auto
-        assert a.time == TS
-        assert str(a) == SERIALIZED_SET
-
-    @pytest.mark.parametrize("ts_str", [TS_STR, TS_SEC_STR, TS_MICRO_STR])
-    @pytest.mark.parametrize("marker", ["", "S"])
-    def test_roundtrip(self, ts_str, marker):
-        a = Atom(f"{ts_str}{marker}___sensor___AB12")
-        assert a.auto == (marker == "")
-        assert Atom(str(a)) == a
-        assert str(a) == f"{ts_str}{marker}___sensor___AB12"
-
-    def test_marker_is_part_of_identity(self):
-        auto = Atom(SERIALIZED)
-        set_ = Atom("sensor", TS_STR, "AB12")
-        assert auto.time == set_.time
-        assert auto != set_
-        assert len({auto, set_}) == 2
-
-    def test_sorting_time_first_then_marker(self):
-        early_set = Atom("sensor", "20200101TZ", "AB12")
-        late_auto = Atom("20210101TZ___sensor___AB12")
-        assert sorted([late_auto, early_set]) == [early_set, late_auto]
-
-    def test_marker_with_bare_time_and_serialized_raises(self):
-        with pytest.raises(ValueError):
-            Atom(SERIALIZED_SET, TS_STR)
-
-    @pytest.mark.parametrize(
-        "bad", ["20200512TZX", "20200512TZSS", "20200512TZs", "20200512TSZ"]
-    )
-    def test_invalid_marker_rejected(self, bad):
-        assert not Atom.matches(f"{bad}___sensor___AB12")
-
-    def test_scanners_find_both_markers(self):
-        a1 = Atom("20200101TZ___sensor___AB12")
-        a2 = Atom("sensor", "20210101TZ", "CD34")
-        text = f"first {a1} then {a2}"
-        assert Atom.matches(str(a2))
-        assert Atom.find(text) == [a1, a2]
-
-    def test_coerce_time_hook_runs_for_set_marker(self):
-        class TruncatedAtom(Atom):
-            @classmethod
-            def _coerce_time(cls, time: datetime) -> datetime:
-                return time.replace(microsecond=0)
-
-        a = TruncatedAtom("20200512T120906u123456ZS___sensor___AB12")
-        assert a.time.microsecond == 0
-        assert not a.auto
-
-
-class TestAtomDuplicates:
-    def test_two_ways_raises(self):
-        with pytest.raises(ValueError):
-            Atom("sensor", "another")
-
-    def test_two_spaces_raises(self):
-        with pytest.raises(ValueError):
-            Atom("sensor", "AB12", "CD34")
-
-    def test_datetime_and_time_string_raises(self):
-        with pytest.raises(ValueError):
-            Atom("sensor", TS, TS_STR)
-
-    def test_two_datetimes_raises(self):
-        with pytest.raises(ValueError):
-            Atom("sensor", TS, TS)
-
-    def test_epoch_and_datetime_raises(self):
-        with pytest.raises(ValueError):
-            Atom("sensor", TS, TS.timestamp())
-
-    def test_serialized_plus_key_raises(self):
-        with pytest.raises(ValueError):
-            Atom(SERIALIZED, "another")
-
-
-class TestAtomValidation:
-    def test_missing_way_raises(self):
-        with pytest.raises(ValueError):
-            Atom("AB12")  # only a space
-
-    def test_unrecognized_string_raises(self):
-        with pytest.raises(ValueError):
-            Atom("Not A Valid Token!")
-
-    def test_unsupported_type_raises(self):
+    def test_time_and_space_are_keyword_only(self):
         with pytest.raises(TypeError):
-            Atom("sensor", object())
+            Atom("sensor", T)  # type: ignore[misc]
 
-    def test_bool_rejected(self):
+    def test_uuid_input(self):
+        u = uuid.UUID(U1.replace("_", "-"))
+        assert Atom("a", time=T, space=u).space == U1
+
+    def test_uuid_other_version_rejected(self):
+        with pytest.raises(AtomError, match="UUIDv4"):
+            Atom("a", space=uuid.uuid1())
+
+    @pytest.mark.parametrize(
+        "space", ["OSLO", U1.lower(), U1.replace("_", "-"), ""]
+    )
+    def test_non_canonical_space_rejected(self, space):
+        with pytest.raises(AtomError, match="Invalid space"):
+            Atom("a", space=space)
+
+    def test_space_wrong_type(self):
         with pytest.raises(TypeError):
-            Atom("sensor", True)
+            Atom("a", space=123)  # type: ignore[arg-type]
 
+    def test_naive_datetime_rejected(self):
+        with pytest.raises(AtomError, match="timezone-aware"):
+            Atom("a", time=datetime(2026, 12, 21))
 
-class TestAtomProperties:
-    def test_timestr_is_canonical(self):
-        a = Atom("sensor", "20200512T000000u000000Z", "AB12")
-        assert a.timestr == f"{TS_STR}S"
+    @pytest.mark.parametrize(
+        "time", [1589241600.0, 1589241600, "20261221T143052u123456Z"]
+    )
+    def test_non_datetime_time_rejected(self, time):
+        with pytest.raises(TypeError):
+            Atom("a", time=time)  # type: ignore[arg-type]
 
-    def test_time_returns_aware_datetime(self):
-        a = Atom("sensor", TS, "AB12")
+    def test_time_converted_to_utc(self):
+        local = T.astimezone(timezone(timedelta(hours=2)))
+        a = Atom("a", time=local, space=U1)
+        assert a.time == T
         assert a.time.tzinfo == UTC
 
-    def test_strands_single_strand(self):
-        a = Atom("sensor", "AB12")
-        assert a.strands == ["sensor"]
+    @pytest.mark.parametrize(
+        "way", ["Weather", "1a", "_a", "a_", "a___b", "", TEXT]
+    )
+    def test_invalid_way(self, way):
+        with pytest.raises(AtomError, match="Invalid way"):
+            Atom(way)
 
-    def test_strands_multiple_strands(self):
-        a = Atom("sensor__temperature__humidity", "AB12")
-        assert a.strands == ["sensor", "temperature", "humidity"]
+    def test_way_wrong_type(self):
+        with pytest.raises(TypeError):
+            Atom(None)  # type: ignore[arg-type]
 
-    def test_words_single_strand_single_word(self):
-        a = Atom("sensor", "AB12")
-        assert a.words == [["sensor"]]
-
-    def test_words_single_strand_multiple_words(self):
-        a = Atom("my_sensor", "AB12")
-        assert a.words == [["my", "sensor"]]
-
-    def test_words_multiple_strands_multiple_words(self):
-        a = Atom("my_sensor__my_temperature__my_humidity", "AB12")
-        assert a.words == [
-            ["my", "sensor"],
-            ["my", "temperature"],
-            ["my", "humidity"],
-        ]
+    def test_no_pass_through(self):
+        a = Atom("a")
+        with pytest.raises(TypeError):
+            Atom(a)  # type: ignore[arg-type]
 
 
-class TestAtomImmutability:
-    def test_set_attr_raises(self):
-        a = Atom("sensor", "AB12")
+class TestParse:
+    def test_parse(self):
+        a = Atom.parse(TEXT)
+        assert (a.time, a.way, a.space) == (T, "weather__air_temperature", U1)
+
+    def test_way_alone_is_not_an_atom(self):
+        with pytest.raises(AtomError, match="Not an atom"):
+            Atom.parse("weather__air_temperature")
+
+    def test_impossible_date(self):
+        with pytest.raises(AtomError, match="Invalid time"):
+            Atom.parse(TEXT.replace("20261221", "20261399"))
+
+    def test_not_a_str(self):
+        with pytest.raises(TypeError):
+            Atom.parse(Atom("a"))  # type: ignore[arg-type]
+        assert not Atom.matches(Atom("a"))  # type: ignore[arg-type]
+
+    def test_timestr(self):
+        assert Atom.parse(TEXT).timestr == "20261221T143052u123456Z"
+
+    def test_midnight_full_width(self):
+        a = Atom("a", time=datetime(2026, 12, 21, tzinfo=UTC), space=U1)
+        assert a.timestr == "20261221T000000u000000Z"
+
+    def test_small_year_padded(self):
+        a = Atom("a", time=datetime(5, 1, 2, tzinfo=UTC), space=U1)
+        assert a.timestr == "00050102T000000u000000Z"
+
+
+class TestFind:
+    def test_find_one(self):
+        assert Atom.find_one(f"see `{TEXT}`") == Atom.parse(TEXT)
+
+    def test_find_one_none(self):
+        with pytest.raises(AtomError, match="No atom"):
+            Atom.find_one("nothing")
+
+    def test_find_one_several(self):
+        b = str(Atom("b"))
+        with pytest.raises(AtomError, match="Found 2"):
+            Atom.find_one(f"{TEXT} {b}")
+
+    def test_find_one_ignores_invalid(self):
+        bad = TEXT.replace("20261221", "20261399")
+        assert Atom.find_one(f"{bad} {TEXT}") == Atom.parse(TEXT)
+
+    def test_invalid_date_logs_warning(self, caplog):
+        bad = TEXT.replace("20261221", "20261399")
+        with caplog.at_level(logging.WARNING, logger="mjooln.core.atom"):
+            assert Atom.find(bad) == []
+        assert bad in caplog.text
+
+    def test_matches_does_not_log(self, caplog):
+        bad = TEXT.replace("20261221", "20261399")
+        with caplog.at_level(logging.DEBUG, logger="mjooln.core.atom"):
+            assert not Atom.matches(bad)
+        assert caplog.records == []
+
+    def test_is_way(self):
+        assert Atom.is_way("a__b_c")
+        assert not Atom.is_way("a___b")
+        assert not Atom.is_way(None)  # type: ignore[arg-type]
+
+
+class TestObject:
+    def test_immutable(self):
+        a = Atom("a")
         with pytest.raises(AttributeError):
-            a._way = "x"
-
-    def test_del_attr_raises(self):
-        a = Atom("sensor", "AB12")
+            a.foo = 1  # type: ignore[attr-defined]
         with pytest.raises(AttributeError):
             del a._way
 
     def test_not_a_str(self):
-        a = Atom("sensor", "AB12")
-        assert not isinstance(a, str)
+        assert not isinstance(Atom("a"), str)
 
+    def test_repr_evaluates(self):
+        a = Atom.parse(TEXT)
+        assert eval(repr(a), {"Atom": Atom}) == a
 
-class TestAtomGlass:
-    def test_glass_returns_same_instance(self):
-        a = Atom("sensor", "AB12")
-        assert Atom(a) is a
-
-
-class TestAtomDunders:
-    def test_str_roundtrip(self):
-        a = Atom(SERIALIZED)
-        assert str(a) == SERIALIZED
-
-    def test_repr(self):
-        a = Atom(SERIALIZED)
-        assert repr(a) == f"Atom({SERIALIZED!r})"
-
-    def test_equality_and_hash(self):
-        a = Atom(SERIALIZED)
-        b = Atom(str(a))
-        assert a == b
-        assert hash(a) == hash(b)
-        assert len({a, b}) == 1
+    def test_pickle(self):
+        a = Atom.parse(TEXT)
+        assert pickle.loads(pickle.dumps(a)) == a
 
     def test_eq_other_type(self):
-        a = Atom(SERIALIZED)
-        assert a != SERIALIZED
-        assert (a == 42) is False
+        assert Atom.parse(TEXT) != TEXT
 
-    def test_sorting(self):
-        early = Atom("sensor", "20200101TZ", "AB12")
-        late = Atom("sensor", "20210101TZ", "AB12")
-        assert sorted([late, early]) == [early, late]
-
-    def test_sorting_mixed_width_is_chronological(self):
-        # Midnight (short form) must sort before one second later
-        # (long form), even though lexicographic string order disagrees.
-        midnight = Atom("sensor", "20200512TZ", "AB12")
-        one_sec = Atom("sensor", "20200512T000001Z", "AB12")
-        assert str(midnight) > str(one_sec)  # string order is wrong
-        assert midnight < one_sec  # atom order is chronological
-        assert sorted([one_sec, midnight]) == [midnight, one_sec]
-
-
-class TestAtomGeneratedSpace:
-    def test_generated_space_matches_regex(self):
-        a = Atom("sensor")
-        assert Atom._SPACE_RE.fullmatch(a.space)
-
-    def test_generated_spaces_unique(self):
-        spaces = {Atom("sensor").space for _ in range(100)}
-        assert len(spaces) == 100
-
-
-class TestAtomWayRegex:
-    def test_double_underscore_allowed(self):
-        # double underscore is the strand separator — must be accepted
-        a = Atom("sensor__temperature")
-        assert a.way == "sensor__temperature"
-
-    def test_triple_underscore_rejected(self):
-        # triple underscore is the class separator — must be rejected
-        with pytest.raises(ValueError):
-            Atom("sensor___bad")
-
-    def test_four_underscores_rejected(self):
-        with pytest.raises(ValueError):
-            Atom("a____b")
-
-    def test_leading_underscore_rejected(self):
-        with pytest.raises(ValueError):
-            Atom("_sensor")
-
-    def test_trailing_underscore_rejected(self):
-        with pytest.raises(ValueError):
-            Atom("sensor_")
-
-
-class TestAtomScanners:
-    def test_matches_serialized(self):
-        assert Atom.matches(SERIALIZED)
-
-    def test_matches_rejects_plain_string(self):
-        assert not Atom.matches("sensor")
-        assert not Atom.matches("not an atom")
-
-    def test_found_in(self):
-        a = Atom(SERIALIZED)
-        assert Atom.found_in(f"here: {a}")
-        assert not Atom.found_in("nothing here")
-
-    def test_find(self):
-        a1 = Atom("sensor", "20200101TZ", "AB12")
-        a2 = Atom("sensor", "20210101TZ", "CD34")
-        text = f"first {a1} then {a2}"
-        found = Atom.find(text)
-        assert found == [a1, a2]
-
-    def test_find_one(self):
-        a = Atom(SERIALIZED)
-        found = Atom.find_one(f"here: {a}")
-        assert found == a
-
-    def test_find_one_none_raises(self):
-        with pytest.raises(ValueError):
-            Atom.find_one("nothing here")
-
-    def test_find_one_multiple_raises(self):
-        a1 = Atom("sensor", "20200101TZ", "AB12")
-        a2 = Atom("sensor", "20210101TZ", "CD34")
-        with pytest.raises(ValueError):
-            Atom.find_one(f"{a1} and {a2}")
-
-
-class TestAtomSubclassing:
-    def test_init_subclass_recompiles_regex(self):
-        class StrictAtom(Atom):
-            WAY_REGEX = r"[a-z]+"  # letters only, no underscores
-
-        # The compiled regex must reflect the subclass override
-        assert StrictAtom._WAY_RE.fullmatch("sensor") is not None
-        assert StrictAtom._WAY_RE.fullmatch("sensor__temp") is None
-
-    def test_subclass_rejects_base_way(self):
-        class StrictAtom(Atom):
-            WAY_REGEX = r"[a-z]+"
-
-        with pytest.raises(ValueError):
-            StrictAtom("sensor__temp")  # double underscore not in [a-z]+
-
-    def test_subclass_accepts_valid_way(self):
-        class StrictAtom(Atom):
-            WAY_REGEX = r"[a-z]+"
-
-        a = StrictAtom("sensor")
-        assert a.way == "sensor"
-
-    def test_error_hook(self):
-        class MyError(Exception):
-            pass
-
-        class MyAtom(Atom):
-            _ERROR = MyError
-
-        with pytest.raises(MyError):
-            MyAtom.find_one("nothing here")
-
-    def test_default_space_hook(self):
-        class PrefixAtom(Atom):
-            @classmethod
-            def _default_space(cls) -> str:
-                return "PREFIX_" + cls._generate_id()[:6]
-
-        a = PrefixAtom("sensor")
-        assert a.space.startswith("PREFIX_")
-
-    def test_coerce_way_hook(self):
-        class UpperAtom(Atom):
-            # Store way as-is but uppercase it via coerce (contrived example)
-            WAY_REGEX = r"[a-z]+"
-
-            @classmethod
-            def _coerce_way(cls, way: str) -> str:
-                return way  # identity here; Molecule would return Way(way)
-
-        a = UpperAtom("sensor")
-        assert a.way == "sensor"
-
-    def test_coerce_time_hook(self):
-        class TruncatedAtom(Atom):
-            @classmethod
-            def _coerce_time(cls, time: datetime) -> datetime:
-                return time.replace(microsecond=0)
-
-        a = TruncatedAtom("sensor", datetime.now(timezone.utc))
-        assert a.time.microsecond == 0
-
-    def test_coerce_time_hook_runs_for_epoch(self):
-        class TruncatedAtom(Atom):
-            @classmethod
-            def _coerce_time(cls, time: datetime) -> datetime:
-                return time.replace(microsecond=0)
-
-        a = TruncatedAtom("sensor", 1589241600.123456)
-        assert a.time.microsecond == 0
-
-    def test_coerce_time_hook_runs_for_time_string(self):
-        class TruncatedAtom(Atom):
-            @classmethod
-            def _coerce_time(cls, time: datetime) -> datetime:
-                return time.replace(microsecond=0)
-
-        a = TruncatedAtom("sensor", "20200512T120906u123456Z")
-        assert a.time.microsecond == 0
-
-    def test_coerce_time_hook_runs_for_serialized_atom(self):
-        class TruncatedAtom(Atom):
-            @classmethod
-            def _coerce_time(cls, time: datetime) -> datetime:
-                return time.replace(microsecond=0)
-
-        serialized = "20200512T120906u123456Z___sensor___AB12"
-        a = TruncatedAtom(serialized)
-        assert a.time.microsecond == 0
-
-    def test_coerce_time_hook_not_called_for_default_time(self):
-        calls = []
-
-        class TrackedAtom(Atom):
-            @classmethod
-            def _coerce_time(cls, time: datetime) -> datetime:
-                calls.append(time)
-                return time
-
-        TrackedAtom("sensor")
-        assert calls == []
-
-    def test_subclass_scanners_are_specialized(self):
-        """find/find_one on a subclass only return that subclass's atoms."""
-
-        class NarrowAtom(Atom):
-            WAY_REGEX = r"[a-z]+"  # no underscores
-
-        wide = Atom("sensor__temp", "20200101TZ", "AB12")
-        narrow = NarrowAtom("sensor", "20200101TZ", "AB12")
-        text = f"{wide} and {narrow}"
-
-        # NarrowAtom.find should only pick up atoms whose way matches [a-z]+
-        found_narrow = NarrowAtom.find(text)
-        assert narrow in found_narrow
-        # wide atom's way "sensor__temp" does NOT match [a-z]+, so it won't
-        # appear as a NarrowAtom match (the way portion fails the narrow regex)
-        assert not any(a.way == "sensor__temp" for a in found_narrow)
-
-
-class TestImpossibleDates:
-    """Security review F9: a name with the atom form but an impossible
-    date is not an atom."""
-
-    BAD = "20269920T120000Z___a___AB"
-
-    def test_matches_is_false(self):
-        assert not Atom.matches(self.BAD)
-
-    def test_constructing_raises_value_error(self):
-        with pytest.raises(ValueError, match="invalid time string"):
-            Atom(self.BAD)
-
-    def test_valid_atom_still_matches(self):
-        assert Atom.matches("20261220T120000Z___a___AB")
+    def test_usable_as_key(self):
+        assert {Atom.parse(TEXT): 1}[Atom.parse(TEXT)] == 1

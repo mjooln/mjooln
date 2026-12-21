@@ -3,6 +3,7 @@
 
 import json
 import os
+from datetime import datetime, timezone
 
 import pytest
 
@@ -158,7 +159,9 @@ class TestSearch:
 class TestMoved:
     def test_moved_store_keeps_config_and_files(self, folder, root, src):
         store = AtomStore.make(folder, depth="hour")
-        atom = Atom("house", 1_600_000_000.0)
+        atom = Atom(
+            "house", time=datetime.fromtimestamp(1_600_000_000.0, timezone.utc)
+        )
         store.add(src("a.txt", "hi"), atom)
         new = root / "sensor_moved"
         os.rename(str(folder), str(new))

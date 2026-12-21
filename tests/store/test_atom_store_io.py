@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from mjooln import Atom, AtomFile, AtomStore, File, Folder
-from mjooln.core import AtomStoreError, FileError
+from mjooln.core import AtomError, AtomStoreError, FileError
 
 T = datetime(2026, 12, 31, 23, 59, 58, 123456, tzinfo=timezone.utc)
 
@@ -43,7 +43,7 @@ class TestLayout:
     )
     def test_depths(self, folder, src, depth, time_parts):
         store = AtomStore.make(folder, depth=depth)
-        atom = Atom("house__kitchen__temp", T)
+        atom = Atom("house__kitchen__temp", time=T)
         stored = store.add(src("a.json", "{}"), atom)
 
         assert rel(store, stored) == (
@@ -52,28 +52,28 @@ class TestLayout:
 
     def test_time_is_utc(self, store, src):
         plus2 = datetime(2027, 1, 1, 1, 30, tzinfo=timezone(timedelta(hours=2)))
-        stored = store.add(src("a.txt"), Atom("a", plus2))
+        stored = store.add(src("a.txt"), Atom("a", time=plus2))
         assert rel(store, stored).startswith("2026/12/31/a/")
 
     def test_extensions_kept(self, store, src):
-        stored = store.add(src("a.tar.gz", "x"), Atom("a", T))
+        stored = store.add(src("a.tar.gz", "x"), Atom("a", time=T))
         assert stored.extensions == ["tar", "gz"]
 
     def test_no_extension(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         stored = store.add(src("a"), atom)
         assert stored.name == str(atom)
         assert store.exists(atom)
 
     def test_hidden_source_is_stored_visible(self, store, src):
-        stored = store.add(src(".a.txt", "x"), Atom("a", T))
+        stored = store.add(src(".a.txt", "x"), Atom("a", time=T))
         assert not stored.is_hidden
 
 
 class TestAdd:
     def test_copy_keeps_source(self, store, src):
         source = src("a.txt", "hello")
-        stored = store.add(source, Atom("a", T))
+        stored = store.add(source, Atom("a", time=T))
 
         assert isinstance(stored, AtomFile)
         assert source.exists()
@@ -81,32 +81,31 @@ class TestAdd:
 
     def test_move_removes_source(self, store, src):
         source = src("a.txt", "hello")
-        stored = store.add(source, Atom("a", T), move=True)
+        stored = store.add(source, Atom("a", time=T), move=True)
 
         assert not source.exists()
         assert stored.read() == "hello"
 
     def test_accepts_path_string(self, store, src):
-        stored = store.add(str(src("a.txt", "x")), Atom("a", T))
+        stored = store.add(str(src("a.txt", "x")), Atom("a", time=T))
         assert stored.exists()
 
     def test_atom_from_file_stub(self, store, src):
-        atom = Atom("a__b", T)
+        atom = Atom("a__b", time=T)
         stored = store.add(src(f"{atom}.md", "x"))
         assert stored.atom == atom
         assert store.exists(atom)
 
     def test_atom_argument_wins_over_stub(self, store, src):
-        stub_atom = Atom("a", T)
-        atom = Atom("b", T)
+        stub_atom = Atom("a", time=T)
+        atom = Atom("b", time=T)
         stored = store.add(src(f"{stub_atom}.md"), atom)
         assert stored.atom == atom
         assert not store.exists(stub_atom)
 
-    def test_way_string_makes_new_atom(self, store, src):
-        stored = store.add(src("a.txt"), "notes__daily")
-        assert stored.atom.way == "notes__daily"
-        assert stored.atom.auto
+    def test_way_string_raises(self, store, src):
+        with pytest.raises(AtomError, match="Not an atom"):
+            store.add(src("a.txt"), "notes__daily")
 
     def test_no_atom_raises(self, store, src):
         with pytest.raises(AtomStoreError, match="not an atom"):
@@ -128,16 +127,16 @@ class TestAdd:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         File(path).write("x")
         with pytest.raises(AtomStoreError, match="inside the store"):
-            store.add(path, Atom("a", T))
+            store.add(path, Atom("a", time=T))
         with pytest.raises(AtomStoreError, match="inside the store"):
-            store.add(path, Atom("a", T), move=True)
+            store.add(path, Atom("a", time=T), move=True)
         assert os.path.exists(path)
         assert list(store) == []
 
     def test_stored_file_cannot_be_added_again(self, store, src):
-        stored = store.add(src("a.txt"), Atom("a", T))
+        stored = store.add(src("a.txt"), Atom("a", time=T))
         with pytest.raises(AtomStoreError, match="inside the store"):
-            store.add(stored, Atom("b", T))
+            store.add(stored, Atom("b", time=T))
 
     def test_source_linked_from_store_raises(self, store, tmp_path):
         inside = store.folder.file("x.txt")
@@ -145,48 +144,48 @@ class TestAdd:
         link = tmp_path / "link.txt"
         link.symlink_to(str(inside))
         with pytest.raises(AtomStoreError, match="symbolic link"):
-            store.add(str(link), Atom("a", T))
+            store.add(str(link), Atom("a", time=T))
 
     def test_existing_atom_raises(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
         with pytest.raises(AtomStoreError, match="Already stored"):
             store.add(src("b.txt", "2"), atom)
 
     def test_existing_atom_other_extension_raises(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
         with pytest.raises(AtomStoreError, match="Already stored"):
             store.add(src("a.md", "2"), atom)
 
     def test_overwrite_same_extension(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
         stored = store.add(src("b.txt", "2"), atom, overwrite=True)
         assert stored.read() == "2"
 
     def test_overwrite_other_extension_raises(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
         with pytest.raises(AtomStoreError, match="remove"):
             store.add(src("a.md", "2"), atom, overwrite=True)
         assert [f.name for f in store._files(atom)] == [f"{atom}.txt"]
 
     def test_overwrite_with_same_and_other_extension_raises(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         TestGet._two(None, store, atom)
         with pytest.raises(AtomStoreError, match="remove"):
             store.add(src("x.md", "new"), atom, overwrite=True)
 
     def test_replace_after_remove(self, store, src, out):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
         store.remove(atom)
         store.add(src("a.md", "2"), atom)
         assert store.get(atom, out).extensions == ["md"]
 
     def test_overwrite_with_move(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
         source = src("b.txt", "2")
         stored = store.add(source, atom, move=True, overwrite=True)
@@ -194,7 +193,7 @@ class TestAdd:
         assert not source.exists()
 
     def test_failed_copy_leaves_nothing(self, store, src, monkeypatch):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
 
         def boom(*args, **kwargs):
             raise OSError("disk full")
@@ -210,7 +209,7 @@ class TestAdd:
 
 class TestGet:
     def test_copy_out(self, store, src, out):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "hello"), atom)
 
         got = store.get(atom, out)
@@ -222,7 +221,7 @@ class TestGet:
         assert store.exists(atom)
 
     def test_move_out(self, store, src, out):
-        atom = Atom("a__b", T)
+        atom = Atom("a__b", time=T)
         store.add(src("a.txt", "hello"), atom)
 
         got = store.get(atom, out, move=True)
@@ -232,25 +231,25 @@ class TestGet:
         assert os.listdir(str(store.folder)) == [".atom"]
 
     def test_accepts_atom_string(self, store, src, out):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "x"), atom)
         assert store.get(str(atom), str(out)).exists()
 
     def test_creates_target_folder(self, store, src, out):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "x"), atom)
         got = store.get(atom, out / "new" / "deep")
         assert got.exists()
 
     def test_missing_raises(self, store, out):
         with pytest.raises(AtomStoreError, match="Not stored"):
-            store.get(Atom("a", T), out)
+            store.get(Atom("a", time=T), out)
 
     @pytest.mark.parametrize(
         "parts", [(), ("2026",), ("2026", "12", "31", "a"), ("new", "deep")]
     )
     def test_target_inside_store_raises(self, store, src, parts):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt"), atom)
         target = os.path.join(str(store.folder), *parts)
         with pytest.raises(AtomStoreError, match="inside the store"):
@@ -261,7 +260,7 @@ class TestGet:
         assert not os.path.exists(os.path.join(str(store.folder), "new"))
 
     def test_target_link_into_store_raises(self, store, src, tmp_path):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt"), atom)
         link = tmp_path / "link"
         link.symlink_to(str(store.folder))
@@ -269,13 +268,13 @@ class TestGet:
             store.get(atom, str(link))
 
     def test_sibling_with_same_prefix_is_allowed(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt"), atom)
         sibling = str(store.folder) + "_out"
         assert store.get(atom, sibling).exists()
 
     def test_existing_target_raises(self, store, src, out):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt", "x"), atom)
         store.get(atom, out)
         with pytest.raises(FileError):
@@ -288,66 +287,66 @@ class TestGet:
         File.new(leaf, str(atom), "txt").write("txt")
 
     def test_multiple_files_raise(self, store, out):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         self._two(store, atom)
         with pytest.raises(AtomStoreError, match="multiple=True"):
             store.get(atom, out)
 
     def test_multiple_returns_list(self, store, out):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         self._two(store, atom)
         got = store.get(atom, out, multiple=True)
         assert [f.extensions for f in got] == [["md"], ["txt"]]
 
     def test_multiple_single_file_returns_list(self, store, src, out):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt"), atom)
         got = store.get(atom, out, multiple=True)
         assert isinstance(got, list) and len(got) == 1
 
     def test_similar_atom_names_not_mixed(self, store, src, out):
-        # An atom whose string is a prefix of a stored name must not match.
-        atom = Atom("a", T, "AB")
-        store.add(src("x.txt"), Atom("a", T, "ABC"))
+        # Same time and way, another space: a different atom.
+        atom = Atom("a", time=T)
+        store.add(src("x.txt"), Atom("a", time=T))
         assert not store.exists(atom)
 
 
 class TestExistsRemove:
     def test_exists(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         assert not store.exists(atom)
         store.add(src("a.txt"), atom)
         assert store.exists(atom)
 
     def test_remove(self, store, src):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         store.add(src("a.txt"), atom)
         store.remove(atom)
         assert not store.exists(atom)
 
     def test_remove_prunes_empty_folders(self, store, src):
-        atom = Atom("a__b__c", T)
+        atom = Atom("a__b__c", time=T)
         store.add(src("a.txt"), atom)
         store.remove(atom)
         assert os.listdir(str(store.folder)) == [".atom"]
 
     def test_remove_keeps_folders_in_use(self, store, src):
-        a = Atom("a__b", T)
-        b = Atom("a__c", T)
+        a = Atom("a__b", time=T)
+        b = Atom("a__c", time=T)
         store.add(src("a.txt"), a)
         store.add(src("b.txt"), b)
         store.remove(a)
         assert list(store) == [b]
 
     def test_remove_several_raises(self, store):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         TestGet._two(None, store, atom)
         with pytest.raises(AtomStoreError, match="multiple=True"):
             store.remove(atom)
         assert len(store._files(atom)) == 2
 
     def test_remove_multiple(self, store):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         TestGet._two(None, store, atom)
         store.remove(atom, multiple=True)
         assert not store.exists(atom)
@@ -355,7 +354,7 @@ class TestExistsRemove:
 
     def test_remove_missing_raises(self, store):
         with pytest.raises(AtomStoreError, match="Not stored"):
-            store.remove(Atom("a", T))
+            store.remove(Atom("a", time=T))
 
 
 class TestRoundTrip:
@@ -369,19 +368,10 @@ class TestRoundTrip:
             datetime(2026, 3, 1, 0, 0, 0, 1, tzinfo=timezone.utc),
             datetime(2028, 2, 29, 12, 0, 0, tzinfo=timezone.utc),
         ]
-        atoms = [Atom("x__y", t) for t in times]
+        atoms = [Atom("x__y", time=t) for t in times]
         for i, atom in enumerate(reversed(atoms)):
             store.add(src(f"{i}.txt", str(atom)), atom)
 
         assert list(store) == atoms
         for atom in atoms:
             assert store.get(atom, out).read() == str(atom)
-
-    def test_auto_and_set_with_equal_time_are_separate(self, store, src):
-        auto = Atom("20200512TZ___sensor_a___AB12")
-        set_ = Atom("sensor_a", "20200512TZ", "AB12")
-        store.add(src("a.txt", "auto"), auto)
-        store.add(src("b.txt", "set"), set_)
-
-        assert store.exists(auto) and store.exists(set_)
-        assert len(list(store)) == 2

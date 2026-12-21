@@ -184,7 +184,9 @@ class TestImpossibleDates:
     def test_folder_opens_with_planted_bad_name(self, root):
         af = make(root, "notes")
         bad = os.path.join(
-            str(af), ".atom", "20269920T120000Z___notes___AB.json"
+            str(af),
+            ".atom",
+            "20269920T120000u000000Z___notes___39A238F6_83FE_40DB_BDA5_FABDE915016A.json",
         )
         with open(bad, "w") as f:
             f.write("{}")

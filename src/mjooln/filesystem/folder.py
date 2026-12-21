@@ -327,7 +327,7 @@ class Folder(Path):
     def atoms(self, include_hidden: bool = False):
         """Generator yielding the Atom for each atom file in this folder."""
         for file in self.atom_files(include_hidden=include_hidden):
-            yield Atom(file.stub)
+            yield Atom.parse(file.stub)
 
     def encrypt(self, key) -> "List[File]":
         """Recursively encrypt every file in this folder to a ``.mjc``

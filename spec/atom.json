@@ -1,0 +1,392 @@
+{
+ "spec": "atom.md",
+ "version": 1,
+ "valid": [
+  {
+   "text": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "time": "2026-12-21T14:30:52.123456+00:00",
+   "way": "weather__air_temperature",
+   "space": "39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "strands": [
+    "weather",
+    "air_temperature"
+   ],
+   "words": [
+    [
+     "weather"
+    ],
+    [
+     "air",
+     "temperature"
+    ]
+   ]
+  },
+  {
+   "text": "20261221T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "time": "2026-12-21T00:00:00+00:00",
+   "way": "a",
+   "space": "0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "strands": [
+    "a"
+   ],
+   "words": [
+    [
+     "a"
+    ]
+   ]
+  },
+  {
+   "text": "20240229T235959u999999Z___x1__y2_z3___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "time": "2024-02-29T23:59:59.999999+00:00",
+   "way": "x1__y2_z3",
+   "space": "39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "strands": [
+    "x1",
+    "y2_z3"
+   ],
+   "words": [
+    [
+     "x1"
+    ],
+    [
+     "y2",
+     "z3"
+    ]
+   ]
+  },
+  {
+   "text": "00010101T000000u000000Z___first___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "time": "0001-01-01T00:00:00+00:00",
+   "way": "first",
+   "space": "0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "strands": [
+    "first"
+   ],
+   "words": [
+    [
+     "first"
+    ]
+   ]
+  },
+  {
+   "text": "99991231T235959u999999Z___last___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "time": "9999-12-31T23:59:59.999999+00:00",
+   "way": "last",
+   "space": "0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "strands": [
+    "last"
+   ],
+   "words": [
+    [
+     "last"
+    ]
+   ]
+  },
+  {
+   "text": "20261221T143052u000000Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "time": "2026-12-21T14:30:52+00:00",
+   "way": "weather",
+   "space": "39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "strands": [
+    "weather"
+   ],
+   "words": [
+    [
+     "weather"
+    ]
+   ]
+  }
+ ],
+ "from_parts": [
+  {
+   "way": "weather__air_temperature",
+   "time": "2026-12-21T15:30:52.123456+01:00",
+   "space": "39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "text": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+  },
+  {
+   "way": "weather__air_temperature",
+   "time": "2026-12-21T09:30:52.123456-05:00",
+   "space": "39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "text": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+  },
+  {
+   "way": "a",
+   "time": "2026-12-22T01:00:00+01:00",
+   "space": "0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "text": "20261222T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0"
+  },
+  {
+   "way": "a",
+   "time": "2000-01-01T00:30:00+05:30",
+   "space": "0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "text": "19991231T190000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0"
+  }
+ ],
+ "invalid": [
+  {
+   "text": "",
+   "reason": "empty"
+  },
+  {
+   "text": "20261221TZ___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "short time (date only)"
+  },
+  {
+   "text": "20261221T143052Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "short time (no microseconds)"
+  },
+  {
+   "text": "20261221T143052u123456ZS___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "set marker"
+  },
+  {
+   "text": "20261221T143052u123Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "milliseconds"
+  },
+  {
+   "text": "20261221T143052U123456Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "uppercase U"
+  },
+  {
+   "text": "20261221T143052u123456z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "lowercase z"
+  },
+  {
+   "text": "2026221T143052u123456Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "unpadded month"
+  },
+  {
+   "text": "20261399T143052u123456Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "month 13, day 99"
+  },
+  {
+   "text": "20250229T143052u123456Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "not a leap year"
+  },
+  {
+   "text": "20261231T240000u000000Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "hour 24"
+  },
+  {
+   "text": "20261231T235960u000000Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "second 60"
+  },
+  {
+   "text": "00000101T000000u000000Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "year 0"
+  },
+  {
+   "text": "２0261221T143052u123456Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "non-ASCII digit"
+  },
+  {
+   "text": "20261221T143052u123456Z___Weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "uppercase way"
+  },
+  {
+   "text": "20261221T143052u123456Z___1weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "way starts with a digit"
+  },
+  {
+   "text": "20261221T143052u123456Z____weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "way starts with _"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather_____39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "way ends with _"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather____air___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "four _ in way"
+  },
+  {
+   "text": "20261221T143052u123456Z___wéather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "non-ASCII way"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather___39a238f6_83fe_40db_bda5_fabde915016a",
+   "reason": "lowercase space"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather___39A238F6-83FE-40DB-BDA5-FABDE915016A",
+   "reason": "hyphenated space"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather___39A238F6_83FE_10DB_BDA5_FABDE915016A",
+   "reason": "UUID version 1"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather___39A238F6_83FE_40DB_CDA5_FABDE915016A",
+   "reason": "wrong UUID variant"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather___OSLO",
+   "reason": "custom space"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A_V2",
+   "reason": "suffix after space"
+  },
+  {
+   "text": " 20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "leading space"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A\n",
+   "reason": "trailing newline"
+  },
+  {
+   "text": "20261221T143052u123456Z___weather",
+   "reason": "missing space"
+  },
+  {
+   "text": "weather___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "reason": "missing time"
+  }
+ ],
+ "order": [
+  "00010101T000000u000000Z___first___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+  "20261220T235959u999999Z___z___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+  "20261221T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+  "20261221T000000u000001Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+  "20261221T000001u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+  "20261221T143052u123456Z___a0___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+  "20261221T143052u123456Z___a___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+  "20261221T143052u123456Z___a__b___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+  "20261221T143052u123456Z___a_b___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+  "20261221T143052u123456Z___b___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+  "99991231T235959u999999Z___last___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0"
+ ],
+ "find": [
+  {
+   "text": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A.csv.gz",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+   ]
+  },
+  {
+   "text": ".20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+   ]
+  },
+  {
+   "text": "store/2026/12/21/weather/air_temperature/20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A.json",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+   ]
+  },
+  {
+   "text": "See `20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A` for details.",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+   ]
+  },
+  {
+   "text": "(20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A)",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+   ]
+  },
+  {
+   "text": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A, 20261221T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+    "20261221T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0"
+   ]
+  },
+  {
+   "text": "INFO added 20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A ok\nINFO added 20261221T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+    "20261221T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0"
+   ]
+  },
+  {
+   "text": "report-20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+   ]
+  },
+  {
+   "text": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A-v2",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+   ]
+  },
+  {
+   "text": "report_20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "found": []
+  },
+  {
+   "text": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A_V2",
+   "found": []
+  },
+  {
+   "text": "120261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "found": []
+  },
+  {
+   "text": "x20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "found": []
+  },
+  {
+   "text": "20261221t143052u123456z___weather__air_temperature___39a238f6_83fe_40db_bda5_fabde915016a",
+   "found": []
+  },
+  {
+   "text": "20261399T143052u123456Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A 20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "found": [
+    "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A"
+   ]
+  },
+  {
+   "text": "20261221T143052Z___weather___39A238F6_83FE_40DB_BDA5_FABDE915016A 20261221T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "found": [
+    "20261221T000000u000000Z___a___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0"
+   ]
+  },
+  {
+   "text": "no atoms here",
+   "found": []
+  }
+ ],
+ "store_paths": [
+  {
+   "atom": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "depth": "year",
+   "path": "2026/weather/air_temperature"
+  },
+  {
+   "atom": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "depth": "month",
+   "path": "2026/12/weather/air_temperature"
+  },
+  {
+   "atom": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "depth": "day",
+   "path": "2026/12/21/weather/air_temperature"
+  },
+  {
+   "atom": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "depth": "hour",
+   "path": "2026/12/21/14/weather/air_temperature"
+  },
+  {
+   "atom": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "depth": "minute",
+   "path": "2026/12/21/14/30/weather/air_temperature"
+  },
+  {
+   "atom": "20261221T143052u123456Z___weather__air_temperature___39A238F6_83FE_40DB_BDA5_FABDE915016A",
+   "depth": "second",
+   "path": "2026/12/21/14/30/52/weather/air_temperature"
+  },
+  {
+   "atom": "00010101T000000u000000Z___first___0F1E2D3C_4B5A_4968_8776_A5B4C3D2E1F0",
+   "depth": "day",
+   "path": "0001/01/01/first"
+  }
+ ]
+}

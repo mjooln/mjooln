@@ -48,11 +48,15 @@ a.time   # datetime(2026, 7, 22, 19, 17, 21, ..., tzinfo=timezone.utc)
 ```
 
 Atoms sort chronologically as plain strings, and can be found inside
-arbitrary text -- handy for scanning file names:
+arbitrary text -- handy for scanning file names. Read one back exactly
+with `Atom.parse`:
 
 ```python
-Atom.find_one(f"my_file_{a}.json.gz")  # == a
+Atom.find_one(f"my_file.{a}.json.gz")  # == a
+Atom.parse(str(a))                     # == a
 ```
+
+The format is specified in [`spec/atom.md`](spec/atom.md).
 
 ### `AtomFolder`: a folder you can find by name, from anywhere
 

@@ -6,89 +6,76 @@ module, and the shared exception hierarchy.
 
 ## `Atom`
 
-An `Atom` combines three things into one serializable identifier:
+An `Atom` is a strict identifier made of three parts:
 
-- **way** — a lowercase string identifying *what* it is (e.g. `"sensor"`)
-- **time** — a UTC instant
-- **space** — a value making it unique among atoms with the same way
+- **time**: a UTC instant, always written as `YYYYMMDDTHHMMSSuffffffZ`
+  (microseconds, fixed width)
+- **way**: lowercase words saying *what* it is (`weather__air_temperature`)
+- **space**: a UUIDv4 saying *which one*, uppercase with `_` between groups
 
-It serializes as `<time>___<way>___<space>`:
+It serializes as `<time>___<way>___<space>`. The format is specified in
+[`spec/atom.md`](../../../spec/atom.md), with shared test cases in
+`spec/atom.json`.
 
 ```python
 from mjooln import Atom
 
 a = Atom("sensor")
 str(a)
-# '20260722T191721u217069Z___sensor___39A238F6_83FE_40DB_BDA5_FABDE915016A'
+# '20261221T143052u123456Z___sensor___39A238F6_83FE_40DB_BDA5_FABDE915016A'
 ```
 
-### Default vs. custom space
+### Creating and parsing
 
-Calling `Atom("sensor")` with only a `way` is meant to produce a
-**universally unique** tag — the default `space` is therefore a random
-UUID4. If you supply your own `space`, it can be as short as you like, but
-uniqueness becomes your responsibility (either truly unique, or "unique
-enough" for its purpose, e.g. "latest atom for this way"):
+`Atom(way, *, time=None, space=None)` creates an atom. A missing `time` is
+now, a missing `space` is a new random UUIDv4. Giving all three rebuilds an
+existing atom.
 
 ```python
-Atom("sensor", "OSLO")
-# '20260722T191721u217069Z___sensor___OSLO'
-```
-
-### Construction
-
-The constructor accepts any combination of `way` / `time` / `space`,
-identified by type or regex, in any order:
-
-```python
+import uuid
 from datetime import datetime, timezone
 
-Atom("sensor")                                  # generated time + space
-Atom("sensor", "AB12")                          # generated time
-Atom("sensor", datetime.now(tz=timezone.utc))   # generated space
-Atom("sensor", 1589241600.0, "AB12")            # epoch time
-Atom("20200512TZ___sensor___AB12")              # fully serialized string
-Atom(Atom("sensor"))                            # glass pattern: same instance back
+Atom("sensor")                                     # new time and space
+Atom("sensor", time=datetime.now(timezone.utc))    # new space
+Atom("sensor", space=uuid.uuid4())                 # new time, given space
+Atom(a.way, time=a.time, space=a.space) == a       # True
 ```
 
-### Auto and set time
+`time` must be a timezone-aware `datetime` (converted to UTC). `space` is a
+canonical space string or a `uuid.UUID` of version 4. Anything else raises
+`AtomError` (or `TypeError` for a wrong type).
 
-A time that is generated (no time argument) is *auto* and ends in plain
-`Z`. A time passed as a separate argument is *set* by the caller and ends
-in `ZS`; use it for files added in retrospect. `Z` still means UTC in both.
+`Atom.parse(text)` reads an atom from text. The whole string must be a
+canonical atom; it never fills in a missing part:
 
 ```python
-a = Atom("sensor", "AB12")
-a.auto                                          # True
-str(a)
-# '20260722T191721u217069Z___sensor___AB12'
-
-b = Atom("sensor", 1589241600.0, "AB12")
-b.auto                                          # False
-str(b)
-# '20200512TZS___sensor___AB12'
+Atom.parse(str(a)) == a        # True
+Atom.parse("sensor")           # AtomError: a way is not an atom
 ```
 
-The marker is part of the identity, so an auto and a set atom with the same
-time, way and space are not equal. A full serialized string keeps the marker
-it carries; plain `Z` is read as auto.
+Keep the space when an identity must survive retries or restarts: a new
+UUID makes a new identity.
+
+### Identity and order
+
+Atoms are equal, hash and sort by their canonical string. Since the time
+comes first with a fixed width, atoms with different instants sort in time
+order.
 
 ### Finding atoms in text
 
 ```python
-text = f"my_file_{a}.json.gz"
-Atom.matches(str(a))     # True — s is *exactly* a serialized atom
-Atom.found_in(text)      # True — an atom appears somewhere in text
-Atom.find(text)          # [Atom(...)] — all atoms found
-Atom.find_one(text)      # Atom(...) — exactly one atom, raises otherwise
+text = f"my-file.{a}.json.gz"
+Atom.matches(str(a))     # True: the string is exactly one atom
+Atom.find(text)          # [Atom.parse(...)]: all atoms found
+Atom.find_one(text)      # exactly one atom, AtomError otherwise
 ```
 
-### Subclassing
-
-Override `WAY_REGEX` / `TIME_REGEX` / `SPACE_REGEX` on a subclass to
-customize what's accepted; the compiled regexes and scanner methods
-(`matches`, `found_in`, `find`, `find_one`) pick up the change
-automatically.
+An atom is found only at token boundaries: the characters right before and
+after it may not be ASCII letters, digits or `_`. So `report-<atom>.md` and
+`` `<atom>` `` are found, `report_<atom>.md` is not. Text with the atom
+shape but an impossible date is skipped and logged as a warning. In
+Markdown, write atoms in backticks.
 
 ## `Toml`
 

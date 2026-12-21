@@ -1,420 +1,191 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-"""Atom: a slim, immutable, sortable identifier combining a way, a time
-instant and a space. See the Atom class docstring for details."""
+"""Atom: a strict, immutable, sortable identifier combining a UTC instant,
+a way and a UUIDv4 space. The format is specified in ``spec/atom.md``."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Final, cast
+from typing import Final
+import logging
 import re
 import uuid
 
+from mjooln.core.exception import AtomError
+
+_logger = logging.getLogger(__name__)
+
+_TIME_PATTERN: Final = r"[0-9]{8}T[0-9]{6}u[0-9]{6}Z"
+_WAY_PATTERN: Final = r"[a-z](?:[a-z0-9]|_[a-z0-9]|__[a-z0-9])*"
+_SPACE_PATTERN: Final = (
+    r"[0-9A-F]{8}_[0-9A-F]{4}_4[0-9A-F]{3}_[89AB][0-9A-F]{3}_[0-9A-F]{12}"
+)
+_ATOM_PATTERN: Final = (
+    rf"(?P<time>{_TIME_PATTERN})___(?P<way>{_WAY_PATTERN})___"
+    rf"(?P<space>{_SPACE_PATTERN})"
+)
+# Characters that may not touch an atom found in text (ASCII only).
+_TOKEN_CHARS: Final = "A-Za-z0-9_"
+
+_WAY_RE: Final = re.compile(_WAY_PATTERN)
+_SPACE_RE: Final = re.compile(_SPACE_PATTERN)
+_ATOM_RE: Final = re.compile(_ATOM_PATTERN)
+_SEARCH_RE: Final = re.compile(
+    rf"(?<![{_TOKEN_CHARS}]){_ATOM_PATTERN}(?![{_TOKEN_CHARS}])"
+)
+
 
 class Atom:
-    """Slim, immutable identifier built from a time instant, a way and a space.
+    """Strict, immutable identifier: ``<time>___<way>___<space>``.
 
-    An atom serializes to ``<time>___<way>___<space>``, for example
-    ``20200512T000000u000000Z___sensor__temperature___AB12_CD34``.
+    Example: ``20261221T143052u123456Z___weather__air_temperature___``
+    ``39A238F6_83FE_40DB_BDA5_FABDE915016A``.
 
-    This is the lightweight base type, intended to be fast and small. Richer
-    atoms inherit from it and add behaviour on top.
+    * **time** -- a UTC instant, always written with the same width:
+      ``YYYYMMDDTHHMMSSuffffffZ`` (microseconds, literal ``u`` and ``Z``).
+    * **way** -- lowercase ASCII words of letters and digits, starting with
+      a letter. ``_`` joins words, ``__`` joins strands; ``___`` is
+      reserved as the separator between the three components.
+    * **space** -- a UUIDv4 in uppercase hex, the five groups joined by
+      ``_``.
 
-    The constructor accepts any combination of the following positional
-    arguments, identified by type or by regular expression -- order does not
-    matter:
+    Two ways to get an atom:
 
-    * **way** -- a string matching ``WAY_REGEX`` (lowercase, allows
-      double underscores as separators, forbids triple+).
-    * **space** -- a string matching ``SPACE_REGEX`` (uppercase/digits, allows
-      single underscores, forbids double+).
-    * **time** -- the instant, provided as one of:
+    * ``Atom(way, time=..., space=...)`` creates one. A missing *time* is
+      now, a missing *space* is a new random UUIDv4. Giving all three
+      rebuilds an existing atom. *time* must be a timezone-aware
+      ``datetime`` (converted to UTC); *space* is a canonical space string
+      or a ``uuid.UUID`` of version 4.
+    * ``Atom.parse(text)`` reads a complete atom string and raises
+      ``AtomError`` otherwise. It never fills in a missing part.
 
-      * a serialized time string matching ``TIME_REGEX`` (date only,
-        date and time, or with microseconds),
-      * a timezone-aware ``datetime.datetime``,
-      * an epoch (``int`` or ``float`` seconds since 1970).
-
-      A time passed as a separate argument is *set* by the caller. See
-      "Auto and set time" below.
-
-    * a fully serialized atom string matching ``REGEX``, which supplies
-      way, time and space at once.
-
-    Only ``way`` is required. A missing ``time`` defaults to the current time,
-    with microsecond precision; a missing ``space`` defaults to a random
-    UUID4 (uppercased, underscores in place of hyphens), so that a
-    way-only atom is guaranteed to be unique. A caller-supplied ``space``
-    (e.g. ``Atom("sensor", "OSLO")``) is allowed and can be much shorter,
-    but it is then the caller's responsibility to keep it unique -- either
-    truly unique, or unique enough for its purpose (e.g. "latest for this
-    way"). Supplying the same element twice (for example two ways, or both
-    a datetime and a time string) raises ``ValueError``.
-
-    Example::
-
-        Atom("sensor")                        # generated time + space
-        Atom("sensor", "AB12")                # generated time
-        Atom("sensor", datetime.now(tz=utc))  # generated space
-        Atom("sensor", 1589241600.0, "AB12")  # epoch time
-        Atom("20200512TZ___sensor___AB12")    # serialized (clean date)
-
-    The time portion is serialized in its shortest lossless form: a clean
-    date as ``20200512TZ``, a whole second as ``20200512T120906Z``, and
-    otherwise with microseconds as ``20200512T120906u123456Z``. Because the
-    serialized form is variable width, ordering and equality compare the
-    underlying ``(time, way, space, auto)`` tuple rather than the string.
-
-    Auto and set time: a time generated when no time argument is given is
-    *auto*, and ends in plain ``Z``. Any time passed as a separate argument
-    (datetime, epoch or time string, even if it equals now) is *set*, and
-    ends in ``ZS``, for example ``20200512T120906ZS``. ``Z`` still means
-    UTC in both. ``auto`` is part of the identity, so
-    ``Atom("20200512TZ___sensor___AB12")`` (auto) is not equal to
-    ``Atom("sensor", "20200512TZ", "AB12")`` (set). A full serialized atom
-    string keeps the marker it carries. A subclass that overrides
-    ``TIME_REGEX`` must keep the optional marker, or its set atoms will not
-    match its own regex.
-
-    Subclassing: override ``WAY_REGEX``, ``TIME_REGEX``, ``SPACE_REGEX`` at
-    class level; all compiled regular expressions (``_WAY_RE``, ``_TIME_RE``,
-    ``_SPACE_RE``, ``_ATOM_RE``, ``_SEARCH_RE``, ``REGEX``) are recompiled
-    automatically via ``__init_subclass__``. Four overridable hooks let
-    subclasses customize construction: ``_default_space`` generates the
-    space when none is supplied, ``_coerce_way``, ``_coerce_time`` and
-    ``_coerce_space`` post-process the way/time/space values after parsing.
-    The scanner classmethods (``matches``, ``found_in``, ``find``,
-    ``find_one``) automatically use the class's compiled regex, so they
-    specialize correctly when called on a subclass.
+    Identity is the canonical string: atoms are equal, hash and sort by
+    it. Because the time has a fixed width and comes first, string order
+    is time order for different instants; atoms with the same instant
+    sort by way, then space.
     """
 
-    __slots__ = ("_way", "_time", "_space", "_auto", "_str")
+    __slots__ = ("_way", "_time", "_space", "_str")
+
+    # Part of the persistence format, not configuration.
+    WORD_SEPARATOR: Final = "_"
+    STRAND_SEPARATOR: Final = "__"
+    WAY_SEPARATOR: Final = "___"
 
     _way: str
     _time: datetime
     _space: str
-    _auto: bool
     _str: str
 
-    #: Canonical serialization format for the time instant.
-    TIME_FORMAT = "%Y%m%dT%H%M%Su%fZ"
-    #: Accepted input formats for a time string, in parse-preference order.
-    TIME_FORMATS = ("%Y%m%dT%H%M%Su%fZ", "%Y%m%dT%H%M%SZ", "%Y%m%dTZ")
+    def __init__(
+        self,
+        way: str,
+        *,
+        time: datetime | None = None,
+        space: str | uuid.UUID | None = None,
+    ) -> None:
+        if not isinstance(way, str):
+            raise TypeError(f"way must be a str, not {type(way).__name__}")
+        if not _WAY_RE.fullmatch(way):
+            raise AtomError(f"Invalid way: {way!r}")
 
-    #: Separators of the naming grammar. Part of the persistence format
-    #: (baked into filenames and serialized atoms), not user configuration
-    #: or a subclass extension point -- unlike WAY_REGEX/TIME_REGEX/
-    #: SPACE_REGEX below, these must not vary.
-    WORD_SEPARATOR: Final = "_"
-    STRAND_SEPARATOR: Final = "__"
-    WAY_SEPARATOR: Final = "___"
-    #: Follows the final ``Z`` of a time that was set by the caller. Plain
-    #: ``Z`` always means auto. Persistence format, like the separators.
-    SET_MARKER: Final = "S"
-
-    #: Lowercase letters, digits, and single/double underscores.
-    #: Triple or more consecutive underscores are forbidden (reserved as
-    #: WAY_SEPARATOR).  No leading or trailing underscore.
-    WAY_REGEX = r"[a-z](?:[a-z0-9]|_[a-z0-9]|__[a-z0-9])*"
-    #: Date only, date and time, or date and time with microseconds,
-    #: and an optional marker after the final ``Z``.
-    TIME_REGEX = rf"\d{{8}}T(?:\d{{6}}(?:u\d{{6}})?)?Z(?:{SET_MARKER})?"
-    #: Uppercase letters and digits with single underscores; no double+.
-    #: No leading or trailing underscore.
-    SPACE_REGEX = r"[A-Z0-9](?:[A-Z0-9]|_[A-Z0-9])*"
-    #: Full serialized atom (unanchored; use _ATOM_RE for full-match).
-    REGEX = (
-        rf"{TIME_REGEX}{WAY_SEPARATOR}{WAY_REGEX}{WAY_SEPARATOR}{SPACE_REGEX}"
-    )
-
-    #: Exception type raised by scanner methods on this class.
-    #: Override in subclasses to raise a domain-specific error.
-    _ERROR: type[Exception] = ValueError
-
-    _WAY_RE = re.compile(rf"^{WAY_REGEX}$")
-    _TIME_RE = re.compile(rf"^{TIME_REGEX}$")
-    _SPACE_RE = re.compile(rf"^{SPACE_REGEX}$")
-    # Anchored — used for exact match in __init__ and matches().
-    _ATOM_RE = re.compile(
-        rf"^(?P<time>{TIME_REGEX}){WAY_SEPARATOR}"
-        rf"(?P<way>{WAY_REGEX}){WAY_SEPARATOR}"
-        rf"(?P<space>{SPACE_REGEX})$"
-    )
-    # Unanchored — used for search / finditer in scanner classmethods.
-    _SEARCH_RE = re.compile(
-        rf"(?P<time>{TIME_REGEX}){WAY_SEPARATOR}"
-        rf"(?P<way>{WAY_REGEX}){WAY_SEPARATOR}"
-        rf"(?P<space>{SPACE_REGEX})"
-    )
-
-    # ------------------------------------------------------------------
-    # Subclass support
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        """Recompile all regex constants whenever a subclass overrides them."""
-        super().__init_subclass__(**kwargs)
-        cs = cls.WAY_SEPARATOR
-        cls._WAY_RE = re.compile(rf"^{cls.WAY_REGEX}$")
-        cls._TIME_RE = re.compile(rf"^{cls.TIME_REGEX}$")
-        cls._SPACE_RE = re.compile(rf"^{cls.SPACE_REGEX}$")
-        cls.REGEX = rf"{cls.TIME_REGEX}{cs}{cls.WAY_REGEX}{cs}{cls.SPACE_REGEX}"
-        cls._ATOM_RE = re.compile(
-            rf"^(?P<time>{cls.TIME_REGEX}){cs}"
-            rf"(?P<way>{cls.WAY_REGEX}){cs}"
-            rf"(?P<space>{cls.SPACE_REGEX})$"
-        )
-        cls._SEARCH_RE = re.compile(
-            rf"(?P<time>{cls.TIME_REGEX}){cs}"
-            rf"(?P<way>{cls.WAY_REGEX}){cs}"
-            rf"(?P<space>{cls.SPACE_REGEX})"
-        )
-
-    # ------------------------------------------------------------------
-    # Construction
-
-    def __new__(cls, *args: object) -> "Atom":
-        if len(args) == 1 and isinstance(args[0], cls):
-            return args[0]  # type: ignore[return-value]
-        return super().__new__(cls)
-
-    def __init__(self, *args: object) -> None:
-        # Glass pattern: __new__ returned an existing instance.
-        if len(args) == 1 and args[0] is self:
-            return
-
-        way: str | None = None
-        time: datetime | None = None
-        space: str | None = None
-        auto = True
-
-        for arg in args:
-            match arg:
-                case bool():
-                    raise TypeError(f"unsupported atom argument: {arg!r}")
-                case datetime():
-                    time = cast(
-                        datetime,
-                        self._assign(
-                            "time",
-                            time,
-                            self._coerce_time(self._time_from_datetime(arg)),
-                        ),
-                    )
-                    auto = False
-                case int() | float():
-                    time = cast(
-                        datetime,
-                        self._assign(
-                            "time",
-                            time,
-                            self._coerce_time(self._time_from_epoch(arg)),
-                        ),
-                    )
-                    auto = False
-                case str() if m := self._ATOM_RE.fullmatch(arg):
-                    way = cast(
-                        str,
-                        self._assign("way", way, self._coerce_way(m["way"])),
-                    )
-                    core, auto = self._split_marker(m["time"])
-                    time = cast(
-                        datetime,
-                        self._assign(
-                            "time",
-                            time,
-                            self._coerce_time(self._time_from_str(core)),
-                        ),
-                    )
-                    space = cast(
-                        str,
-                        self._assign(
-                            "space", space, self._coerce_space(m["space"])
-                        ),
-                    )
-                case str() if self._TIME_RE.fullmatch(arg):
-                    core, _ = self._split_marker(arg)
-                    time = cast(
-                        datetime,
-                        self._assign(
-                            "time",
-                            time,
-                            self._coerce_time(self._time_from_str(core)),
-                        ),
-                    )
-                    auto = False
-                case str() if self._WAY_RE.fullmatch(arg):
-                    way = cast(
-                        str, self._assign("way", way, self._coerce_way(arg))
-                    )
-                case str() if self._SPACE_RE.fullmatch(arg):
-                    space = cast(
-                        str,
-                        self._assign("space", space, self._coerce_space(arg)),
-                    )
-                case str():
-                    raise ValueError(f"unrecognized atom argument: {arg!r}")
-                case _:
-                    raise TypeError(f"unsupported atom argument: {arg!r}")
-
-        if way is None:
-            raise ValueError("atom requires a way")
         if time is None:
             time = datetime.now(timezone.utc)
+        elif not isinstance(time, datetime):
+            raise TypeError(
+                f"time must be a datetime, not {type(time).__name__}"
+            )
+        elif time.tzinfo is None or time.utcoffset() is None:
+            raise AtomError("time must be timezone-aware")
+        else:
+            time = time.astimezone(timezone.utc)
+
         if space is None:
-            space = self._default_space()
+            space = _space_from_uuid(uuid.uuid4())
+        elif isinstance(space, uuid.UUID):
+            if space.version != 4 or space.variant != uuid.RFC_4122:
+                raise AtomError(f"space must be a UUIDv4: {space}")
+            space = _space_from_uuid(space)
+        elif isinstance(space, str):
+            if not _SPACE_RE.fullmatch(space):
+                raise AtomError(
+                    f"Invalid space: {space!r}. Expected an uppercase UUIDv4 "
+                    f"with '_' between groups, or a uuid.UUID."
+                )
+        else:
+            raise TypeError(
+                f"space must be a str or uuid.UUID, not {type(space).__name__}"
+            )
 
         object.__setattr__(self, "_way", way)
         object.__setattr__(self, "_time", time)
         object.__setattr__(self, "_space", space)
-        object.__setattr__(self, "_auto", auto)
         object.__setattr__(
-            self,
-            "_str",
-            self.WAY_SEPARATOR.join(
-                [self._str_from_time(time, auto), str(way), str(space)]
-            ),
-        )
-
-    # ------------------------------------------------------------------
-    # Immutability
-
-    def __setattr__(self, name: str, value: object) -> None:
-        raise AttributeError(f"{type(self).__name__} is immutable")
-
-    def __delattr__(self, name: str) -> None:
-        raise AttributeError(f"{type(self).__name__} is immutable")
-
-    # ------------------------------------------------------------------
-    # Overridable hooks
-
-    @classmethod
-    def _default_space(cls) -> str:
-        """Generate the default space for new atoms. Override in subclasses."""
-        return cls._generate_id()
-
-    @classmethod
-    def _coerce_way(cls, way: str) -> str:
-        """Post-process a way string after regex match. Override to wrap in
-        a richer type (e.g. ``Way``) or apply additional validation."""
-        return way
-
-    @classmethod
-    def _coerce_time(cls, time: datetime) -> datetime:
-        """Post-process a parsed time value. Override to apply additional
-        validation. Must still return a timezone-aware ``datetime``, since
-        serialization and ordering rely on it. Not called for the default
-        (current time) used when no time argument is supplied."""
-        return time
-
-    @classmethod
-    def _coerce_space(cls, space_str: str) -> str:
-        """Post-process a space string after regex match. Override to wrap in
-        a richer type (e.g. ``Space``) or apply additional validation."""
-        return space_str
-
-    # ------------------------------------------------------------------
-    # Parsing helpers
-
-    @staticmethod
-    def _assign(name: str, current: object, value: object) -> object:
-        """Return *value*, raising ValueError if *current* is already set."""
-        if current is not None:
-            raise ValueError(f"{name} specified more than once")
-        return value  # type: ignore[return-value]
-
-    @classmethod
-    def _time_from_str(cls, timestr: str) -> datetime:
-        """Parse a serialized time string using the first matching format."""
-        for fmt in cls.TIME_FORMATS:
-            try:
-                parsed = datetime.strptime(timestr, fmt)
-            except ValueError:
-                continue
-            return parsed.replace(tzinfo=timezone.utc)
-        raise cls._ERROR(f"invalid time string: {timestr!r}")
-
-    @staticmethod
-    def _time_from_datetime(value: datetime) -> datetime:
-        """Convert a timezone-aware datetime to UTC."""
-        if value.tzinfo is None:
-            raise ValueError("datetime must be timezone-aware")
-        return value.astimezone(timezone.utc)
-
-    @staticmethod
-    def _time_from_epoch(value: int | float) -> datetime:
-        """Convert epoch seconds to a UTC datetime."""
-        return datetime.fromtimestamp(value, tz=timezone.utc)
-
-    @classmethod
-    def _split_marker(cls, timestr: str) -> tuple[str, bool]:
-        """Split a serialized time into the time without marker and the
-        ``auto`` flag."""
-        if timestr.endswith(cls.SET_MARKER):
-            return timestr[: -len(cls.SET_MARKER)], False
-        return timestr, True
-
-    @classmethod
-    def _str_from_time(cls, time: datetime, auto: bool) -> str:
-        """Serialize *time* in its shortest lossless form, followed by the
-        set marker unless *auto*."""
-        if time.microsecond:
-            text = time.strftime("%Y%m%dT%H%M%Su%fZ")
-        elif time.hour or time.minute or time.second:
-            text = time.strftime("%Y%m%dT%H%M%SZ")
-        else:
-            text = time.strftime("%Y%m%dTZ")
-        return text if auto else text + cls.SET_MARKER
-
-    @staticmethod
-    def _generate_id() -> str:
-        return str(uuid.uuid4()).upper().replace("-", "_")
-
-    # ------------------------------------------------------------------
-    # Scanner classmethods
-
-    @classmethod
-    def is_way(cls, value: str) -> bool:
-        """Return True if *value* is a valid way for this class."""
-        return (
-            isinstance(value, str) and cls._WAY_RE.fullmatch(value) is not None
+            self, "_str", f"{_str_from_time(time)}___{way}___{space}"
         )
 
     @classmethod
-    def matches(cls, value: str) -> bool:
-        """Return True if *value* is exactly a serialized atom of this
-        class: it has the atom form and parses (so ``20269920T...``, with
-        month 99, does not match)."""
-        if not (isinstance(value, str) and cls._ATOM_RE.fullmatch(value)):
-            return False
+    def parse(cls, text: str) -> Atom:
+        """Return the atom *text* is, exactly. Raises ``AtomError`` if
+        *text* is not a complete canonical atom string (including an
+        impossible date), ``TypeError`` if it is not a str."""
+        if not isinstance(text, str):
+            raise TypeError(f"text must be a str, not {type(text).__name__}")
+        m = _ATOM_RE.fullmatch(text)
+        if m is None:
+            raise AtomError(f"Not an atom: {text!r}")
+        return cls(m["way"], time=_time_from_str(m["time"]), space=m["space"])
+
+    # ------------------------------------------------------------------
+    # Scanning text
+
+    @classmethod
+    def matches(cls, text: str) -> bool:
+        """True if *text* is exactly one valid atom string. Never raises
+        or logs."""
         try:
-            cls(value)
-        except (ValueError, TypeError, cls._ERROR):
+            cls.parse(text)
+        except (AtomError, TypeError):
             return False
         return True
 
     @classmethod
-    def found_in(cls, text: str) -> bool:
-        """Return True if *text* contains at least one serialized atom."""
-        return cls._SEARCH_RE.search(text) is not None
+    def find(cls, text: str) -> list[Atom]:
+        """All atoms in *text*, in order. An atom counts only where the
+        characters right before and after it are not ASCII letters,
+        digits or ``_``. A candidate with an impossible date is skipped
+        and logged as a warning."""
+        found = []
+        for m in _SEARCH_RE.finditer(text):
+            try:
+                time = _time_from_str(m["time"])
+            except AtomError:
+                _logger.warning(
+                    "Skipped atom-like text with an invalid time: %s",
+                    m.group(),
+                )
+                continue
+            found.append(cls(m["way"], time=time, space=m["space"]))
+        return found
 
     @classmethod
-    def find(cls, text: str) -> list["Atom"]:
-        """Return all atoms of this class found in *text*."""
-        return [cls(m.group()) for m in cls._SEARCH_RE.finditer(text)]
-
-    @classmethod
-    def find_one(cls, text: str) -> "Atom":
-        """Return the single atom found in *text*, or raise ``_ERROR``
-        (``ValueError`` by default) if there are zero or more than one."""
-        found = list(cls._SEARCH_RE.finditer(text))
+    def find_one(cls, text: str) -> Atom:
+        """The single atom in *text* (see ``find``). Raises ``AtomError``
+        if there are none or several."""
+        found = cls.find(text)
         if len(found) == 1:
-            return cls(found[0].group())
+            return found[0]
         if not found:
-            raise cls._ERROR(f"No {cls.__name__} found in: {text!r}")
-        raise cls._ERROR(
-            f"Found {len(found)} {cls.__name__}s in: {text!r}; use find() instead"
+            raise AtomError(f"No atom found in: {text!r}")
+        raise AtomError(
+            f"Found {len(found)} atoms in: {text!r}; use find() instead"
         )
+
+    @classmethod
+    def is_way(cls, value: str) -> bool:
+        """True if *value* is a valid way."""
+        return isinstance(value, str) and _WAY_RE.fullmatch(value) is not None
 
     # ------------------------------------------------------------------
     # Properties
@@ -430,53 +201,99 @@ class Atom:
         return self._time
 
     @property
-    def auto(self) -> bool:
-        """True if the time was generated, False if it was set by the
-        caller."""
-        return self._auto
-
-    @property
     def timestr(self) -> str:
-        """The instant serialized in its shortest lossless form, with the
-        set marker if the time was set."""
-        return self._str_from_time(self._time, self._auto)
+        """The instant as written in the atom: ``YYYYMMDDTHHMMSSuffffffZ``."""
+        return self._str[:23]
 
     @property
     def space(self) -> str:
-        """The space."""
+        """The space: a UUIDv4 in uppercase, ``_`` between groups."""
         return self._space
 
     @property
     def strands(self) -> list[str]:
-        """The way split into strands (components separated by strand separator)."""
+        """The way split into strands."""
         return self._way.split(self.STRAND_SEPARATOR)
 
     @property
     def words(self) -> list[list[str]]:
-        """The way split into words: each strand is further split by word separator."""
+        """The way split into strands, each split into words."""
         return [strand.split(self.WORD_SEPARATOR) for strand in self.strands]
 
     # ------------------------------------------------------------------
-    # Dunders
+    # Immutability and dunders
+
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError(f"{type(self).__name__} is immutable")
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError(f"{type(self).__name__} is immutable")
+
+    def __reduce__(self) -> tuple[object, tuple[str]]:
+        return (type(self).parse, (self._str,))
 
     def __str__(self) -> str:
         return self._str
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}({self._str!r})"
-
-    def _cmp(self) -> tuple[datetime, str, str, bool]:
-        return (self._time, self._way, self._space, self._auto)
+        return f"{type(self).__name__}.parse({self._str!r})"
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Atom):
-            return self._cmp() == other._cmp()
+            return self._str == other._str
         return NotImplemented
 
     def __hash__(self) -> int:
-        return hash(self._cmp())
+        return hash(self._str)
 
     def __lt__(self, other: object) -> bool:
         if isinstance(other, Atom):
-            return self._cmp() < other._cmp()
+            return self._str < other._str
         return NotImplemented
+
+    def __le__(self, other: object) -> bool:
+        if isinstance(other, Atom):
+            return self._str <= other._str
+        return NotImplemented
+
+    def __gt__(self, other: object) -> bool:
+        if isinstance(other, Atom):
+            return self._str > other._str
+        return NotImplemented
+
+    def __ge__(self, other: object) -> bool:
+        if isinstance(other, Atom):
+            return self._str >= other._str
+        return NotImplemented
+
+
+def _space_from_uuid(value: uuid.UUID) -> str:
+    return str(value).upper().replace("-", "_")
+
+
+def _str_from_time(time: datetime) -> str:
+    # Built by hand: strftime("%Y") does not zero-pad years below 1000
+    # on every platform.
+    return (
+        f"{time.year:04d}{time.month:02d}{time.day:02d}T"
+        f"{time.hour:02d}{time.minute:02d}{time.second:02d}"
+        f"u{time.microsecond:06d}Z"
+    )
+
+
+def _time_from_str(text: str) -> datetime:
+    """Parse a time already matched by ``_TIME_PATTERN``; raises AtomError
+    for an impossible date or time."""
+    try:
+        return datetime(
+            int(text[0:4]),
+            int(text[4:6]),
+            int(text[6:8]),
+            int(text[9:11]),
+            int(text[11:13]),
+            int(text[13:15]),
+            int(text[16:22]),
+            tzinfo=timezone.utc,
+        )
+    except ValueError as e:
+        raise AtomError(f"Invalid time: {text!r} ({e})") from None

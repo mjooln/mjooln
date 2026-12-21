@@ -26,37 +26,32 @@ class TestIteration:
 
     def test_time_ordered_across_folders(self, store, src):
         atoms = [
-            Atom("z", at(1)),
-            Atom("a__b", at(1, 13)),
-            Atom("m", at(2, 0)),
-            Atom("a", at(30)),
+            Atom("z", time=at(1)),
+            Atom("a__b", time=at(1, 13)),
+            Atom("m", time=at(2, 0)),
+            Atom("a", time=at(30)),
         ]
         for i, atom in enumerate(reversed(atoms)):
             store.add(src(f"{i}.txt"), atom)
         assert list(store) == atoms
 
     def test_same_time_ordered_by_way(self, store, src):
-        b = Atom("b", T)
-        a__x = Atom("a__x", T)
+        b = Atom("b", time=T)
+        a__x = Atom("a__x", time=T)
         store.add(src("1.txt"), b)
         store.add(src("2.txt"), a__x)
         assert list(store) == [a__x, b]
 
     def test_atom_with_several_extensions_counted_once(self, store):
-        atom = Atom("a", T)
+        atom = Atom("a", time=T)
         leaf = store._leaf(atom)
         leaf.touch()
         File.new(leaf, str(atom), "md").write("")
         File.new(leaf, str(atom), "txt").write("")
         assert list(store) == [atom]
 
-    def test_keeps_marker(self, store, src):
-        set_ = Atom("sensor_a", 1_600_000_000.0)
-        store.add(src("a.txt"), set_)
-        assert [a.auto for a in store] == [False]
-
     def test_repeatable(self, store, src):
-        store.add(src("a.txt"), Atom("a", T))
+        store.add(src("a.txt"), Atom("a", time=T))
         assert list(store) == list(store)
 
 
@@ -65,7 +60,7 @@ class TestStrays:
 
     @pytest.fixture
     def stored(self, store, src):
-        atom = Atom("a__b", T)
+        atom = Atom("a__b", time=T)
         store.add(src("a.txt"), atom)
         return atom
 
@@ -104,7 +99,7 @@ class TestStrays:
         assert list(store) == [stored]
 
     def test_atom_file_in_wrong_place(self, store, stored):
-        misplaced = Atom("c", T)
+        misplaced = Atom("c", time=T)
         self.write(store, "2026", "06", "16", "c", f"{misplaced}.txt")
         self.write(store, "2026", "06", "15", "a", f"{misplaced}.txt")
         self.write(store, f"{misplaced}.txt")
@@ -118,7 +113,7 @@ class TestStrays:
         assert list(store) == []
 
     def test_impossible_date_name_is_skipped(self, store, stored):
-        bad = "20269915T120000Z___a__b___AB"
+        bad = "20269915T120000u000000Z___a__b___39A238F6_83FE_40DB_BDA5_FABDE915016A"
         self.write(store, "2026", "06", "15", "a", "b", f"{bad}.txt")
         assert list(store) == [stored]
         assert store.exists(stored)

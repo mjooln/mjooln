@@ -15,10 +15,17 @@ from mjooln.filesystem import AtomFile, AtomFolder, File, Folder
 
 _logger = logging.getLogger(__name__)
 
-# Time depths, coarsest first, with the strftime code of each level's
-# folder name and the pattern a folder at that level must match.
+
+def _as_atom(atom: Atom | str) -> Atom:
+    """*atom* itself, or the atom a complete atom string is."""
+    return atom if isinstance(atom, Atom) else Atom.parse(atom)
+
+
+# Time depths, coarsest first, with where each level's folder name sits
+# in the atom's time string (YYYYMMDDTHHMMSSuffffffZ) and the pattern a
+# folder at that level must match.
 _DEPTHS = ("year", "month", "day", "hour", "minute", "second")
-_LEVEL_FORMATS = ("%Y", "%m", "%d", "%H", "%M", "%S")
+_LEVEL_SLICES = ((0, 4), (4, 6), (6, 8), (9, 11), (11, 13), (13, 15))
 _LEVEL_PATTERNS = tuple(
     re.compile(p)
     for p in (r"\d{4}", r"\d{2}", r"\d{2}", r"\d{2}", r"\d{2}", r"\d{2}")
@@ -194,8 +201,8 @@ class AtomStore:
     def _leaf(self, atom: Atom) -> Folder:
         """The folder an atom's files live in."""
         parts = [
-            atom.time.strftime(fmt)
-            for fmt in _LEVEL_FORMATS[: self._config.levels]
+            atom.timestr[start:end]
+            for start, end in _LEVEL_SLICES[: self._config.levels]
         ]
         return Folder(os.path.join(self._folder, *parts, *atom.strands))
 
@@ -255,7 +262,7 @@ class AtomStore:
 
     def exists(self, atom: Atom | str) -> bool:
         """True if a file with *atom* is stored."""
-        return bool(self._files(Atom(atom)))
+        return bool(self._files(_as_atom(atom)))
 
     def add(
         self,
@@ -265,12 +272,12 @@ class AtomStore:
         overwrite: bool = False,
     ) -> AtomFile:
         """Copy (or with *move*, move) *file* into the store and return
-        the stored file. The atom is *atom* if given (a way string makes
-        a new atom with the time now), else the file's stub, which must
-        then be an atom. The file's extensions are kept. Raises
+        the stored file. The atom is *atom* if given (an Atom or a complete
+        atom string), else the file's stub, which must then be an atom. The file's extensions are kept. Raises
         AtomStoreError if the file does not exist, is inside the store
-        already, there is no atom, or the atom is already stored and *overwrite* is False. *overwrite*
-        only replaces a stored file with the same name (same extensions):
+        already, there is no atom, or the atom is already stored and
+        *overwrite* is False; AtomError if *atom* is a string that is not
+        an atom. *overwrite* only replaces a stored file with the same name (same extensions):
         if the atom is stored under other extensions, it raises, and the
         atom must be removed first. The file is written through a
         temporary file, so a crash never leaves a partial file under the
@@ -294,7 +301,7 @@ class AtomStore:
                     f"File stub is not an atom: {source.name}. Give an atom."
                 )
             atom = AtomFile(source).atom
-        atom = Atom(atom)
+        atom = _as_atom(atom)
         target = File.new(self._leaf(atom), str(atom), *source.extensions)
         existing = self._files(atom)
         others = [f.name for f in existing if f != target]
@@ -339,7 +346,7 @@ class AtomStore:
                 f"Target is inside the store {self}: {folder}. Get files "
                 f"out to a folder outside the store."
             )
-        files = self._stored(Atom(atom), multiple, "get")
+        files = self._stored(_as_atom(atom), multiple, "get")
         out = []
         for stored in files:
             new = folder.file(stored.name)
@@ -358,7 +365,7 @@ class AtomStore:
         folders left empty. Raises AtomStoreError if the atom is not
         stored, or if several files share it (different extensions) and
         *multiple* is False. With *multiple*, deletes all of them."""
-        atom = Atom(atom)
+        atom = _as_atom(atom)
         files = self._stored(atom, multiple, "remove")
         for file in files:
             file.delete(missing_ok=True)

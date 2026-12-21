@@ -2,6 +2,42 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `Atom` is strict, specified in `spec/atom.md` with shared test cases in
+  `spec/atom.json`. Atoms written by earlier versions with a short time,
+  the `ZS` marker or a custom space are not read.
+  - Time is always `YYYYMMDDTHHMMSSuffffffZ` (fixed width, microseconds),
+    so string order is time order, midnight included. The auto/set
+    marker (`ZS`) and `Atom.auto` are gone.
+  - Space is a UUIDv4 only: generated when omitted, or given as the
+    canonical string (`39A238F6_83FE_40DB_BDA5_FABDE915016A`) or a
+    `uuid.UUID`.
+  - The constructor is `Atom(way, *, time=None, space=None)`: way
+    positional, time (aware `datetime`) and space keyword-only. It no
+    longer guesses argument roles and takes no time strings, epochs or
+    full atom strings. `Atom(existing_atom)` no longer returns the same
+    instance.
+  - New `Atom.parse(text)` reads a complete atom string and raises
+    `AtomError` otherwise; it never generates a part.
+  - Atoms are equal, hash and sort by their canonical string.
+  - `Atom.find`/`find_one` find atoms only at token boundaries (not next
+    to ASCII letters, digits or `_`), and skip text with an impossible
+    date with a warning instead of raising. `Atom.found_in` is removed.
+  - Subclass hooks are removed: `WAY_REGEX`, `TIME_REGEX`,
+    `SPACE_REGEX`, `TIME_FORMATS`, `SET_MARKER`, `_ERROR`,
+    `_default_space` and the `_coerce_*` methods.
+  - `Atom` raises `AtomError` (a `ValueError`) for invalid values and
+    `TypeError` for wrong types.
+- `AtomFile.new` and `AtomStore` methods take an `Atom` or a complete
+  atom string; a way string no longer makes a new atom.
+
+### Changed
+
+- `AtomStore` takes its time folder names from the atom's time string,
+  so years below 1000 are zero-padded on every platform.
+
+
 ## [v0.20.0]
 
 ### Breaking changes

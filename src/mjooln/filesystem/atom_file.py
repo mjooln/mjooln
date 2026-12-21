@@ -58,17 +58,17 @@ class AtomFile(File):
         hidden: bool = False,
     ) -> "AtomFile":
         """Return the atom file ``[.]<atom>[.<ext>...]`` in *folder*.
-        *atom* is an Atom or an atom string; a way string makes a new
-        atom (time now, default space). Only builds the path; nothing is
-        created on disk."""
-        return cls(
-            File.new(folder, str(Atom(atom)), *extensions, hidden=hidden)
-        )
+        *atom* is an Atom or a complete atom string (see
+        ``Atom.parse``). Only builds the path; nothing is created on
+        disk."""
+        if not isinstance(atom, Atom):
+            atom = Atom.parse(atom)
+        return cls(File.new(folder, str(atom), *extensions, hidden=hidden))
 
     @property
     def atom(self) -> Atom:
         """The Atom this file's stub is."""
-        return Atom(self.stub)
+        return Atom.parse(self.stub)
 
     def _same_kind(self, path: File) -> File:
         """A move or copy stays an AtomFile if the new stub is an atom."""
