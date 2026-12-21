@@ -4,7 +4,7 @@
 import pytest
 
 from mjooln import AtomFile, Atom, File, Folder
-from mjooln.core import FileError
+from mjooln.core import AtomError, FileError
 
 
 @pytest.fixture
@@ -95,9 +95,9 @@ class TestAtomFileNew:
         fi = AtomFile.new(folder, str(a), "json")
         assert fi.atom == a
 
-    def test_new_from_way_makes_new_atom(self, folder):
-        fi = AtomFile.new(folder, "sensor", "json")
-        assert fi.atom.way == "sensor"
+    def test_new_from_way_raises(self, folder):
+        with pytest.raises(AtomError, match="Not an atom"):
+            AtomFile.new(folder, "sensor", "json")
 
 
 class TestAtomFileMoveCopy:

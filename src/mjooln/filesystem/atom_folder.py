@@ -123,7 +123,7 @@ class AtomFolder(Folder):
             raise AtomFolderError(
                 f"Invalid configuration extension: {extension!r}"
             )
-        atom = Atom(self._atom.way, self._atom.space)
+        atom = Atom(self._atom.way, space=self._atom.space)
         regfile = AtomFile.new(self._registry, atom, extension)
         regfile.write(content)
         self._trim(self._registry)
@@ -274,7 +274,7 @@ class AtomFolder(Folder):
         self._make_private(central_registry)
         record = AtomFile.new(
             central_registry,
-            Atom(atom.way, atom.space),
+            Atom(atom.way, space=atom.space),
             self._PATH_EXTENSION,
         )
         record._replace_with(lambda out: out.write(str(self).encode()))

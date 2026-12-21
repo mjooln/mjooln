@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import os
+from datetime import datetime, timezone
 import shutil
 
 import pytest
@@ -9,6 +10,10 @@ import pytest
 from mjooln import Atom, Folder, AtomFolder
 from mjooln.core import settings
 from mjooln.core.exception import AtomFolderError
+
+
+def _at(epoch: float) -> datetime:
+    return datetime.fromtimestamp(epoch, timezone.utc)
 
 
 @pytest.fixture(autouse=True)
@@ -255,7 +260,7 @@ class TestAtomFolderRegistryTrimming:
         registry.create()
         base_epoch = 1_600_000_000.0
         atoms = [
-            Atom("shared_name", base_epoch + i)
+            Atom("shared_name", time=_at(base_epoch + i))
             for i in range(AtomFolder._MAX_REGISTRY_FILES + 3)
         ]
         for atom in atoms:
@@ -274,12 +279,14 @@ class TestAtomFolderRegistryTrimming:
         registry.create()
         base_epoch = 1_600_000_000.0
         atoms = [
-            Atom("shared_name", base_epoch + i)
+            Atom("shared_name", time=_at(base_epoch + i))
             for i in range(AtomFolder._MAX_REGISTRY_FILES + 3)
         ]
         for atom in atoms:
             registry.file(f"{atom}.path").write(str(root))
-        registry.file(f"{Atom('shared_name', base_epoch)}.toml").write("")
+        registry.file(
+            f"{Atom('shared_name', time=_at(base_epoch))}.toml"
+        ).write("")
 
         AtomFolder._trim(registry, "path")
 
@@ -423,7 +430,7 @@ class TestAtomFolderOpaqueConfig:
         folder.create()
         af = AtomFolder.make(folder)
         marker = folder / AtomFolder._MARKER
-        config = marker.file(f"{Atom(af.way, af.atom.space)}.toml")
+        config = marker.file(f"{Atom(af.way, space=af.atom.space)}.toml")
         config.write('extension = "json"\n')
         return folder, af, config
 
@@ -604,7 +611,7 @@ class TestAtomFolderMoved:
         central = AtomFolder._central_registry(af.way)
         for i in range(AtomFolder._MAX_REGISTRY_FILES + 3):
             central.file(
-                f"{Atom(af.way, af.atom.space, 1_600_000_000.0 + i)}.path"
+                f"{Atom(af.way, space=af.atom.space, time=_at(1_600_000_000.0 + i))}.path"
             ).write(str(folder))
         count = len(list(central.atom_files()))
 
