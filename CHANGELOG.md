@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- README: the pipeline badge is removed. GitLab shows it only to
+  project members, so it was broken on PyPI.
+
 ## [v0.21.0]
 
 ### Breaking changes
