@@ -347,7 +347,7 @@ class Folder(Path):
             if os.path.islink(fi):
                 self._logger.warning(f"Skipping symbolic link: {fi}")
                 continue
-            files.append(fi.encrypt(key))
+            files.append(fi.encrypt(key, delete_original=True))
         return files
 
     def decrypt(self, key) -> "List[File]":
@@ -365,5 +365,5 @@ class Folder(Path):
             if os.path.islink(fi):
                 self._logger.warning(f"Skipping symbolic link: {fi}")
                 continue
-            files.append(fi.decrypt(key))
+            files.append(fi.decrypt(key, delete_original=True))
         return files

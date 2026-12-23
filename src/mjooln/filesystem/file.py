@@ -495,6 +495,13 @@ class File(Path):
             f"Target file exists: {self}. Use overwrite=True to allow overwrite"
         )
 
+    def _refuse_existing(self, overwrite: bool) -> None:
+        """Raise FileError early if this file (or a link here) exists and
+        *overwrite* is False. The write itself is exclusive as well, so
+        this only saves work; it is not the guard."""
+        if not overwrite and os.path.lexists(self):
+            raise self._exists_error()
+
     def _place_exclusive(self, source: str) -> None:
         """Give the file *source* this file's name, only if the name is
         free, then remove *source*. A hard link does both checks in one
@@ -636,11 +643,14 @@ class File(Path):
     def compress(
         self,
         tool: str = FILESYSTEM__DEFAULT_COMPRESSION,
-        delete_original: bool = True,
+        delete_original: bool = False,
+        overwrite: bool = False,
     ):
-        """Compress the file to a new File using *tool* (``gz``/``bz2``/
-        ``xz``, default from settings), deleting the original by
-        default. Raises FileError if already compressed or encrypted."""
+        """Compress the file to a new File ``<name>.<tool>`` using *tool*
+        (``gz``/``bz2``/``xz``, default from settings). The original is
+        kept unless *delete_original*; it is deleted only after the new
+        file is complete. Raises FileError if already compressed or
+        encrypted, or if the new file exists and *overwrite* is False."""
         if self.is_compressed:
             raise FileError(f"File already compressed: {self}")
         if self.is_encrypted:
@@ -650,26 +660,26 @@ class File(Path):
         self._refuse_link("compress")
         self._logger.debug(f"Compress file: {self}")
         new_file = File(f"{self}.{tool}")
-        if new_file.exists():
-            self._logger.warning(f"Overwrite existing {tool}-file: {new_file}")
+        new_file._refuse_existing(overwrite)
 
         def write(out: BinaryIO) -> None:
             with self._open_source("compress") as src:
                 with Compressor.COMPRESSION_TOOL[tool].open(out, "wb") as dst:
                     shutil.copyfileobj(src, dst)
 
-        new_file._replace_with(write, mode_source=self)
+        new_file._replace_with(write, mode_source=self, exclusive=not overwrite)
         if delete_original:
             self.delete()
         return new_file
 
     def decompress(
-        self, delete_original: bool = True, replace_if_exists: bool = True
+        self, delete_original: bool = False, overwrite: bool = False
     ):
-        """Decompress the file to a new File, deleting the compressed
-        original by default. Raises FileError if not compressed, if
-        encrypted, or if the target exists and ``replace_if_exists`` is
-        False."""
+        """Decompress the file to a new File, its name without the
+        compression extension. The original is kept unless
+        *delete_original*; it is deleted only after the new file is
+        complete. Raises FileError if not compressed, if encrypted, or if
+        the new file exists and *overwrite* is False."""
         if not self.is_compressed:
             raise FileError(f"File is not compressed: {self}")
         if self.is_encrypted:
@@ -683,14 +693,7 @@ class File(Path):
         comp_ext = self.extension
         assert comp_ext is not None  # guaranteed by is_compressed above
         new_file = File(str(self).removesuffix(f".{comp_ext}"))
-        if new_file.exists():
-            if replace_if_exists:
-                self._logger.debug(f"Overwrite existing file: {new_file}")
-            else:
-                raise FileError(
-                    f"File already exists: '{new_file}'. "
-                    f"Use replace_if_exists=True to ignore."
-                )
+        new_file._refuse_existing(overwrite)
 
         def write(out: BinaryIO) -> None:
             with self._open_source("decompress") as raw:
@@ -699,7 +702,7 @@ class File(Path):
                 ) as src:
                     shutil.copyfileobj(src, out)
 
-        new_file._replace_with(write, mode_source=self)
+        new_file._replace_with(write, mode_source=self, exclusive=not overwrite)
         if delete_original:
             self.delete()
         return new_file
@@ -707,10 +710,13 @@ class File(Path):
     def encrypt(
         self,
         key: "bytes | MasterKey | None" = None,
-        delete_original: bool = True,
+        delete_original: bool = False,
+        overwrite: bool = False,
     ):
-        """Encrypt the file to a new ``.mjc`` File (Cipher envelope),
-        deleting the original by default. *key* may be raw/base64 bytes
+        """Encrypt the file to a new ``.mjc`` File (Cipher envelope).
+        The original is kept unless *delete_original*; it is deleted only
+        after the new file is complete. Raises FileError if the new file
+        exists and *overwrite* is False. *key* may be raw/base64 bytes
         or an unlocked MasterKey. The new file is written through a
         temporary file and keeps this file's permissions. Raises
         FileError if already encrypted, or if this file is a symbolic
@@ -722,10 +728,13 @@ class File(Path):
         self._refuse_link("encrypt")
         self._logger.debug(f"Encrypt file: {self}")
         encrypted_file = File(f"{self}.{Cipher.EXTENSION}")
+        encrypted_file._refuse_existing(overwrite)
         with self._open_source("encrypt") as src:
             encrypted = self._cipher_encrypt(src.read(), key=key)
         encrypted_file._replace_with(
-            lambda out: out.write(encrypted), mode_source=self
+            lambda out: out.write(encrypted),
+            mode_source=self,
+            exclusive=not overwrite,
         )
         if delete_original:
             self.delete()
@@ -734,10 +743,13 @@ class File(Path):
     def decrypt(
         self,
         key: "bytes | MasterKey | None" = None,
-        delete_original: bool = True,
+        delete_original: bool = False,
+        overwrite: bool = False,
     ):
-        """Decrypt the file to a new File, deleting the encrypted
-        original by default. The new file is this file's name without
+        """Decrypt the file to a new File. The encrypted original is
+        kept unless *delete_original*; it is deleted only after the new
+        file is complete, and the new file must not exist unless
+        *overwrite*. The new file is this file's name without
         the trailing ``.mjc``, in the same folder, written through a
         temporary file with this file's permissions. Raises FileError if
         not encrypted, or if this file is a symbolic link."""
@@ -751,10 +763,13 @@ class File(Path):
         decrypted_file = self.folder.file(
             self.name.removesuffix("." + Cipher.EXTENSION)
         )
+        decrypted_file._refuse_existing(overwrite)
         with self._open_source("decrypt") as src:
             decrypted = self._cipher_decrypt(src.read(), key=key)
         decrypted_file._replace_with(
-            lambda out: out.write(decrypted), mode_source=self
+            lambda out: out.write(decrypted),
+            mode_source=self,
+            exclusive=not overwrite,
         )
         if delete_original:
             self.delete()

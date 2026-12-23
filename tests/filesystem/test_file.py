@@ -351,12 +351,12 @@ class TestFileCompression:
         fi = File(str(tmp_path / "test.txt"))
         fi.write("hello world " * 100)
         original_content = fi.read()
-        compressed = fi.compress(tool=tool)
+        compressed = fi.compress(tool=tool, delete_original=True)
         assert compressed.name == f"test.txt.{tool}"
         assert compressed.is_compressed
         assert compressed.exists()
         assert not fi.exists()
-        decompressed = compressed.decompress()
+        decompressed = compressed.decompress(delete_original=True)
         assert decompressed.read() == original_content
         assert not compressed.exists()
 
@@ -401,12 +401,44 @@ class TestFileCompression:
         with pytest.raises(FileError):
             enc.decompress()
 
-    def test_compress_keep_original(self, tmp_path):
+    def test_compress_keeps_original_by_default(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
         fi.write("hello")
-        compressed = fi.compress(delete_original=False)
+        compressed = fi.compress()
         assert compressed.exists()
+        assert fi.read() == "hello"
+
+    def test_decompress_keeps_original_by_default(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt.gz"))
+        fi.write("hello")
+        out = fi.decompress()
+        assert out.read() == "hello"
         assert fi.exists()
+
+    @pytest.mark.parametrize("verb", ["compress", "decompress"])
+    def test_existing_output_raises_and_is_kept(self, tmp_path, verb):
+        plain = File(str(tmp_path / "test.txt"))
+        plain.write("plain")
+        packed = File(str(tmp_path / "test.txt.gz"))
+        packed.write("packed")
+        source, target = (
+            (plain, packed) if verb == "compress" else (packed, plain)
+        )
+        before = target.read()
+        with pytest.raises(FileError, match="overwrite=True"):
+            getattr(source, verb)()
+        assert target.read() == before
+        assert source.exists()
+
+    @pytest.mark.parametrize("verb", ["compress", "decompress"])
+    def test_overwrite_replaces_output(self, tmp_path, verb):
+        plain = File(str(tmp_path / "test.txt"))
+        plain.write("plain")
+        packed = File(str(tmp_path / "test.txt.gz"))
+        packed.write("packed")
+        source = plain if verb == "compress" else packed
+        out = getattr(source, verb)(overwrite=True)
+        assert out.read() == ("plain" if verb == "compress" else "packed")
 
     def test_decompress_bz2(self, tmp_path):
         import bz2
@@ -447,18 +479,30 @@ class TestFileEncryption:
         fi = File(str(tmp_path / "test.txt"))
         fi.write("secret data")
         key = Cipher.generate_key()
-        encrypted = fi.encrypt(key)
+        encrypted = fi.encrypt(key, delete_original=True)
         assert encrypted.is_encrypted
         assert encrypted.extension == "mjc"
         assert not fi.exists()
-        decrypted = encrypted.decrypt(key)
+        decrypted = encrypted.decrypt(key, delete_original=True)
         assert decrypted.read() == "secret data"
+        assert not encrypted.exists()
+
+    def test_encrypt_decrypt_keep_originals_by_default(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        fi.write("secret data")
+        key = Cipher.generate_key()
+        encrypted = fi.encrypt(key)
+        assert fi.exists()
+        with pytest.raises(FileError, match="overwrite=True"):
+            encrypted.decrypt(key)
+        assert encrypted.decrypt(key, overwrite=True).read() == "secret data"
+        assert encrypted.exists()
 
     def test_encrypt_decrypt_with_master_key(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
         fi.write("master secret")
         master = MasterKey.generate()
-        encrypted = fi.encrypt(master)
+        encrypted = fi.encrypt(master, delete_original=True)
         assert encrypted.extension == "mjc"
         assert encrypted.decrypt(master).read() == "master secret"
 
