@@ -6,7 +6,6 @@ local-first applications, data pipelines and AI agents.*
 [![PyPI](https://img.shields.io/pypi/v/mjooln.svg)](https://pypi.org/project/mjooln/)
 [![Python versions](https://img.shields.io/pypi/pyversions/mjooln.svg)](https://pypi.org/project/mjooln/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://gitlab.com/vemundaa/mjooln/-/blob/master/LICENSE)
-[![pipeline status](https://gitlab.com/vemundaa/mjooln/badges/master/pipeline.svg)](https://gitlab.com/vemundaa/mjooln/-/commits/master)
 
 > **Atom** gives information an identity.
 > **Store** gives it a home.
