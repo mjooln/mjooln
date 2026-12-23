@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Store `extension` config: `Store.create(folder, extension="csv")`
+  (CLI: `mjooln store create FOLDER --extension csv`) makes a store
+  hold exactly one file per atom with that extension. `add` refuses
+  other files; `get`, `remove` and `exists` use it by default; files
+  with other extensions put in by hand are ignored. `Store.extension`
+  gives it. Store config is now version 2 (`extension` key, `null` when
+  unset); version 1 configs are still read.
+
 ### Changed
 
 - README: the pipeline badge is removed. GitLab shows it only to

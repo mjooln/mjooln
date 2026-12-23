@@ -28,13 +28,28 @@ The configuration is a JSON atom file in the store's `.atom` folder
 (`<atom>.json`), set when the store is made:
 
 ```json
-{"version": 1, "depth": "day"}
+{"version": 2, "depth": "day", "extension": "csv"}
 ```
 
 - `depth`: the finest time folder level: `year`, `month`, `day`
   (default), `hour`, `minute` or `second`.
-- `version`: the config format. Stores in an older format (TOML, flat
-  layout) are not read.
+- `extension`: if set, the one extension every stored file has, e.g.
+  `csv` or `csv.gz` (lowercase letters and digits, dots between parts).
+  The store then holds exactly one file per atom, `<atom>.<extension>`:
+  `add` refuses any other file, without renaming or converting it, and
+  `get`, `remove` and `exists` use it by default. `null` (the default)
+  allows any extensions and several files per atom. Fixed when the
+  store is made.
+- `version`: the config format. New stores are version 2. Version 1
+  (`{"version": 1, "depth": "day"}`, no extension) is still read, and
+  every later mjooln reads every version an earlier one wrote. Stores
+  in an older format (TOML, flat layout) are not read.
+
+```python
+csvs = Store.create("~/data/readings", extension="csv")
+csvs.add("~/inbox/today.csv", Atom("readings"))   # ok
+csvs.add("~/inbox/today.json", Atom("readings"))  # StoreError
+```
 
 ### Layout
 

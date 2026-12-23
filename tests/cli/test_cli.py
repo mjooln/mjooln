@@ -462,3 +462,35 @@ class TestPipelines:
         )
         assert len(result.stdout.splitlines()) == 1
         assert "Traceback" not in result.stderr
+
+
+class TestStoreExtension:
+    def test_create_with_extension(self, capsys, work):
+        code, out, _ = run(
+            capsys,
+            "store",
+            "create",
+            work / "csvs",
+            "--extension",
+            "csv",
+            "--json",
+        )
+        assert code == 0
+        assert json.loads(out[0])["extension"] == "csv"
+
+    def test_add_refuses_other_extension(self, capsys, work):
+        run(capsys, "store", "create", work / "csvs", "--extension", "csv")
+        (work / "a.json").write_text("{}")
+        code, out, err = run(
+            capsys, "store", "add", "csvs", "a.json", "--atom", A
+        )
+        assert code == 1
+        assert out == []
+        assert "only .csv" in err
+
+    def test_invalid_extension_fails(self, capsys, work):
+        code, _, err = run(
+            capsys, "store", "create", work / "csvs", "--extension", ".csv"
+        )
+        assert code == 1
+        assert "extension" in err

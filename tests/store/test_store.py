@@ -19,7 +19,8 @@ class TestMake:
         assert isinstance(store, Store)
         assert store.way == "sensor"
         assert store.config.depth == "day"
-        assert store.config.version == 1
+        assert store.config.version == 2
+        assert store.extension is None
         assert isinstance(store.folder, AtomFolder)
         assert AtomFolder.is_atom_folder(folder)
 
@@ -53,7 +54,11 @@ class TestMake:
         assert local is not None
         assert local.extension == "json"
         assert local.atom == store.atom
-        assert json.loads(local.read()) == {"version": 1, "depth": "hour"}
+        assert json.loads(local.read()) == {
+            "version": 2,
+            "depth": "hour",
+            "extension": None,
+        }
         central = list(AtomFolder._central_registry("sensor").atom_files())
         assert {f.extension for f in central} == {"path"}
 
@@ -66,7 +71,7 @@ class TestConfig:
 
     def test_unsupported_version_raises(self):
         with pytest.raises(StoreError, match="version"):
-            StoreConfig(version=2)
+            StoreConfig(version=3)
 
 
 class TestOpen:

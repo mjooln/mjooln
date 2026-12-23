@@ -33,27 +33,51 @@ _LEVEL_PATTERNS = tuple(
 )
 
 
+# A store extension: words of lowercase letters and digits joined by
+# dots, e.g. ``csv``, ``csv.gz``, ``tar.gz``.
+_EXTENSION_RE = re.compile(r"[a-z0-9]+(?:\.[a-z0-9]+)*")
+
+
 @dataclass(frozen=True)
 class StoreConfig:
     """Configuration of a Store. *depth* is the finest time folder
     level: ``year``, ``month``, ``day`` (default), ``hour``, ``minute``
-    or ``second``. *version* is the config format version."""
+    or ``second``. *extension*, if set, is the one extension every
+    stored file has (``csv``, ``csv.gz``), so the store holds exactly
+    one file per atom. *version* is the config format version: new
+    configs are version 2; version 1 (no extension) is still read."""
 
     depth: str = "day"
-    version: int = 1
+    extension: str | None = None
+    version: int = 2
 
-    VERSION = 1
+    VERSION = 2
+    VERSIONS = (1, 2)
+    _KEYS = {1: {"version", "depth"}, 2: {"version", "depth", "extension"}}
 
     def __post_init__(self) -> None:
         if self.depth not in _DEPTHS:
             raise StoreError(
                 f"Invalid store depth: {self.depth!r}. Must be one of {_DEPTHS}."
             )
-        if self.version != self.VERSION:
+        if self.version not in self.VERSIONS:
             raise StoreError(
                 f"Unsupported store config version: {self.version!r}. "
-                f"This mjooln reads version {self.VERSION}."
+                f"This mjooln reads versions {self.VERSIONS}."
             )
+        if self.extension is not None:
+            if self.version < 2:
+                raise StoreError(
+                    "Store config version 1 has no extension. Use version 2."
+                )
+            if not isinstance(self.extension, str) or not (
+                _EXTENSION_RE.fullmatch(self.extension)
+            ):
+                raise StoreError(
+                    f"Invalid store extension: {self.extension!r}. Use "
+                    f"lowercase letters and digits, with dots between "
+                    f"parts, e.g. 'csv' or 'csv.gz', without a leading dot."
+                )
 
     @property
     def levels(self) -> int:
@@ -61,8 +85,11 @@ class StoreConfig:
         return _DEPTHS.index(self.depth) + 1
 
     def dumps(self) -> str:
-        """The configuration as a JSON string."""
-        return json.dumps({"version": self.version, "depth": self.depth})
+        """The configuration as a JSON string, in its own version."""
+        data: dict = {"version": self.version, "depth": self.depth}
+        if self.version >= 2:
+            data["extension"] = self.extension
+        return json.dumps(data)
 
     @classmethod
     def from_file(cls, file: File) -> "StoreConfig":
@@ -74,7 +101,13 @@ class StoreConfig:
             raise StoreError(f"Invalid store config {file}: {e}") from e
         if not isinstance(data, dict):
             raise StoreError(f"Store config {file} is not a JSON object")
-        keys = {"version", "depth"}
+        version = data.get("version")
+        if "version" in data and version not in cls.VERSIONS:
+            raise StoreError(
+                f"Unsupported store config version in {file}: {version!r}. "
+                f"This mjooln reads versions {cls.VERSIONS}."
+            )
+        keys = cls._KEYS[version] if version in cls._KEYS else cls._KEYS[1]
         unknown = set(data) - keys
         if unknown:
             raise StoreError(
@@ -85,7 +118,11 @@ class StoreConfig:
             raise StoreError(
                 f"Missing keys in store config {file}: {sorted(missing)}"
             )
-        return cls(depth=data["depth"], version=data["version"])
+        return cls(
+            depth=data["depth"],
+            extension=data.get("extension"),
+            version=data["version"],
+        )
 
 
 class Store:
@@ -96,7 +133,8 @@ class Store:
     ``<store>/<YYYY>/<MM>/<DD>[/<hh>[/<mm>[/<ss>]]]/<strand1>/.../<atom>[.<ext>...]``,
     with the time folders (UTC, from the atom's time) down to the
     configured depth. An atom may hold several files with different
-    extensions; ``get`` and ``remove`` pick one with *extension*, or all
+    extensions, unless the store has an extension: then every file has
+    exactly that one; ``get`` and ``remove`` pick one with *extension*, or all
     with *multiple*. The extensions mean nothing else to the store.
 
     A store is not a path: it holds its folder rather than being one.
@@ -150,6 +188,12 @@ class Store:
         """The store's configuration."""
         return self._config
 
+    @property
+    def extension(self) -> str | None:
+        """The one extension of every stored file, or None if files may
+        have any extensions."""
+        return self._config.extension
+
     # ------------------------------------------------------------------
     # Making and finding stores
 
@@ -159,13 +203,16 @@ class Store:
         folder: Folder | str,
         way: str | None = None,
         depth: str = "day",
+        extension: str | None = None,
     ) -> "Store":
         """Turn *folder* into a store. *way* is the store's name,
         and defaults to the folder's name. *depth* is the finest time
-        folder level (see StoreConfig). Raises StoreError on
-        invalid configuration, and whatever AtomFolder.register() raises
-        otherwise."""
-        config = StoreConfig(depth)
+        folder level (see StoreConfig). *extension* (``"csv"``,
+        ``"csv.gz"``) makes every stored file have exactly that
+        extension, one file per atom; it is fixed for the store's
+        lifetime. Raises StoreError on invalid configuration, and
+        whatever AtomFolder.register() raises otherwise."""
+        config = StoreConfig(depth, extension)
         af = AtomFolder.register(folder, way)
         try:
             af.write_config(cls.CONFIG_EXTENSION, config.dumps())
@@ -229,6 +276,8 @@ class Store:
         whole extension part (after the atom) is *extension*. ``""``
         selects the file with no extension."""
         files = self._files(atom)
+        if extension is None:
+            extension = self._config.extension
         if extension is None:
             return files
         name = f"{atom}.{extension}" if extension else str(atom)
@@ -295,7 +344,8 @@ class Store:
         atom string), else the file's stub, which must then be an atom.
         The file's extensions are kept, and one atom may hold several
         files with different extensions (``<atom>.csv``,
-        ``<atom>.json``). Raises
+        ``<atom>.json``). In a store with an extension, the file must
+        have exactly that extension, so each atom holds one file. Raises
         StoreError if the file does not exist, is inside the store
         already, or there is no atom; AtomError if *atom* is a string
         that is not an atom. If the same file name is already stored and
@@ -315,6 +365,12 @@ class Store:
             )
         if not source.is_file():
             raise StoreError(f"Not a file: {source}")
+        expected = self._config.extension
+        if expected is not None and ".".join(source.extensions) != expected:
+            raise StoreError(
+                f"Store {self.way} takes only .{expected} files: "
+                f"{source.name}. Files are not renamed or converted."
+            )
         if self._contains(source):
             raise StoreError(
                 f"File is inside the store {self}: {source}. Add files "
@@ -381,7 +437,8 @@ class Store:
         name, or a ``File``: the exact path to write, which may rename
         it. *extension* picks one file by its whole extension part
         (``"csv"`` is ``<atom>.csv``, ``"1.csv"`` is ``<atom>.1.csv``,
-        ``""`` no extension); ``None`` means any. Raises StoreError if
+        ``""`` no extension); ``None`` means the store's extension if it
+        has one, else any. Raises StoreError if
         nothing matches, or if several files match and *multiple* is
         False. With *multiple*, returns a list of all matches (a File
         target then raises). Raises StoreError if the target is the store
@@ -477,5 +534,8 @@ class Store:
                 self._collect(leaf, entry.path, atoms)
             elif entry.is_file() and AtomFile.matches(entry.name):
                 atom = AtomFile(entry.path).atom
+                ext = self._config.extension
+                if ext is not None and entry.name != f"{atom}.{ext}":
+                    continue
                 if os.path.abspath(self._leaf(atom)) == os.path.abspath(folder):
                     atoms.add(atom)

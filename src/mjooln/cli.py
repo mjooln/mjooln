@@ -163,7 +163,11 @@ def _atom_find(args: argparse.Namespace) -> None:
 
 
 def _store_record(store: Store) -> dict:
-    return {"way": store.way, "path": str(store.folder)}
+    return {
+        "way": store.way,
+        "path": str(store.folder),
+        "extension": store.extension,
+    }
 
 
 def _file_record(file: File) -> dict:
@@ -178,7 +182,9 @@ def _store_create(args: argparse.Namespace) -> None:
     folder = Folder(os.path.expanduser(args.folder))
     if not folder.exists():
         folder.create()
-    store = Store.create(folder, way=args.way, depth=args.depth)
+    store = Store.create(
+        folder, way=args.way, depth=args.depth, extension=args.extension
+    )
     _out(args, str(store.folder), _store_record(store))
 
 
@@ -330,6 +336,11 @@ def _parser() -> argparse.ArgumentParser:
         default="day",
         choices=("year", "month", "day", "hour", "minute", "second"),
         help="finest time folder level (default: day)",
+    )
+    p.add_argument(
+        "--extension",
+        help="the one extension of every stored file, e.g. csv or csv.gz "
+        "(default: any)",
     )
     p.set_defaults(run=_store_create)
 
