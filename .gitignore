@@ -27,3 +27,6 @@ __pycache__/
 .mr-draft.md
 
 .vscode/
+
+# Editor swap files
+*.swp

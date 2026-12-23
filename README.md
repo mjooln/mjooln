@@ -8,60 +8,80 @@ local-first applications, data pipelines and AI agents.*
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![pipeline status](https://gitlab.com/vemundaa/mjooln/badges/master/pipeline.svg)](https://gitlab.com/vemundaa/mjooln/-/commits/master)
 
-mjooln is built around two concepts:
+> **Atom** gives information an identity.
+> **Store** gives it a home.
 
-- **`Atom`** — an immutable, self-describing identifier combining time,
-  semantic classification and identity into a single, human-readable
-  string. Atoms are chronologically sortable, suitable for filenames and
-  recognizable in arbitrary text.
-- **`Store`** — a filesystem-native storage system that organizes and
-  retrieves files by their Atom. The storage location is derived
-  directly from the identifier, without requiring a database or a
-  separate index.
+Imagine finding a note about a weekly report months later. Which CSV did
+you use? With mjooln, you can put the file's identifier in the note and
+use it to retrieve the CSV from your store, even if you've forgotten the
+filename and folder.
 
-> **Atom gives information an identity. Store gives it a home.**
+## Atom
 
-## Example
+An **Atom** is an immutable identifier you can use as a filename or
+embed in a note, log or message.
 
-Store a file under a new atom, mention the atom in a note, and get the
-file back later from the note alone:
+```text
+20261223T130841u713512Z___reports__weekly___A74962BB_6232_48FC_8B04_62BA111E3C9A
+```
+
+Three parts, separated by `___`, form the identity.
+
+| Part | Example | Meaning |
+| --- | --- | --- |
+| Time | `20261223T130841u713512Z` | A UTC timestamp with microsecond precision |
+| Way | `reports__weekly` | A classification that maps to the folders `reports/weekly/` |
+| Space | `A74962BB_6232_48FC_8B04_62BA111E3C9A` | A UUID that distinguishes reports even when their time and way match |
+
+Supply just the way and mjooln fills in the current UTC time and a new
+UUID. Atoms sort chronologically as plain text, and mjooln can recognize
+them inside other text.
+
+## Store
+
+A **Store** uses the Atom's time and way to choose a folder. It names
+the file after the full Atom and keeps the original extensions. With
+the default daily layout, the report above would live at
+`~/reports/2026/12/23/reports/weekly/<atom>.csv`.
+
+A Store derives the location of each file from its Atom and the Store
+configuration. A lightweight registry keeps track of named stores,
+while individual files require no separate index.
+
+## Retrieve a file from a note
+
+Start with a file named `week52.csv` and a new store named `reports`.
+Run this in a fresh working directory containing the CSV.
 
 ```bash
 mjooln store create ~/reports
 atom=$(mjooln atom new reports__weekly)
 mjooln store add reports week52.csv --atom "$atom"
-echo "Data for week 52: [$atom]" >> notes.md
+printf 'Data for week 52: `%s`\n' "$atom" >> week52.md
+```
 
-# Later, in another process or on another day
-found=$(mjooln atom find notes.md)
+Later, another process with access to the same named store can extract
+the Atom from the note and copy the CSV into `out/`.
+
+```bash
+found=$(mjooln atom find week52.md)
 mjooln store get reports "$found" out/
 ```
 
-The atom reads as time, way and space:
-
-```
-20261223T130841u713512Z___reports__weekly___A74962BB_6232_48FC_8B04_62BA111E3C9A
-```
-
-and the file lives at
-`~/reports/2026/12/23/reports/weekly/<atom>.csv`: plain files and
-folders, readable without mjooln. The same steps work from Python
-(see [Quickstart](#quickstart)). [`examples/end-to-end.sh`](examples/end-to-end.sh)
-runs the whole round trip, and CI runs it on every change.
+The [end-to-end example](examples/end-to-end.sh) creates its own sample
+data and verifies that the retrieved file matches the original byte for
+byte. For the Python API, see the [Quickstart](#quickstart).
 
 ## When to use it
 
-- **Plain files are enough** when you name a few files yourself and
-  nothing else refers to them.
-- **mjooln helps** when files need an identity that other text can
-  point to (notes, logs, messages, agent output), when time order
-  matters, and when several processes add files without a service to
-  coordinate them.
-- **Add SQLite as an index** when queries on metadata dominate: by tag,
-  by value, or across many stores. A store looks files up only by atom
-  and lists them in time order. Keep a table keyed by atom next to it,
-  and rebuild it from the store whenever needed. The files stay the
-  source of truth; the index can be deleted and rebuilt.
+- **Plain files** work well when you manage a few paths yourself.
+- **mjooln** is useful when scripts, people or agents need to refer to
+  the same files across processes and over time. Several processes can
+  add files to the same store at once, without a service to coordinate
+  them.
+- **Add an index** such as SQLite when you need to search by tags,
+  values or other metadata. If the files contain all the metadata you
+  need, you can rebuild the index from the store.
 
 ## Install
 
