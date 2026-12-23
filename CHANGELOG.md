@@ -8,6 +8,13 @@
   `AtomStoreError` `StoreError`; the module is `mjooln.store.store`. No
   alias is kept. Stores on disk are unchanged.
 - `Store.make` is renamed `Store.create`.
+- A store holds several files per atom with different extensions
+  (`<atom>.csv`, `<atom>.json`); `add` no longer refuses them.
+  `get(atom, target=None, extension=None, move=False, multiple=False)`:
+  *target* defaults to the current folder and may be a `File` (exact
+  path); *extension* picks one file by its whole extension part.
+  `remove` and `exists` take *extension* too. `remove`'s second
+  positional argument is now *extension*.
 - `File.compress`, `decompress`, `encrypt` and `decrypt` keep the
   original by default: pass `delete_original=True` to remove it (only
   after the new file is complete). They no longer replace an existing
