@@ -1,7 +1,7 @@
 # Copyright 2020-2026 Vemund Halmø Aarstrand
 # SPDX-License-Identifier: Apache-2.0
 
-"""AtomStore: a file store keyed by atom, laid out by time and strands."""
+"""Store: a file store keyed by atom, laid out by time and strands."""
 
 import filecmp
 import json
@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from mjooln.core import Atom, AtomStoreError, FileError
+from mjooln.core import Atom, StoreError, FileError
 from mjooln.filesystem import AtomFile, AtomFolder, File, Folder
 
 _logger = logging.getLogger(__name__)
@@ -34,8 +34,8 @@ _LEVEL_PATTERNS = tuple(
 
 
 @dataclass(frozen=True)
-class AtomStoreConfig:
-    """Configuration of an AtomStore. *depth* is the finest time folder
+class StoreConfig:
+    """Configuration of a Store. *depth* is the finest time folder
     level: ``year``, ``month``, ``day`` (default), ``hour``, ``minute``
     or ``second``. *version* is the config format version."""
 
@@ -46,11 +46,11 @@ class AtomStoreConfig:
 
     def __post_init__(self) -> None:
         if self.depth not in _DEPTHS:
-            raise AtomStoreError(
+            raise StoreError(
                 f"Invalid store depth: {self.depth!r}. Must be one of {_DEPTHS}."
             )
         if self.version != self.VERSION:
-            raise AtomStoreError(
+            raise StoreError(
                 f"Unsupported store config version: {self.version!r}. "
                 f"This mjooln reads version {self.VERSION}."
             )
@@ -65,30 +65,30 @@ class AtomStoreConfig:
         return json.dumps({"version": self.version, "depth": self.depth})
 
     @classmethod
-    def from_file(cls, file: File) -> "AtomStoreConfig":
-        """Read a configuration from a JSON *file*. Raises AtomStoreError
+    def from_file(cls, file: File) -> "StoreConfig":
+        """Read a configuration from a JSON *file*. Raises StoreError
         if it is malformed, has missing or unknown keys or is invalid."""
         try:
             data = json.loads(file.read())
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
-            raise AtomStoreError(f"Invalid store config {file}: {e}") from e
+            raise StoreError(f"Invalid store config {file}: {e}") from e
         if not isinstance(data, dict):
-            raise AtomStoreError(f"Store config {file} is not a JSON object")
+            raise StoreError(f"Store config {file} is not a JSON object")
         keys = {"version", "depth"}
         unknown = set(data) - keys
         if unknown:
-            raise AtomStoreError(
+            raise StoreError(
                 f"Unknown keys in store config {file}: {sorted(unknown)}"
             )
         missing = keys - set(data)
         if missing:
-            raise AtomStoreError(
+            raise StoreError(
                 f"Missing keys in store config {file}: {sorted(missing)}"
             )
         return cls(depth=data["depth"], version=data["version"])
 
 
-class AtomStore:
+class Store:
     """A file store: files are added and got by atom. The store's name is
     its way.
 
@@ -104,7 +104,7 @@ class AtomStore:
 
     Example::
 
-        store = AtomStore.make("~/data/notes")
+        store = Store.make("~/data/notes")
         stored = store.add("~/inbox/draft.md", "notes__daily")
         store.get(stored.atom, "~/outbox")
     """
@@ -117,15 +117,15 @@ class AtomStore:
         if config_file is None or config_file.extension != (
             self.CONFIG_EXTENSION
         ):
-            raise AtomStoreError(
-                f"Not an atom store: {af}. It has no store configuration. "
-                f"Use AtomStore.make() on a new folder."
+            raise StoreError(
+                f"Not a store: {af}. It has no store configuration. "
+                f"Use Store.make() on a new folder."
             )
         self._folder = af
-        self._config = AtomStoreConfig.from_file(config_file)
+        self._config = StoreConfig.from_file(config_file)
 
     def __repr__(self):
-        return f"AtomStore({self._folder.way!r})"
+        return f"Store({self._folder.way!r})"
 
     @property
     def folder(self) -> AtomFolder:
@@ -145,7 +145,7 @@ class AtomStore:
         return self._folder.way
 
     @property
-    def config(self) -> AtomStoreConfig:
+    def config(self) -> StoreConfig:
         """The store's configuration."""
         return self._config
 
@@ -158,41 +158,41 @@ class AtomStore:
         folder: Folder | str,
         way: str | None = None,
         depth: str = "day",
-    ) -> "AtomStore":
-        """Turn *folder* into an atom store. *way* is the store's name,
+    ) -> "Store":
+        """Turn *folder* into a store. *way* is the store's name,
         and defaults to the folder's name. *depth* is the finest time
-        folder level (see AtomStoreConfig). Raises AtomStoreError on
+        folder level (see StoreConfig). Raises StoreError on
         invalid configuration, and whatever AtomFolder.make() raises
         otherwise."""
-        config = AtomStoreConfig(depth)
+        config = StoreConfig(depth)
         af = AtomFolder.make(folder, way)
         try:
             af.write_config(cls.CONFIG_EXTENSION, config.dumps())
         except BaseException:
             af.unmake()
             raise
-        _logger.debug(f"Made atom store {af.way} at {af}")
+        _logger.debug(f"Made store {af.way} at {af}")
         return cls(af)
 
     @classmethod
-    def named(cls, way: str) -> "AtomStore | None":
-        """Resolve an atom store by way (its name) from anywhere. Returns
+    def named(cls, way: str) -> "Store | None":
+        """Resolve a store by way (its name) from anywhere. Returns
         None if nothing is registered under *way*, and raises
-        AtomStoreError if it is registered but is not a store."""
+        StoreError if it is registered but is not a store."""
         af = AtomFolder.get(way)
         if af is None:
             return None
         return cls(af)
 
     @classmethod
-    def search(cls, root: Folder | str | None = None) -> list["AtomStore"]:
-        """Find all atom stores under *root* (default: home folder).
+    def search(cls, root: Folder | str | None = None) -> list["Store"]:
+        """Find all stores under *root* (default: home folder).
         Atom folders that are not stores are skipped."""
         stores = []
         for af in AtomFolder.search(root):
             try:
                 stores.append(cls(af))
-            except AtomStoreError:
+            except StoreError:
                 continue
         return stores
 
@@ -226,13 +226,13 @@ class AtomStore:
     def _stored(
         self, atom: Atom, multiple: bool, action: str
     ) -> list[AtomFile]:
-        """The stored files of *atom*. Raises AtomStoreError if there are
+        """The stored files of *atom*. Raises StoreError if there are
         none, or several and *multiple* is False."""
         files = self._files(atom)
         if not files:
-            raise AtomStoreError(f"Not stored in {self}: {atom}")
+            raise StoreError(f"Not stored in {self}: {atom}")
         if len(files) > 1 and not multiple:
-            raise AtomStoreError(
+            raise StoreError(
                 f"{len(files)} files stored with {atom} in {self}: "
                 f"{[f.name for f in files]}. Use multiple=True to {action} "
                 f"all of them."
@@ -275,12 +275,12 @@ class AtomStore:
         """Copy (or with *move*, move) *file* into the store and return
         the stored file. The atom is *atom* if given (an Atom or a complete
         atom string), else the file's stub, which must then be an atom. The file's extensions are kept. Raises
-        AtomStoreError if the file does not exist, is inside the store
+        StoreError if the file does not exist, is inside the store
         already, or there is no atom; AtomError if *atom* is a string
         that is not an atom. If the same file name is already stored and
         *overwrite* is False: identical content returns the stored file
         and logs a warning (a retry; the source is kept, also with
-        *move*), different content raises AtomStoreError. This holds for
+        *move*), different content raises StoreError. This holds for
         concurrent writers too: exactly one writes. *overwrite* only replaces a stored file with the same name (same extensions):
         if the atom is stored under other extensions, it raises, and the
         atom must be removed first. The file is written through a
@@ -288,20 +288,20 @@ class AtomStore:
         atom's name."""
         source = File(str(file))
         if os.path.islink(source):
-            raise AtomStoreError(
+            raise StoreError(
                 f"Will not add a symbolic link: {source}. Add the file it "
                 f"points to instead."
             )
         if not source.is_file():
-            raise AtomStoreError(f"Not a file: {source}")
+            raise StoreError(f"Not a file: {source}")
         if self._contains(source):
-            raise AtomStoreError(
+            raise StoreError(
                 f"File is inside the store {self}: {source}. Add files "
                 f"from outside the store."
             )
         if atom is None:
             if not AtomFile.matches(source.name):
-                raise AtomStoreError(
+                raise StoreError(
                     f"File stub is not an atom: {source.name}. Give an atom."
                 )
             atom = AtomFile(source).atom
@@ -310,7 +310,7 @@ class AtomStore:
         existing = self._files(atom)
         others = [f.name for f in existing if f != target]
         if others:
-            raise AtomStoreError(
+            raise StoreError(
                 f"Already stored in {self} with other extensions: "
                 f"{others}. Use remove() first to replace them."
             )
@@ -346,7 +346,7 @@ class AtomStore:
                 f"{source}"
             )
             return AtomFile(target)
-        raise AtomStoreError(
+        raise StoreError(
             f"Already stored in {self} with different content: {atom}. "
             f"Use overwrite=True to replace."
         )
@@ -360,14 +360,14 @@ class AtomStore:
     ) -> AtomFile | list[AtomFile]:
         """Copy (or with *move*, move) the file stored with *atom* into
         the folder *target*, keeping its name, and return the new file.
-        Raises AtomStoreError if the atom is not stored, or if several
+        Raises StoreError if the atom is not stored, or if several
         files share it (different extensions) and *multiple* is False.
         With *multiple*, returns a list of all of them. Raises
-        AtomStoreError if *target* is the store folder or inside it, and
+        StoreError if *target* is the store folder or inside it, and
         FileError if a file with the same name exists in *target*."""
         folder = Folder._from(target)
         if self._contains(folder):
-            raise AtomStoreError(
+            raise StoreError(
                 f"Target is inside the store {self}: {folder}. Get files "
                 f"out to a folder outside the store."
             )
@@ -387,7 +387,7 @@ class AtomStore:
 
     def remove(self, atom: Atom | str, multiple: bool = False) -> None:
         """Delete the file stored with *atom*, and any time or strand
-        folders left empty. Raises AtomStoreError if the atom is not
+        folders left empty. Raises StoreError if the atom is not
         stored, or if several files share it (different extensions) and
         *multiple* is False. With *multiple*, deletes all of them."""
         atom = _as_atom(atom)

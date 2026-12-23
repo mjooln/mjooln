@@ -13,7 +13,7 @@ class AtomFile(File):
 
     The leading dot (hidden) and the extensions are free; only the stub
     is checked. What the extensions mean is up to the user, or to an
-    ``AtomStore`` through its configuration.
+    ``Store`` through its configuration.
 
     By convention, an atom file without an extension has no contents (for
     example a marker). This is not enforced.

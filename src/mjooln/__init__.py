@@ -17,7 +17,7 @@ from mjooln.core import (
     FolderError,
     FileError,
     AtomFolderError,
-    AtomStoreError,
+    StoreError,
     Atom,
     Toml,
 )
@@ -31,7 +31,7 @@ from mjooln.filesystem import (
     AtomFolder,
     Compressor,
 )
-from mjooln.store import AtomStore
+from mjooln.store import Store
 
 
 __all__ = [
@@ -44,7 +44,7 @@ __all__ = [
     "Serializer",
     "AtomFile",
     "AtomFolder",
-    "AtomStore",
+    "Store",
     "Compressor",
     "Atom",
     "Toml",
@@ -55,5 +55,5 @@ __all__ = [
     "FolderError",
     "FileError",
     "AtomFolderError",
-    "AtomStoreError",
+    "StoreError",
 ]

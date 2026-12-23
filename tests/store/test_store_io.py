@@ -8,8 +8,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from mjooln import Atom, AtomFile, AtomStore, File, Folder
-from mjooln.core import AtomError, AtomStoreError, FileError
+from mjooln import Atom, AtomFile, Store, File, Folder
+from mjooln.core import AtomError, StoreError, FileError
 
 from tests.filesystem.test_file_safety import _competitor
 
@@ -18,7 +18,7 @@ T = datetime(2026, 12, 31, 23, 59, 58, 123456, tzinfo=timezone.utc)
 
 @pytest.fixture
 def store(folder):
-    return AtomStore.make(folder)
+    return Store.make(folder)
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ class TestLayout:
         ],
     )
     def test_depths(self, folder, src, depth, time_parts):
-        store = AtomStore.make(folder, depth=depth)
+        store = Store.make(folder, depth=depth)
         atom = Atom("house__kitchen__temp", time=T)
         stored = store.add(src("a.json", "{}"), atom)
 
@@ -111,15 +111,15 @@ class TestAdd:
             store.add(src("a.txt"), "notes__daily")
 
     def test_no_atom_raises(self, store, src):
-        with pytest.raises(AtomStoreError, match="not an atom"):
+        with pytest.raises(StoreError, match="not an atom"):
             store.add(src("plain.txt"))
 
     def test_missing_file_raises(self, store, tmp_path):
-        with pytest.raises(AtomStoreError, match="Not a file"):
+        with pytest.raises(StoreError, match="Not a file"):
             store.add(str(tmp_path / "nope.txt"), "a")
 
     def test_folder_raises(self, store, tmp_path):
-        with pytest.raises(AtomStoreError, match="Not a file"):
+        with pytest.raises(StoreError, match="Not a file"):
             store.add(str(tmp_path), "a")
 
     @pytest.mark.parametrize(
@@ -129,16 +129,16 @@ class TestAdd:
         path = os.path.join(str(store.folder), *parts)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         File(path).write("x")
-        with pytest.raises(AtomStoreError, match="inside the store"):
+        with pytest.raises(StoreError, match="inside the store"):
             store.add(path, Atom("a", time=T))
-        with pytest.raises(AtomStoreError, match="inside the store"):
+        with pytest.raises(StoreError, match="inside the store"):
             store.add(path, Atom("a", time=T), move=True)
         assert os.path.exists(path)
         assert list(store) == []
 
     def test_stored_file_cannot_be_added_again(self, store, src):
         stored = store.add(src("a.txt"), Atom("a", time=T))
-        with pytest.raises(AtomStoreError, match="inside the store"):
+        with pytest.raises(StoreError, match="inside the store"):
             store.add(stored, Atom("b", time=T))
 
     def test_source_linked_from_store_raises(self, store, tmp_path):
@@ -146,13 +146,13 @@ class TestAdd:
         inside.write("x")
         link = tmp_path / "link.txt"
         link.symlink_to(str(inside))
-        with pytest.raises(AtomStoreError, match="symbolic link"):
+        with pytest.raises(StoreError, match="symbolic link"):
             store.add(str(link), Atom("a", time=T))
 
     def test_existing_atom_raises(self, store, src):
         atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
-        with pytest.raises(AtomStoreError, match="Already stored"):
+        with pytest.raises(StoreError, match="Already stored"):
             store.add(src("b.txt", "2"), atom)
 
     def test_identical_retry_warns_and_succeeds(self, store, src, caplog):
@@ -177,7 +177,7 @@ class TestAdd:
         atom = Atom("a", time=T)
         source = src("a.txt", "mine")
         _competitor(monkeypatch, "theirs")
-        with pytest.raises(AtomStoreError, match="Already stored"):
+        with pytest.raises(StoreError, match="Already stored"):
             store.add(source, atom, move=move)
         assert store._files(atom)[0].read() == "theirs"
         assert source.read() == "mine"
@@ -205,7 +205,7 @@ class TestAdd:
             barrier.wait()
             try:
                 results.append(store.add(source, atom))
-            except AtomStoreError as e:
+            except StoreError as e:
                 results.append(e)
 
         threads = [threading.Thread(target=add, args=(s,)) for s in sources]
@@ -221,7 +221,7 @@ class TestAdd:
     def test_existing_atom_other_extension_raises(self, store, src):
         atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
-        with pytest.raises(AtomStoreError, match="Already stored"):
+        with pytest.raises(StoreError, match="Already stored"):
             store.add(src("a.md", "2"), atom)
 
     def test_overwrite_same_extension(self, store, src):
@@ -233,14 +233,14 @@ class TestAdd:
     def test_overwrite_other_extension_raises(self, store, src):
         atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
-        with pytest.raises(AtomStoreError, match="remove"):
+        with pytest.raises(StoreError, match="remove"):
             store.add(src("a.md", "2"), atom, overwrite=True)
         assert [f.name for f in store._files(atom)] == [f"{atom}.txt"]
 
     def test_overwrite_with_same_and_other_extension_raises(self, store, src):
         atom = Atom("a", time=T)
         TestGet._two(None, store, atom)
-        with pytest.raises(AtomStoreError, match="remove"):
+        with pytest.raises(StoreError, match="remove"):
             store.add(src("x.md", "new"), atom, overwrite=True)
 
     def test_replace_after_remove(self, store, src, out):
@@ -308,7 +308,7 @@ class TestGet:
         assert got.exists()
 
     def test_missing_raises(self, store, out):
-        with pytest.raises(AtomStoreError, match="Not stored"):
+        with pytest.raises(StoreError, match="Not stored"):
             store.get(Atom("a", time=T), out)
 
     @pytest.mark.parametrize(
@@ -318,9 +318,9 @@ class TestGet:
         atom = Atom("a", time=T)
         store.add(src("a.txt"), atom)
         target = os.path.join(str(store.folder), *parts)
-        with pytest.raises(AtomStoreError, match="inside the store"):
+        with pytest.raises(StoreError, match="inside the store"):
             store.get(atom, target)
-        with pytest.raises(AtomStoreError, match="inside the store"):
+        with pytest.raises(StoreError, match="inside the store"):
             store.get(atom, target, move=True)
         assert store.exists(atom)
         assert not os.path.exists(os.path.join(str(store.folder), "new"))
@@ -330,7 +330,7 @@ class TestGet:
         store.add(src("a.txt"), atom)
         link = tmp_path / "link"
         link.symlink_to(str(store.folder))
-        with pytest.raises(AtomStoreError, match="inside the store"):
+        with pytest.raises(StoreError, match="inside the store"):
             store.get(atom, str(link))
 
     def test_sibling_with_same_prefix_is_allowed(self, store, src):
@@ -355,7 +355,7 @@ class TestGet:
     def test_multiple_files_raise(self, store, out):
         atom = Atom("a", time=T)
         self._two(store, atom)
-        with pytest.raises(AtomStoreError, match="multiple=True"):
+        with pytest.raises(StoreError, match="multiple=True"):
             store.get(atom, out)
 
     def test_multiple_returns_list(self, store, out):
@@ -407,7 +407,7 @@ class TestExistsRemove:
     def test_remove_several_raises(self, store):
         atom = Atom("a", time=T)
         TestGet._two(None, store, atom)
-        with pytest.raises(AtomStoreError, match="multiple=True"):
+        with pytest.raises(StoreError, match="multiple=True"):
             store.remove(atom)
         assert len(store._files(atom)) == 2
 
@@ -419,14 +419,14 @@ class TestExistsRemove:
         assert os.listdir(str(store.folder)) == [".atom"]
 
     def test_remove_missing_raises(self, store):
-        with pytest.raises(AtomStoreError, match="Not stored"):
+        with pytest.raises(StoreError, match="Not stored"):
             store.remove(Atom("a", time=T))
 
 
 class TestRoundTrip:
     @pytest.mark.parametrize("depth", ["year", "day", "second"])
     def test_across_time_boundaries(self, folder, src, out, depth):
-        store = AtomStore.make(folder, depth=depth)
+        store = Store.make(folder, depth=depth)
         times = [
             datetime(2025, 12, 31, 23, 59, 59, 999999, tzinfo=timezone.utc),
             datetime(2026, 1, 1, 0, 0, 0, tzinfo=timezone.utc),

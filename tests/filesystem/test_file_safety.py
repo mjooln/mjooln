@@ -265,14 +265,14 @@ class TestCopyMoveLinks:
         assert os.path.islink(planted)
 
     def test_store_add_refuses_link(self, planted, tmp_path, monkeypatch):
-        from mjooln import Atom, AtomStore
-        from mjooln.core import AtomStoreError, settings
+        from mjooln import Atom, Store
+        from mjooln.core import StoreError, settings
 
         monkeypatch.setattr(settings, "HOME", str(tmp_path / "home"))
         store_folder = Folder(str(tmp_path / "store"))
         store_folder.create()
-        store = AtomStore.make(store_folder)
-        with pytest.raises(AtomStoreError, match="symbolic link"):
+        store = Store.make(store_folder)
+        with pytest.raises(StoreError, match="symbolic link"):
             store.add(planted, Atom("p"))
         assert list(store) == []
 

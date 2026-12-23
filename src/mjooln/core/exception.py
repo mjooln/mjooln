@@ -50,7 +50,7 @@ class AtomFolderError(MjoolnException, OSError):
     pass
 
 
-class AtomStoreError(MjoolnException, OSError):
-    """Raised by AtomStore."""
+class StoreError(MjoolnException, OSError):
+    """Raised by Store."""
 
     pass

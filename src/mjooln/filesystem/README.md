@@ -112,7 +112,7 @@ so don't write into folders that others can replace. `decrypt` removes only the 
 
 A `File` whose stub is an `Atom`: `[.]<atom>[.<extension>...]`. The
 leading dot (hidden) and the extensions are free; only the stub is
-checked. What extensions mean is up to the user, or to an `AtomStore`
+checked. What extensions mean is up to the user, or to an `Store`
 through its configuration. By convention a bare `<atom>` file has no
 contents; this is not enforced. Constructing one from a name whose stub
 is not an atom raises `FileError`.
@@ -175,7 +175,7 @@ left untouched.
   created owner-only (`0o700`), records `0o600`. A warning is logged,
   on write and on read, if the mjooln home, the registry root or a way's
   folder is writable by other users or owned by another user. `AtomFolder.get()` and
-  `AtomStore.named()` trust this registry: anyone who can write it can
+  `Store.named()` trust this registry: anyone who can write it can
   redirect them.
 - `search()` only reads: it neither registers the folders it finds nor
   repairs their `.atom`. Opening a folder with `AtomFolder(path)` does
@@ -185,7 +185,7 @@ left untouched.
 
 Any atom folder can carry configuration as text. The latest revision is
 the current one, whatever its extension; the extension says how to read
-it. Interpreting the content is up to the caller (an `AtomStore` reads
+it. Interpreting the content is up to the caller (an `Store` reads
 its own).
 
 ```python

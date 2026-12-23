@@ -160,7 +160,7 @@ class AtomFolder(Folder):
         """Warn if the mjooln home, the registry root or the registry
         *folder* of a way is writable by other users or owned by another
         user. Anyone who can write any of them can redirect
-        ``AtomFolder.get()`` and ``AtomStore.named()``. The owner check
+        ``AtomFolder.get()`` and ``Store.named()``. The owner check
         is skipped where the platform has no user ids."""
         getuid = getattr(os, "getuid", None)
         home = Folder(settings.HOME)
@@ -178,7 +178,7 @@ class AtomFolder(Folder):
                 _logger.warning(
                     f"The atom folder registry path {path} "
                     f"{' and '.join(problems)}. Anyone who can write there "
-                    f"can redirect AtomFolder.get() and AtomStore.named(). "
+                    f"can redirect AtomFolder.get() and Store.named(). "
                     f"Make it yours and use chmod 700."
                 )
 
