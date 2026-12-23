@@ -50,8 +50,8 @@ nothing to the store: the atom alone identifies a stored file.
 ### Files
 
 ```python
-stored = store.add("~/inbox/draft.md", "notes__daily")  # way string: new atom
-store.add("~/inbox/draft.md", atom)                     # or a full Atom
+stored = store.add("~/inbox/draft.md", Atom("notes__daily"))  # new atom
+store.add("~/inbox/draft.md", str(atom))                      # or a complete atom string
 store.add(atom_file)                                    # atom from the file's stub
 store.add(path, atom, move=True)                        # move in instead of copy
 store.add(path, atom, overwrite=True)                   # replace the same name

@@ -122,6 +122,9 @@ task; if a change seems to need it, stop and ask the maintainer:
 | `[hardware-key]` | `cryptography`, `fido2>=2.0.0` | Hardware-key (FIDO2) protected `KeyFile` |
 | `[yaml]` | `pyyaml>=6.0.3` | `File.read_yaml()` / `File.write_yaml()` |
 
-There is currently no CLI entry point and no `Trunk` module — both are
-possible future additions built on top of `AtomFolder`, not yet implemented.
+The CLI lives in `src/mjooln/cli.py` (entry point `mjooln`, grammar
+`mjooln <noun> <verb>`): a thin `argparse` layer where each verb is the
+library method of the same name. Keep logic in the library, not the CLI.
+There is no `Trunk` module (a possible future addition on top of
+`AtomFolder`).
 

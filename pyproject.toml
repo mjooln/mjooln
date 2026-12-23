@@ -34,6 +34,9 @@ classifiers = [
 
 dependencies = []
 
+[project.scripts]
+mjooln = "mjooln.cli:main"
+
 [project.urls]
 Repository = "https://gitlab.com/vemundaa/mjooln"
 
