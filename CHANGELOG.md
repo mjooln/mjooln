@@ -76,6 +76,9 @@
 
 ### Changed
 
+- README leads with `Atom` and `Store`, a short example, and when to
+  use mjooln (plain files, SQLite as a rebuildable index). The package
+  description is the new tagline.
 - `Store` takes its time folder names from the atom's time string,
   so years below 1000 are zero-padded on every platform.
 - `Store.add` without `overwrite` where the same file name is

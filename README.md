@@ -1,21 +1,67 @@
 # mjooln
 
-*Environmentally Friendly File Handling*
+*Self-describing identifiers and filesystem-native storage for
+local-first applications, data pipelines and AI agents.*
 
 [![PyPI](https://img.shields.io/pypi/v/mjooln.svg)](https://pypi.org/project/mjooln/)
 [![Python versions](https://img.shields.io/pypi/pyversions/mjooln.svg)](https://pypi.org/project/mjooln/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![pipeline status](https://gitlab.com/vemundaa/mjooln/badges/master/pipeline.svg)](https://gitlab.com/vemundaa/mjooln/-/commits/master)
 
-`mjooln` is a small, dependency-free Python toolbox for file and folder
-handling. Two ideas make it more than a `pathlib` wrapper:
+mjooln is built around two concepts:
 
-- **`Atom`** — an identifier that is unique, sortable, human-readable, and
-  can be found inside arbitrary text just by scanning for its shape.
-- **`AtomFolder`** — a folder with a persistent identity, so you can find it by
-  name from anywhere on disk without remembering its path.
-- **`Store`** — an atom folder with a configuration, that stores and
-  finds data by atom.
+- **`Atom`** — an immutable, self-describing identifier combining time,
+  semantic classification and identity into a single, human-readable
+  string. Atoms are chronologically sortable, suitable for filenames and
+  recognizable in arbitrary text.
+- **`Store`** — a filesystem-native storage system that organizes and
+  retrieves files by their Atom. The storage location is derived
+  directly from the identifier, without requiring a database or a
+  separate index.
+
+> **Atom gives information an identity. Store gives it a home.**
+
+## Example
+
+Store a file under a new atom, mention the atom in a note, and get the
+file back later from the note alone:
+
+```bash
+mjooln store create ~/reports
+atom=$(mjooln atom new reports__weekly)
+mjooln store add reports week52.csv --atom "$atom"
+echo "Data for week 52: [$atom]" >> notes.md
+
+# Later, in another process or on another day
+found=$(mjooln atom find notes.md)
+mjooln store get reports "$found" out/
+```
+
+The atom reads as time, way and space:
+
+```
+20261223T130841u713512Z___reports__weekly___A74962BB_6232_48FC_8B04_62BA111E3C9A
+```
+
+and the file lives at
+`~/reports/2026/12/23/reports/weekly/<atom>.csv`: plain files and
+folders, readable without mjooln. The same steps work from Python
+(see [Quickstart](#quickstart)). [`examples/end-to-end.sh`](examples/end-to-end.sh)
+runs the whole round trip, and CI runs it on every change.
+
+## When to use it
+
+- **Plain files are enough** when you name a few files yourself and
+  nothing else refers to them.
+- **mjooln helps** when files need an identity that other text can
+  point to (notes, logs, messages, agent output), when time order
+  matters, and when several processes add files without a service to
+  coordinate them.
+- **Add SQLite as an index** when queries on metadata dominate: by tag,
+  by value, or across many stores. A store looks files up only by atom
+  and lists them in time order. Keep a table keyed by atom next to it,
+  and rebuild it from the store whenever needed. The files stay the
+  source of truth; the index can be deleted and rebuilt.
 
 ## Install
 
@@ -29,7 +75,7 @@ Optional extras:
 pip install mjooln[encryption]    # AES file encryption
 pip install mjooln[hardware-key]  # FIDO2 Hardware Key Support
 pip install mjooln[yaml]          # YAML read/write for File
-pip install mjooln[all]           # All extras          
+pip install mjooln[all]           # All extras
 ```
 
 ## Quickstart
