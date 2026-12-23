@@ -1,4 +1,4 @@
-.PHONY: help sync test lint format typecheck typecheck-and-commit clean ensure-clean-git lint-and-commit ci-lint format-and-commit ci-format lft repl mr
+.PHONY: help sync test e2e lint format typecheck typecheck-and-commit clean ensure-clean-git lint-and-commit ci-lint format-and-commit ci-format lft repl mr
 
 ensure-clean-git:
 	@echo "Checking for clean git working tree..."
@@ -19,6 +19,7 @@ help:
 	@echo "  format-and-commit   - format then commit fixes if any (requires clean git tree)"
 	@echo "  ci-format           - check formatting (CI mode)"
 	@echo "  typecheck           - run mypy"
+	@echo "  e2e                 - run the end-to-end example (examples/end-to-end.sh)"
 	@echo "  typecheck-and-commit - run typecheck, then commit if any changes (requires clean git tree)"
 	@echo "  lft                 - run sync, lint-and-commit, format-and-commit, and typecheck-and-commit (dev convenience)"
 	@echo "  repl                - start an ipython session with mjooln pre-imported"
@@ -33,6 +34,9 @@ help:
 sync:
 	@echo "Syncing dependencies with uv..."
 	uv sync
+
+e2e:
+	uv run bash examples/end-to-end.sh
 
 repl:
 	uv run ipython -i scripts/_repl.py
