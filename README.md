@@ -137,6 +137,11 @@ replaced or deleted without a flag (`--overwrite`, `--move`,
 `--multiple`), and nothing prompts. `mjooln <noun> <verb> --help`
 lists the options.
 
+[`examples/end-to-end.sh`](examples/end-to-end.sh) runs the whole
+round trip: store a file under an atom, mention the atom in a note,
+find it there from another process and get the same bytes back. CI
+runs it against the built package.
+
 ## Modules
 
 - [`core`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/core/README.md)

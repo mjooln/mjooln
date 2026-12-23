@@ -69,6 +69,10 @@
   destructive actions need `--overwrite`, `--move` or `--multiple`.
   `store get` treats TARGET like `cp`: an existing folder or a path
   ending in `/` is a folder, anything else the file to write.
+- `examples/end-to-end.sh`: store a file under an atom, find the atom
+  in a Markdown note, get the same bytes back, each step a separate
+  process. Runs in CI against the built wheel (job `end-to-end`) and
+  in the test suite; `make e2e` runs it locally.
 
 ### Changed
 

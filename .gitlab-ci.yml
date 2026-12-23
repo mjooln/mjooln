@@ -29,6 +29,17 @@ test:
   script:
     - uv run pytest
 
+end-to-end:
+  stage: test
+  image: python:3
+  before_script:
+    - pip install "uv==0.14.0"
+  script:
+    # The built wheel in a fresh environment, not the source tree
+    - uv build --wheel --out-dir /tmp/dist
+    - python -m venv /tmp/e2e
+    - /tmp/e2e/bin/pip install /tmp/dist/*.whl
+    - PATH="/tmp/e2e/bin:$PATH" bash examples/end-to-end.sh
 
 testpypi deploy:
   stage: testpypi deploy
