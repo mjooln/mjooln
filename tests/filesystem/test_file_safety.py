@@ -302,3 +302,79 @@ class TestNoFollowOpen:
         kwargs = {"stub": "y"} if verb == "copy" else {}
         with pytest.raises(FileError, match="symbolic link"):
             getattr(fi, verb)(*args, **kwargs)
+
+
+def _competitor(monkeypatch, content: str):
+    """After the existence check in copy/move, another writer creates the
+    target: simulates two writers racing for the same name."""
+    original = File._prepare_target
+
+    def racing(self, new_file, overwrite):
+        original(self, new_file, overwrite)
+        with open(new_file, "w") as f:
+            f.write(content)
+
+    monkeypatch.setattr(File, "_prepare_target", racing)
+
+
+class TestExclusiveCreate:
+    @pytest.mark.parametrize("verb", ["copy", "move"])
+    def test_racing_writer_wins_and_is_kept(self, tmp_path, monkeypatch, verb):
+        src = File(str(tmp_path / "a.txt"))
+        src.write("mine")
+        target = tmp_path / "out" / "a.txt"
+        _competitor(monkeypatch, "theirs")
+        with pytest.raises(FileError, match="exists"):
+            getattr(src, verb)(str(target))
+        assert target.read_text() == "theirs"
+        assert src.read() == "mine"
+        assert sorted(os.listdir(target.parent)) == ["a.txt"]
+
+    def test_existing_dangling_link_is_not_replaced(self, tmp_path):
+        dst = tmp_path / "dst"
+        dst.mkdir()
+        (dst / "a.txt").symlink_to(str(tmp_path / "missing"))
+        src = File(str(tmp_path / "a.txt"))
+        src.write("new")
+        with pytest.raises(FileError, match="exists"):
+            src.copy(folder=str(dst))
+        assert os.path.islink(dst / "a.txt")
+
+    def test_falls_back_without_hard_links(self, tmp_path, monkeypatch):
+        def no_link(*args, **kwargs):
+            raise PermissionError(1, "Operation not permitted")
+
+        monkeypatch.setattr(os, "link", no_link)
+        src = File(str(tmp_path / "a.txt"))
+        src.write("mine")
+        out = src.copy(str(tmp_path / "out" / "a.txt"))
+        assert out.read() == "mine"
+        with pytest.raises(FileError, match="exists"):
+            src.copy(str(out))
+        moved = src.move(str(tmp_path / "out" / "b.txt"))
+        assert moved.read() == "mine" and not src.exists()
+        assert sorted(os.listdir(tmp_path / "out")) == ["a.txt", "b.txt"]
+
+
+class TestWriteModes:
+    @pytest.mark.parametrize("tool", ["gz", "bz2", "xz"])
+    def test_compressed_append_keeps_earlier_content(self, tmp_path, tool):
+        fi = File(str(tmp_path / f"log.txt.{tool}"))
+        fi.write("one\n")
+        fi.write("two\n", mode="a")
+        assert fi.read() == "one\ntwo\n"
+
+    @pytest.mark.parametrize("tool", ["gz", "bz2", "xz"])
+    def test_compressed_write_replaces(self, tmp_path, tool):
+        fi = File(str(tmp_path / f"log.txt.{tool}"))
+        fi.write("one\n")
+        fi.write("two\n")
+        assert fi.read() == "two\n"
+
+    def test_encrypted_append_raises_and_keeps_content(self, tmp_path):
+        key = Cipher.generate_key()
+        fi = File(str(tmp_path / "secret.txt.mjc"))
+        fi.write("one", key=key)
+        with pytest.raises(FileError, match="append"):
+            fi.write("two", mode="a", key=key)
+        assert fi.read(key=key) == "one"
