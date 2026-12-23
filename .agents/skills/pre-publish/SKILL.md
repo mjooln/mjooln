@@ -43,10 +43,11 @@ expect at the top level, and that `__all__` matches the imports.
 Cross-check against the modules:
 - `core/`: Atom, Toml, and the exception hierarchy (`MjoolnException`,
   `CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
-  `AtomFolderError`)
+  `AtomFolderError`, `StoreError`)
 - `filesystem/`: Path, Folder, File, AtomFile, AtomFolder, Serializer,
   Compressor
 - `encryption/`: Cipher, MasterKey, KeyFile
+- `store/`: Store
 
 Check that each new exception class in `core/exception.py` is exported
 and covered by `tests/core/test_exception.py`. Flag anything exported

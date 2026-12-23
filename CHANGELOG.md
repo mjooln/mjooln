@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.21.0]
+
 ### Breaking changes
 
 - `AtomStore` is renamed `Store`, `AtomStoreConfig` `StoreConfig` and
@@ -78,7 +80,8 @@
 
 - README leads with `Atom` and `Store`, a short example, and when to
   use mjooln (plain files, SQLite as a rebuildable index). The package
-  description is the new tagline.
+  description is the new tagline. README links are absolute, so they
+  work on PyPI.
 - `Store` takes its time folder names from the atom's time string,
   so years below 1000 are zero-padded on every platform.
 - `Store.add` without `overwrite` where the same file name is
