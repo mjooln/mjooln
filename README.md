@@ -5,7 +5,7 @@ local-first applications, data pipelines and AI agents.*
 
 [![PyPI](https://img.shields.io/pypi/v/mjooln.svg)](https://pypi.org/project/mjooln/)
 [![Python versions](https://img.shields.io/pypi/pyversions/mjooln.svg)](https://pypi.org/project/mjooln/)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://gitlab.com/vemundaa/mjooln/-/blob/master/LICENSE)
 [![pipeline status](https://gitlab.com/vemundaa/mjooln/badges/master/pipeline.svg)](https://gitlab.com/vemundaa/mjooln/-/commits/master)
 
 > **Atom** gives information an identity.
@@ -68,7 +68,7 @@ found=$(mjooln atom find week52.md)
 mjooln store get reports "$found" out/
 ```
 
-The [end-to-end example](examples/end-to-end.sh) creates its own sample
+The [end-to-end example](https://gitlab.com/vemundaa/mjooln/-/blob/master/examples/end-to-end.sh) creates its own sample
 data and verifies that the retrieved file matches the original byte for
 byte. For the Python API, see the [Quickstart](#quickstart).
 
@@ -122,7 +122,7 @@ Atom.find_one(f"my_file.{a}.json.gz")  # == a
 Atom.parse(str(a))                     # == a
 ```
 
-The format is specified in [`spec/atom.md`](spec/atom.md).
+The format is specified in [`spec/atom.md`](https://gitlab.com/vemundaa/mjooln/-/blob/master/spec/atom.md).
 
 ### `AtomFolder`: a folder you can find by name, from anywhere
 
@@ -203,7 +203,7 @@ replaced or deleted without a flag (`--overwrite`, `--move`,
 `--multiple`), and nothing prompts. `mjooln <noun> <verb> --help`
 lists the options.
 
-[`examples/end-to-end.sh`](examples/end-to-end.sh) runs the whole
+[`examples/end-to-end.sh`](https://gitlab.com/vemundaa/mjooln/-/blob/master/examples/end-to-end.sh) runs the whole
 round trip: store a file under an atom, mention the atom in a note,
 find it there from another process and get the same bytes back. CI
 runs it against the built package.
@@ -219,9 +219,9 @@ runs it against the built package.
 - [`store`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/store/README.md)
   — `Store`
 
-See [`docs/PRINCIPLES.md`](docs/PRINCIPLES.md) for the design rationale
+See [`docs/PRINCIPLES.md`](https://gitlab.com/vemundaa/mjooln/-/blob/master/docs/PRINCIPLES.md) for the design rationale
 behind the project.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](https://gitlab.com/vemundaa/mjooln/-/blob/master/LICENSE).
