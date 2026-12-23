@@ -107,15 +107,35 @@ list(fo.atom_files())  # -> [AtomFile(...)]
 ### `Store`: add files, get them back by atom
 
 ```python
-from mjooln import Store
+from mjooln import Atom, Store
 
-store = Store.create("~/projects/notes")             # depth="day" by default
-stored = store.add("~/inbox/draft.md", "notes__daily")  # copy in; a way makes a new atom
+store = Store.create("~/projects/notes")                     # depth="day" by default
+stored = store.add("~/inbox/draft.md", Atom("notes__daily"))  # copy in under a new atom
 store.get(stored.atom, "~/outbox")                      # copy out (move=True to move)
 list(store)        # [atom], in time order
 
 Store.named("notes")  # find it by name later, from anywhere
 ```
+
+### Command line
+
+The same verbs from a terminal, as `mjooln <noun> <verb>`:
+
+```bash
+mjooln store create ~/projects/notes          # prints the store folder
+atom=$(mjooln atom new notes__daily)          # a new atom
+mjooln store add notes ~/inbox/draft.md --atom "$atom"
+mjooln store list notes                       # atoms, in time order
+mjooln atom find todo.md | mjooln atom parse  # atoms in a file, with their parts
+mjooln store get notes "$atom" ~/outbox/      # copy out (--move to move)
+```
+
+A store is named by its way (`notes`) or by a path (`./notes`, `~/x`).
+Results go to stdout one per line (`--json` for JSON lines), messages
+to stderr. Exit codes: 0 success, 1 failure, 2 usage error. Nothing is
+replaced or deleted without a flag (`--overwrite`, `--move`,
+`--multiple`), and nothing prompts. `mjooln <noun> <verb> --help`
+lists the options.
 
 ## Modules
 

@@ -59,6 +59,17 @@
   `FolderError`, `FileError`, `AtomFolderError`). Methods that take a
   folder or a path string keep accepting both.
 
+### Added
+
+- Command line interface `mjooln` (entry point `mjooln.cli:main`),
+  grammar `mjooln <noun> <verb>`: `atom new|parse|find` and
+  `store create|search|add|list|get|remove`. A store is given by way or
+  by path. Results on stdout one per line, `--json` for JSON lines;
+  logs and errors on stderr; exit codes 0/1/2; never interactive;
+  destructive actions need `--overwrite`, `--move` or `--multiple`.
+  `store get` treats TARGET like `cp`: an existing folder or a path
+  ending in `/` is a folder, anything else the file to write.
+
 ### Changed
 
 - `Store` takes its time folder names from the atom's time string,
@@ -70,6 +81,8 @@
 
 ### Fixed
 
+- README and store README: the `Store` examples passed a way to `add`, which takes an
+  atom.
 - `File.copy` and `File.move` without `overwrite` create the target
   exclusively (hard link, or an exclusive create where hard links are not
   supported). Two concurrent writers to the same name, including two
