@@ -1,6 +1,6 @@
 # `mjooln.store`
 
-## `AtomStore`
+## `Store`
 
 A file store: files are added and got by atom. The store's name is its
 way. It holds an `AtomFolder` (`store.folder`) rather than being one, so
@@ -8,17 +8,17 @@ a store is not a path. The store does not read files: no parsing,
 compression or encryption.
 
 ```python
-from mjooln import AtomStore
+from mjooln import Store
 
-store = AtomStore.make("~/data/notes")              # way 'notes', depth 'day'
-AtomStore.make("~/data/ticks", way="ticks", depth="minute")
+store = Store.make("~/data/notes")              # way 'notes', depth 'day'
+Store.make("~/data/ticks", way="ticks", depth="minute")
 
-AtomStore.named("notes")       # resolve by way; None if unknown
-AtomStore.search("~/data")     # all stores under a root (other atom folders skipped)
-AtomStore("~/data/notes")      # open directly
+Store.named("notes")       # resolve by way; None if unknown
+Store.search("~/data")     # all stores under a root (other atom folders skipped)
+Store("~/data/notes")      # open directly
 ```
 
-`AtomStore.named()` and `AtomStore()` raise `AtomStoreError` if the way
+`Store.named()` and `Store()` raise `StoreError` if the way
 or folder is an atom folder that is not a store. `AtomFolder.search()`
 and `AtomFolder.get()` still return stores, as plain `AtomFolder`.
 
@@ -65,7 +65,7 @@ store.remove(atom, multiple=True)  # every file with the atom
 ```
 
 - `add` returns the stored `AtomFile`. Without an `atom` argument, the
-  file's stub must be an atom. It raises `AtomStoreError` if the file is
+  file's stub must be an atom. It raises `StoreError` if the file is
   missing, a symbolic link, or already inside the store (links
   resolved), there is no atom, or the atom is already stored (under any extension). `overwrite=True` only replaces a stored file with the same
   name: if the atom is stored under other extensions, `add` raises, and
@@ -75,12 +75,12 @@ store.remove(atom, multiple=True)  # every file with the atom
   file under an atom's name. A failed add leaves no folders behind.
 - `get` puts files into the *target* folder (created if missing) under
   their stored names. The target folder must be trusted: a symlinked
-  target folder is followed. It raises `AtomStoreError` if the atom is not
+  target folder is followed. It raises `StoreError` if the atom is not
   stored, or if several files share it (for example `x.md` and `x.txt`)
   and `multiple` is False, or if the target is the store folder or inside
   it (links resolved); `FileError` if the target file exists.
 - `remove` deletes the file with the atom and any folders left empty.
-  Like `get`, it raises `AtomStoreError` if the atom is not stored, or if
+  Like `get`, it raises `StoreError` if the atom is not stored, or if
   several files share it and `multiple` is False.
 - Atoms can be given as `Atom` or as the full atom string.
 

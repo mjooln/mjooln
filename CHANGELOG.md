@@ -4,6 +4,9 @@
 
 ### Breaking changes
 
+- `AtomStore` is renamed `Store`, `AtomStoreConfig` `StoreConfig` and
+  `AtomStoreError` `StoreError`; the module is `mjooln.store.store`. No
+  alias is kept. Stores on disk are unchanged.
 - `Atom` is strict, specified in `spec/atom.md` with shared test cases in
   `spec/atom.json`. Atoms written by earlier versions with a short time,
   the `ZS` marker or a custom space are not read.
@@ -29,7 +32,7 @@
     `_default_space` and the `_coerce_*` methods.
   - `Atom` raises `AtomError` (a `ValueError`) for invalid values and
     `TypeError` for wrong types.
-- `AtomFile.new` and `AtomStore` methods take an `Atom` or a complete
+- `AtomFile.new` and `Store` methods take an `Atom` or a complete
   atom string; a way string no longer makes a new atom.
 - `Path`, `Folder`, `File`, `AtomFile` and `AtomFolder` raise when given
   an instance of the same class (`File(existing_file)`), instead of
@@ -41,19 +44,19 @@
 
 ### Changed
 
-- `AtomStore` takes its time folder names from the atom's time string,
+- `Store` takes its time folder names from the atom's time string,
   so years below 1000 are zero-padded on every platform.
-- `AtomStore.add` without `overwrite` where the same file name is
+- `Store.add` without `overwrite` where the same file name is
   already stored: identical content returns the stored file with a
   warning (a retry; the source is kept, also with `move=True`);
-  different content raises `AtomStoreError`.
+  different content raises `StoreError`.
 
 ### Fixed
 
 - `File.copy` and `File.move` without `overwrite` create the target
   exclusively (hard link, or an exclusive create where hard links are not
   supported). Two concurrent writers to the same name, including two
-  `AtomStore.add` calls for the same atom, no longer both succeed: exactly
+  `Store.add` calls for the same atom, no longer both succeed: exactly
   one writes, and the other's source is kept. A symbolic link at the
   target counts as taken.
 - Writing a compressed file with `mode="a"` appends instead of replacing

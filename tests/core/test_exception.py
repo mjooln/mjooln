@@ -6,7 +6,7 @@ import pytest
 from mjooln.core.exception import (
     AtomError,
     AtomFolderError,
-    AtomStoreError,
+    StoreError,
     CipherError,
     FileError,
     FolderError,
@@ -23,7 +23,7 @@ def test_value_error_exceptions_are_catchable_as_value_error(exc_type):
 
 @pytest.mark.parametrize(
     "exc_type",
-    [PathError, FolderError, FileError, AtomFolderError, AtomStoreError],
+    [PathError, FolderError, FileError, AtomFolderError, StoreError],
 )
 def test_os_error_exceptions_are_catchable_as_os_error(exc_type):
     with pytest.raises(OSError):
@@ -39,7 +39,7 @@ def test_os_error_exceptions_are_catchable_as_os_error(exc_type):
         FolderError,
         FileError,
         AtomFolderError,
-        AtomStoreError,
+        StoreError,
     ],
 )
 def test_all_custom_exceptions_are_catchable_as_mjooln_exception(exc_type):

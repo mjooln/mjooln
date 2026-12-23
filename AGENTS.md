@@ -34,7 +34,7 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 `src/mjooln/__init__.py`. Version is `0.20.0`; license is Apache-2.0; requires Python >= 3.11.
 
 Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`,
-`AtomStore`. Support/
+`Store`. Support/
 advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
 `Toml`, and the exception hierarchy. `Path` is exported (it's the base of
 `File`/`Folder`) but is internal plumbing, not part of the primary API.
@@ -49,7 +49,7 @@ before changing a module; this file only holds the map and the invariants.
 - `encryption/` ([README](src/mjooln/encryption/README.md)) -- `Cipher`,
   `MasterKey`, `KeyFile`, FIDO2 hardware helpers. See the `encryption-dev`
   skill before changing it.
-- `store/` ([README](src/mjooln/store/README.md)) -- `AtomStore`: a
+- `store/` ([README](src/mjooln/store/README.md)) -- `Store`: a
   file store keyed by atom, laid out as `<YYYY>/<MM>/<DD>[/...]/<strand>/
   .../<atom>[.<ext>...]`. Holds its atom folder by composition (a store
   is not a path); its JSON config revisions live in the `.atom` registry.
@@ -112,7 +112,7 @@ task; if a change seems to need it, stop and ask the maintainer:
   folder handling)
 - the exception structure (one class per module, builtin bases)
 - the "no extension means empty" `AtomFile` rule
-- the `AtomStore` layout and file rules (fixed depth, no time
+- the `Store` layout and file rules (fixed depth, no time
   navigation or index, `multiple=True` for several files per atom)
 
 ### Optional dependencies

@@ -6,14 +6,14 @@ from datetime import datetime, timezone
 
 import pytest
 
-from mjooln import Atom, AtomStore, File
+from mjooln import Atom, Store, File
 
 T = datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc)
 
 
 @pytest.fixture
 def store(folder):
-    return AtomStore.make(folder)
+    return Store.make(folder)
 
 
 def at(day: int, hour: int = 12) -> datetime:

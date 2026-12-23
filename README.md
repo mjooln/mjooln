@@ -14,7 +14,7 @@ handling. Two ideas make it more than a `pathlib` wrapper:
   can be found inside arbitrary text just by scanning for its shape.
 - **`AtomFolder`** — a folder with a persistent identity, so you can find it by
   name from anywhere on disk without remembering its path.
-- **`AtomStore`** — an atom folder with a configuration, that stores and
+- **`Store`** — an atom folder with a configuration, that stores and
   finds data by atom.
 
 ## Install
@@ -104,17 +104,17 @@ fi.extensions    # ['json']
 list(fo.atom_files())  # -> [AtomFile(...)]
 ```
 
-### `AtomStore`: add files, get them back by atom
+### `Store`: add files, get them back by atom
 
 ```python
-from mjooln import AtomStore
+from mjooln import Store
 
-store = AtomStore.make("~/projects/notes")             # depth="day" by default
+store = Store.make("~/projects/notes")             # depth="day" by default
 stored = store.add("~/inbox/draft.md", "notes__daily")  # copy in; a way makes a new atom
 store.get(stored.atom, "~/outbox")                      # copy out (move=True to move)
 list(store)        # [atom], in time order
 
-AtomStore.named("notes")  # find it by name later, from anywhere
+Store.named("notes")  # find it by name later, from anywhere
 ```
 
 ## Modules
@@ -126,7 +126,7 @@ AtomStore.named("notes")  # find it by name later, from anywhere
 - [`encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md)
   — `Cipher`, `MasterKey`, `KeyFile` (optional, `pip install mjooln[encryption]`)
 - [`store`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/store/README.md)
-  — `AtomStore`
+  — `Store`
 
 See [`docs/PRINCIPLES.md`](docs/PRINCIPLES.md) for the design rationale
 behind the project.

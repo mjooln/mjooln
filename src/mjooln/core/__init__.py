@@ -9,7 +9,7 @@ from .exception import (
     FolderError,
     FileError,
     AtomFolderError,
-    AtomStoreError,
+    StoreError,
 )
 
 from .atom import Atom
@@ -19,7 +19,7 @@ __all__ = [
     "MjoolnException",
     "CipherError",
     "AtomFolderError",
-    "AtomStoreError",
+    "StoreError",
     "AtomError",
     "PathError",
     "FolderError",
