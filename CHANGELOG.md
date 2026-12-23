@@ -31,6 +31,13 @@
     `TypeError` for wrong types.
 - `AtomFile.new` and `AtomStore` methods take an `Atom` or a complete
   atom string; a way string no longer makes a new atom.
+- `Path`, `Folder`, `File`, `AtomFile` and `AtomFolder` raise when given
+  an instance of the same class (`File(existing_file)`), instead of
+  returning it. Pass the object itself, or `str()` of it to build a new
+  one. An instance of another class still converts (`File(atom_file)`,
+  `Path(folder)`). The error is the class's own (`PathError`,
+  `FolderError`, `FileError`, `AtomFolderError`). Methods that take a
+  folder or a path string keep accepting both.
 
 ### Changed
 

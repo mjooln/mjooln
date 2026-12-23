@@ -21,6 +21,7 @@ class Folder(Path):
     recursive operations."""
 
     _logger = logging.getLogger(f"{__name__}.Folder")
+    _error: type[OSError] = FolderError
 
     @classmethod
     def temp(cls, prefix: str = "mjooln_", suffix: str = "") -> "Folder":
@@ -60,7 +61,7 @@ class Folder(Path):
         """Return this folder's path relative to *other*. Raises
         FolderError if this folder is not ``other`` or a descendant of
         it (a true path-boundary check, not a string prefix check)."""
-        other = Folder(other)
+        other = Folder._from(other)
         if self == other:
             return ""
         common = os.path.commonpath([str(self), str(other)])

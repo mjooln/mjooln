@@ -5,17 +5,24 @@
 for Folder and File."""
 
 from datetime import datetime, timezone
+from typing import Self
 
 import glob
 import os
 import sys
 
+from mjooln.core import PathError
+
 
 class Path(str):
     """A ``str`` subclass wrapping a normalized, absolute path: ``~`` is
     expanded and relative paths are resolved, both at construction time.
-    Supports the glass pattern: ``Path(existing_path)`` returns the same
-    instance unchanged."""
+    Constructing from an instance of the same class raises:
+    ``Path(existing_path)`` is an error, ``Path(str(existing_path))``
+    is not. An instance of another class converts, e.g.
+    ``Path(folder)`` or ``File(atom_file)``."""
+
+    _error: type[OSError] = PathError
 
     LINUX = "linux"
     WINDOWS = "windows"
@@ -28,10 +35,19 @@ class Path(str):
             return cls.LINUX if "linux" in sys.platform else cls.OSX
         return cls.WINDOWS
 
+    @classmethod
+    def _from(cls, value: "Self | str") -> Self:
+        """*value* itself if it is already an instance (of this class or a
+        subclass), else a new instance from it. For internal use, where a
+        parameter takes an instance or a str."""
+        return value if isinstance(value, cls) else cls(value)
+
     def __new__(cls, *args, **kwargs):
-        # Handle Path instances (glass pattern)
-        if len(args) == 1 and isinstance(args[0], cls):
-            return args[0]
+        if len(args) == 1 and type(args[0]) is cls:
+            article = "an" if cls.__name__[0] in "AEIOU" else "a"
+            raise cls._error(
+                f"Already {article} {cls.__name__}: {args[0]!r}. Use it as is."
+            )
 
         if None in args:
             raise ValueError("Invalid argument None")

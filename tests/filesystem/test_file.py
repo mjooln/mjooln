@@ -12,10 +12,14 @@ class TestFileCreation:
         fi = File(str(tmp_path / "test.txt"))
         assert isinstance(fi, File)
 
-    def test_glass_pattern(self, tmp_path):
+    def test_existing_file_raises(self, tmp_path):
+        fi = File(str(tmp_path / "test.txt"))
+        with pytest.raises(FileError, match="Already a File"):
+            File(fi)
+
+    def test_from_string_of_existing_file(self, tmp_path):
         fi1 = File(str(tmp_path / "test.txt"))
-        fi2 = File(fi1)
-        assert fi1 is fi2
+        assert File(str(fi1)) == fi1
 
     def test_no_args_raises(self):
         with pytest.raises(FileError):

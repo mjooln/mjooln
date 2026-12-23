@@ -75,6 +75,17 @@ class TestAtomFileMatches:
 
 
 class TestAtomFileNew:
+    def test_existing_atom_file_raises(self, folder):
+        fi = AtomFile.new(folder, Atom("sensor"), "csv")
+        with pytest.raises(FileError, match="Already an AtomFile"):
+            AtomFile(fi)
+
+    def test_file_converts_to_atom_file_and_back(self, folder):
+        fi = AtomFile.new(folder, Atom("sensor"), "csv")
+        plain = File(fi)
+        assert type(plain) is File
+        assert type(AtomFile(plain)) is AtomFile
+
     def test_new_bare(self, folder):
         a = Atom("sensor")
         fi = AtomFile.new(folder, a)

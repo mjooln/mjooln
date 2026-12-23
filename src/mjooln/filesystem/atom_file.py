@@ -29,8 +29,6 @@ class AtomFile(File):
     """
 
     def __new__(cls, *args, **kwargs) -> "AtomFile":
-        if len(args) == 1 and isinstance(args[0], cls):
-            return args[0]  # type: ignore[return-value]
         self = super().__new__(cls, *args, **kwargs)
         if not cls.matches(self.name):
             raise FileError(
@@ -74,4 +72,4 @@ class AtomFile(File):
         """A move or copy stays an AtomFile if the new stub is an atom."""
         if self.matches(path.name):
             return AtomFile(path)
-        return File(path)
+        return path
