@@ -99,7 +99,7 @@ class TestAtomFolderOpen:
         folder.create()
         s = AtomFolder.make(folder)
         assert isinstance(s, Folder)
-        assert s == Folder(folder)
+        assert s == folder
 
     def test_store_lists_like_folder_and_ignores_marker(self, root):
         folder = root / "my_store"
@@ -118,7 +118,7 @@ class TestAtomFolderGetAndSearch:
 
         found = AtomFolder.get("my_store")
         assert found is not None
-        assert found == Folder(folder)
+        assert found == folder
 
     def test_get_unknown_way_returns_none(self):
         assert AtomFolder.get("does_not_exist") is None
@@ -344,7 +344,7 @@ class TestAtomFolderWay:
 
         found = AtomFolder.get("my_tag")
         assert found is not None
-        assert found == Folder(folder)
+        assert found == folder
         assert AtomFolder.get("my_store") is None
 
     def test_custom_way_collision(self, root, tmp_path):
@@ -468,6 +468,10 @@ class TestAtomFolderWriteConfig:
         folder.create()
         return AtomFolder.make(folder)
 
+    def test_existing_atom_folder_raises(self, af):
+        with pytest.raises(AtomFolderError, match="Already an AtomFolder"):
+            AtomFolder(af)
+
     def test_no_config_initially(self, af):
         assert af.config_file is None
 
@@ -480,7 +484,7 @@ class TestAtomFolderWriteConfig:
         assert af.atom.way == before.way
         assert af.atom.space == before.space
         assert af.atom.time > before.time
-        assert AtomFolder(af).atom == af.atom
+        assert AtomFolder(str(af)).atom == af.atom
 
     def test_write_config_does_not_touch_central_registry(self, af):
         central = AtomFolder._central_registry(af.way)
@@ -525,7 +529,7 @@ class TestAtomFolderConfigApi:
         af.write_config("json", '{"a": 1}')
         af.write_config("json", '{"a": 2}')
         assert af.read_config() == '{"a": 2}'
-        assert AtomFolder(af).read_config() == '{"a": 2}'
+        assert AtomFolder(str(af)).read_config() == '{"a": 2}'
 
     def test_latest_wins_across_extensions(self, af):
         af.write_config("toml", "a = 1\n")

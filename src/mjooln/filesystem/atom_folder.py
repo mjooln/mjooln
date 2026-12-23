@@ -57,6 +57,7 @@ class AtomFolder(Folder):
     """
 
     WORD = "atom"
+    _error: type[OSError] = AtomFolderError
     _MARKER = "." + WORD
     _MAX_REGISTRY_FILES = 10
     _PATH_EXTENSION = "path"
@@ -352,7 +353,7 @@ class AtomFolder(Folder):
         doesn't exist, FileExistsError if *folder* is already an atom
         folder, and AtomFolderError if *way* is invalid or registered to
         another atom folder that still exists."""
-        folder = Folder(folder)
+        folder = Folder._from(folder)
         if way is None:
             way = folder.name
         if not folder.parent.exists():
@@ -482,7 +483,7 @@ class AtomFolder(Folder):
         one with ``AtomFolder(path)`` does that)."""
         if root is None:
             root = Folder.home()
-        root = Folder(root)
+        root = Folder._from(root)
         _logger.debug(f"Searching for atom folders in {root}")
         atom_folders = []
         for dirpath, dirnames, _ in os.walk(str(root), topdown=True):

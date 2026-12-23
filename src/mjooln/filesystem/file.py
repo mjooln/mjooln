@@ -53,6 +53,7 @@ class File(Path):
     """
 
     _logger = logging.getLogger(f"{__name__}.File")
+    _error: type[OSError] = FileError
 
     @classmethod
     def at_home(cls, name: str):
@@ -94,15 +95,11 @@ class File(Path):
         raise FileError("key or password missing")
 
     def __new__(cls, *args, **kwargs) -> "File":
-        """Create a new File instance (glass pattern: an existing File is
-        returned unchanged)."""
+        """Create a new File instance. Raises FileError if given an
+        existing File."""
         # Handle empty args - not typical for File but for consistency
         if not args:
             raise FileError("File requires a name or path argument")
-
-        # Glass pattern - if already a File instance, return it
-        if len(args) == 1 and isinstance(args[0], cls):
-            return args[0]  # type: ignore[return-value]
 
         # Let the parent Path class handle the rest
         self = super().__new__(cls, *args, **kwargs)
@@ -401,7 +398,7 @@ class File(Path):
         name = ".".join([stub, *extensions])
         if hidden:
             name = "." + name
-        return cls(Folder(folder).file(name))
+        return cls(str(Folder._from(folder).file(name)))
 
     def _with_parts(
         self,
@@ -419,7 +416,7 @@ class File(Path):
                 f"Target is a folder, not a file path: {base}. Give the "
                 f"full file path, or use folder="
             )
-        new_folder = Folder(folder) if folder is not None else base.folder
+        new_folder = Folder._from(folder) if folder is not None else base.folder
         new_stub = str(stub) if stub is not None else base.stub
         new_exts = (
             list(extensions) if extensions is not None else base.extensions
@@ -430,7 +427,7 @@ class File(Path):
     def _same_kind(self, path: "File") -> "File":
         """Wrap a move/copy result. Subclasses keep their own type when
         the new name allows it."""
-        return File(path)
+        return path
 
     def _prepare_target(self, new_file: "File", overwrite: bool) -> None:
         if not self.exists():
@@ -629,7 +626,7 @@ class File(Path):
         new_file._replace_with(write, mode_source=self)
         if delete_original:
             self.delete()
-        return File(new_file)
+        return new_file
 
     def encrypt(
         self,
@@ -675,8 +672,8 @@ class File(Path):
 
         self._refuse_link("decrypt")
         self._logger.debug(f"Decrypt file: {self}")
-        decrypted_file = File(
-            self.folder.file(self.name.removesuffix("." + Cipher.EXTENSION))
+        decrypted_file = self.folder.file(
+            self.name.removesuffix("." + Cipher.EXTENSION)
         )
         with self._open_source("decrypt") as src:
             decrypted = self._cipher_decrypt(src.read(), key=key)

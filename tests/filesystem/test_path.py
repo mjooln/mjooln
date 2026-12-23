@@ -5,7 +5,10 @@ import os
 from datetime import datetime, timezone
 
 
+import pytest
+
 from mjooln import Path, Folder, File
+from mjooln.core import FolderError, PathError
 
 
 class TestPathCreation:
@@ -23,10 +26,25 @@ class TestPathCreation:
         assert not str(p).startswith("~")
         assert str(p).startswith(os.path.expanduser("~"))
 
-    def test_glass_pattern(self, tmp_path):
+    def test_existing_path_raises(self, tmp_path):
+        p = Path(str(tmp_path))
+        with pytest.raises(PathError, match="Already a Path"):
+            Path(p)
+
+    def test_from_string_of_existing_path(self, tmp_path):
         p1 = Path(str(tmp_path))
-        p2 = Path(p1)
-        assert p1 is p2
+        p2 = Path(str(p1))
+        assert p1 == p2 and p1 is not p2
+
+    def test_from_subclass_converts(self, tmp_path):
+        p = Path(Folder(str(tmp_path)))
+        assert type(p) is Path
+        assert p == str(tmp_path)
+
+    def test_existing_folder_raises(self, tmp_path):
+        fo = Folder(str(tmp_path))
+        with pytest.raises(FolderError, match="Already a Folder"):
+            Folder(fo)
 
     def test_no_args_gives_cwd(self):
         p = Path()

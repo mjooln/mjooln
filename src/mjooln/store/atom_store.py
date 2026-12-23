@@ -340,7 +340,7 @@ class AtomStore:
         With *multiple*, returns a list of all of them. Raises
         AtomStoreError if *target* is the store folder or inside it, and
         FileError if a file with the same name exists in *target*."""
-        folder = Folder(target)
+        folder = Folder._from(target)
         if self._contains(folder):
             raise AtomStoreError(
                 f"Target is inside the store {self}: {folder}. Get files "
