@@ -3,6 +3,7 @@
 
 """AtomStore: a file store keyed by atom, laid out by time and strands."""
 
+import filecmp
 import json
 import logging
 import os
@@ -10,7 +11,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from mjooln.core import Atom, AtomStoreError
+from mjooln.core import Atom, AtomStoreError, FileError
 from mjooln.filesystem import AtomFile, AtomFolder, File, Folder
 
 _logger = logging.getLogger(__name__)
@@ -275,9 +276,12 @@ class AtomStore:
         the stored file. The atom is *atom* if given (an Atom or a complete
         atom string), else the file's stub, which must then be an atom. The file's extensions are kept. Raises
         AtomStoreError if the file does not exist, is inside the store
-        already, there is no atom, or the atom is already stored and
-        *overwrite* is False; AtomError if *atom* is a string that is not
-        an atom. *overwrite* only replaces a stored file with the same name (same extensions):
+        already, or there is no atom; AtomError if *atom* is a string
+        that is not an atom. If the same file name is already stored and
+        *overwrite* is False: identical content returns the stored file
+        and logs a warning (a retry; the source is kept, also with
+        *move*), different content raises AtomStoreError. This holds for
+        concurrent writers too: exactly one writes. *overwrite* only replaces a stored file with the same name (same extensions):
         if the atom is stored under other extensions, it raises, and the
         atom must be removed first. The file is written through a
         temporary file, so a crash never leaves a partial file under the
@@ -311,20 +315,41 @@ class AtomStore:
                 f"{others}. Use remove() first to replace them."
             )
         if existing and not overwrite:
-            raise AtomStoreError(
-                f"Already stored in {self}: {atom}. Use overwrite=True to "
-                f"replace."
-            )
+            return self._already_stored(source, target, atom)
         try:
             if move:
                 source.move(target, overwrite=overwrite)
             else:
                 source.copy(target, overwrite=overwrite)
+        except FileError:
+            if overwrite or not target.exists():
+                self._prune_folders(target.folder)
+                raise
+            # Another writer stored it between the check and the write
+            return self._already_stored(source, target, atom)
         except BaseException:
             self._prune_folders(target.folder)
             raise
         _logger.debug(f"Added {atom} to {self}")
         return AtomFile(target)
+
+    def _already_stored(
+        self, source: File, target: File, atom: Atom
+    ) -> AtomFile:
+        """*target* exists and is not to be overwritten: return it if it
+        holds the same bytes as *source* (a retry; logged as a warning,
+        and *source* is kept even when moving), else raise."""
+        if filecmp.cmp(source, target, shallow=False):
+            _logger.warning(
+                f"Already stored in {self} with identical content: {atom}. "
+                f"Kept the stored file; the source is not moved or removed: "
+                f"{source}"
+            )
+            return AtomFile(target)
+        raise AtomStoreError(
+            f"Already stored in {self} with different content: {atom}. "
+            f"Use overwrite=True to replace."
+        )
 
     def get(
         self,

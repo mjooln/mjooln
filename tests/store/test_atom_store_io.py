@@ -3,12 +3,15 @@
 
 import os
 import shutil
+import threading
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from mjooln import Atom, AtomFile, AtomStore, File, Folder
 from mjooln.core import AtomError, AtomStoreError, FileError
+
+from tests.filesystem.test_file_safety import _competitor
 
 T = datetime(2026, 12, 31, 23, 59, 58, 123456, tzinfo=timezone.utc)
 
@@ -151,6 +154,69 @@ class TestAdd:
         store.add(src("a.txt", "1"), atom)
         with pytest.raises(AtomStoreError, match="Already stored"):
             store.add(src("b.txt", "2"), atom)
+
+    def test_identical_retry_warns_and_succeeds(self, store, src, caplog):
+        atom = Atom("a", time=T)
+        first = store.add(src("a.txt", "same"), atom)
+        source = src("b.txt", "same")
+        with caplog.at_level("WARNING"):
+            again = store.add(source, atom)
+        assert again == first and again.read() == "same"
+        assert "identical" in caplog.text
+        assert source.exists()
+
+    def test_identical_retry_with_move_keeps_source(self, store, src):
+        atom = Atom("a", time=T)
+        store.add(src("a.txt", "same"), atom)
+        source = src("b.txt", "same")
+        store.add(source, atom, move=True)
+        assert source.exists()
+
+    @pytest.mark.parametrize("move", [False, True])
+    def test_racing_writer_different_bytes(self, store, src, monkeypatch, move):
+        atom = Atom("a", time=T)
+        source = src("a.txt", "mine")
+        _competitor(monkeypatch, "theirs")
+        with pytest.raises(AtomStoreError, match="Already stored"):
+            store.add(source, atom, move=move)
+        assert store._files(atom)[0].read() == "theirs"
+        assert source.read() == "mine"
+
+    @pytest.mark.parametrize("move", [False, True])
+    def test_racing_writer_same_bytes(
+        self, store, src, monkeypatch, caplog, move
+    ):
+        atom = Atom("a", time=T)
+        source = src("a.txt", "same")
+        _competitor(monkeypatch, "same")
+        with caplog.at_level("WARNING"):
+            stored = store.add(source, atom, move=move)
+        assert stored.read() == "same"
+        assert "identical" in caplog.text
+        assert source.exists()
+
+    def test_concurrent_writers_exactly_one_wins(self, store, src):
+        atom = Atom("a", time=T)
+        sources = [src(f"{i}.txt", f"content {i}") for i in range(8)]
+        barrier = threading.Barrier(len(sources))
+        results: list = []
+
+        def add(source):
+            barrier.wait()
+            try:
+                results.append(store.add(source, atom))
+            except AtomStoreError as e:
+                results.append(e)
+
+        threads = [threading.Thread(target=add, args=(s,)) for s in sources]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        won = [r for r in results if not isinstance(r, Exception)]
+        assert len(won) == 1
+        assert [f.read() for f in store._files(atom)] == [won[0].read()]
+        assert all(s.exists() for s in sources)
 
     def test_existing_atom_other_extension_raises(self, store, src):
         atom = Atom("a", time=T)

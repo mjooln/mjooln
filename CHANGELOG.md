@@ -43,6 +43,22 @@
 
 - `AtomStore` takes its time folder names from the atom's time string,
   so years below 1000 are zero-padded on every platform.
+- `AtomStore.add` without `overwrite` where the same file name is
+  already stored: identical content returns the stored file with a
+  warning (a retry; the source is kept, also with `move=True`);
+  different content raises `AtomStoreError`.
+
+### Fixed
+
+- `File.copy` and `File.move` without `overwrite` create the target
+  exclusively (hard link, or an exclusive create where hard links are not
+  supported). Two concurrent writers to the same name, including two
+  `AtomStore.add` calls for the same atom, no longer both succeed: exactly
+  one writes, and the other's source is kept. A symbolic link at the
+  target counts as taken.
+- Writing a compressed file with `mode="a"` appends instead of replacing
+  the content. Appending to an encrypted file raises `FileError` instead
+  of replacing the content.
 
 
 ## [v0.20.0]

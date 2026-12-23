@@ -224,7 +224,13 @@ class File(Path):
         """Write *data* to the file. For encryption (file name has the
         ``.mjc`` extension), pass either ``key`` (raw/base64 bytes or a
         MasterKey) or ``password`` (not both); raises FileError
-        otherwise."""
+        otherwise. *mode* ``"a"`` appends, also to a compressed file;
+        appending to an encrypted file raises FileError."""
+        if self.is_encrypted and "a" in mode:
+            raise FileError(
+                f"Cannot append to an encrypted file: {self}. Read it, "
+                f"add to the content and write it again."
+            )
         self.folder.touch()
         if self.is_encrypted:
             if not isinstance(data, bytes):
@@ -238,7 +244,7 @@ class File(Path):
                 mode="wb",
             )
         elif self.is_compressed:
-            self._write_compressed(data)
+            self._write_compressed(data, mode=mode)
         else:
             self._write(data, mode=mode)
 
@@ -272,12 +278,15 @@ class File(Path):
             f.write(data)
 
     # TODO: Implement new compression methods, with memory limit not implemented
-    def _write_compressed(self, content):
+    def _write_compressed(self, content, mode="w"):
         if not isinstance(content, bytes):
             content = content.encode()
         tool = Compressor.tool_for_path(self)
         assert tool is not None  # guaranteed by is_compressed above
-        with Compressor.COMPRESSION_TOOL[tool].open(self, mode="wb") as f:
+        # Appending adds a new compressed stream; gzip, bz2 and lzma all
+        # read concatenated streams as one.
+        binary = mode.replace("b", "").replace("t", "") + "b"
+        with Compressor.COMPRESSION_TOOL[tool].open(self, mode=binary) as f:
             f.write(content)
 
     @staticmethod
@@ -445,6 +454,7 @@ class File(Path):
         self,
         write: Callable[[BinaryIO], object],
         mode_source: "File | None" = None,
+        exclusive: bool = False,
     ) -> None:
         """Replace this file with what *write* writes to a binary stream.
         The content goes to a new temporary file next to this one, with
@@ -452,7 +462,10 @@ class File(Path):
         only. It is synced and then renamed into place, so this file
         never holds partial content, and a symlink at this path or at
         the temporary path is never followed. The result gets the
-        permissions of *mode_source* if given, else stays owner-only."""
+        permissions of *mode_source* if given, else stays owner-only.
+        With *exclusive*, this file must not exist: if it does, or another
+        writer creates it first, FileError is raised and nothing is
+        replaced (see ``_place_exclusive``)."""
         self.folder.touch()
         fd, tmp = tempfile.mkstemp(
             dir=str(self.folder), prefix=f".{self.name}.", suffix=".tmp"
@@ -464,11 +477,53 @@ class File(Path):
                 os.fsync(f.fileno())
             if mode_source is not None:
                 shutil.copymode(mode_source, tmp)
-            os.replace(tmp, self)
+            if exclusive:
+                self._place_exclusive(tmp)
+            else:
+                os.replace(tmp, self)
         except BaseException:
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(tmp)
             raise
+
+    # Errors from os.link meaning the file system has no hard links here
+    _NO_HARD_LINKS = {errno.EPERM, errno.EACCES, errno.EMLINK, errno.EXDEV}
+    _NO_HARD_LINKS |= {getattr(errno, n) for n in ("ENOTSUP", "EOPNOTSUPP")}
+
+    def _exists_error(self) -> FileError:
+        return FileError(
+            f"Target file exists: {self}. Use overwrite=True to allow overwrite"
+        )
+
+    def _place_exclusive(self, source: str) -> None:
+        """Give the file *source* this file's name, only if the name is
+        free, then remove *source*. A hard link does both checks in one
+        system call, so of two writers exactly one succeeds; the other
+        gets FileError and this file is left as the winner wrote it. An
+        existing symbolic link at this path counts as taken. Where hard
+        links are not supported, the name is reserved by creating an
+        empty file exclusively and then replaced; a reader may then see
+        the empty file briefly."""
+        try:
+            os.link(source, self)
+        except FileExistsError:
+            raise self._exists_error() from None
+        except OSError as e:
+            if e.errno not in self._NO_HARD_LINKS:
+                raise
+            self._reserve()
+            os.replace(source, self)
+        else:
+            os.unlink(source)
+
+    def _reserve(self) -> None:
+        """Create this file empty, failing if the name is taken."""
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+        try:
+            os.close(os.open(self, flags, 0o600))
+        except FileExistsError:
+            raise self._exists_error() from None
 
     def _refuse_link(self, action: str) -> None:
         """Raise FileError if this file is a symbolic link."""
@@ -492,7 +547,7 @@ class File(Path):
             raise
         return os.fdopen(fd, "rb")
 
-    def _copy_via_temp(self, new_file: "File") -> None:
+    def _copy_via_temp(self, new_file: "File", exclusive: bool = False) -> None:
         """Copy to *new_file* through a temporary file (see
         ``_replace_with``), keeping this file's permissions."""
 
@@ -500,7 +555,7 @@ class File(Path):
             with self._open_source("copy") as src:
                 shutil.copyfileobj(src, out)
 
-        new_file._replace_with(write, mode_source=self)
+        new_file._replace_with(write, mode_source=self, exclusive=exclusive)
 
     def move(
         self,
@@ -521,10 +576,20 @@ class File(Path):
         ``fi.move(stub="new")`` renames in place, and
         ``fi.move(hidden=True)`` hides the file. Missing folders are
         created. Raises FileError if the file does not exist, the target
-        is this file, or the target exists and *overwrite* is False."""
+        is this file, or the target exists and *overwrite* is False.
+        Without *overwrite* the target is created exclusively: if another
+        writer creates it first, FileError is raised and this file stays."""
         self._refuse_link("move")
         new_file = self._with_parts(target, folder, stub, extensions, hidden)
         self._prepare_target(new_file, overwrite)
+        if overwrite:
+            self._move_replacing(new_file)
+        else:
+            self._move_exclusive(new_file)
+        self._logger.debug(f"Moved {self} to {new_file}")
+        return self._same_kind(new_file)
+
+    def _move_replacing(self, new_file: "File") -> None:
         try:
             os.replace(self, new_file)
         except OSError as e:
@@ -533,8 +598,18 @@ class File(Path):
             # Different file system: copy safely, then remove the source
             self._copy_via_temp(new_file)
             self.unlink()
-        self._logger.debug(f"Moved {self} to {new_file}")
-        return self._same_kind(new_file)
+
+    def _move_exclusive(self, new_file: "File") -> None:
+        try:
+            os.link(self, new_file)
+        except FileExistsError:
+            raise new_file._exists_error() from None
+        except OSError as e:
+            if e.errno not in self._NO_HARD_LINKS:
+                raise
+            # Other file system or no hard links: copy, then remove
+            self._copy_via_temp(new_file, exclusive=True)
+        self.unlink()
 
     def copy(
         self,
@@ -549,11 +624,12 @@ class File(Path):
         """Copy the file and return the copy. Arguments as for
         ``move()``. The copy is written to a temporary file in the target
         folder first and then renamed, so the target never holds a
-        partial copy."""
+        partial copy. Without *overwrite* the target is created
+        exclusively, as for ``move()``."""
         self._refuse_link("copy")
         new_file = self._with_parts(target, folder, stub, extensions, hidden)
         self._prepare_target(new_file, overwrite)
-        self._copy_via_temp(new_file)
+        self._copy_via_temp(new_file, exclusive=not overwrite)
         self._logger.debug(f"Copied {self} to {new_file}")
         return self._same_kind(new_file)
 
