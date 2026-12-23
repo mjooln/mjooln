@@ -10,8 +10,8 @@ compression or encryption.
 ```python
 from mjooln import Store
 
-store = Store.make("~/data/notes")              # way 'notes', depth 'day'
-Store.make("~/data/ticks", way="ticks", depth="minute")
+store = Store.create("~/data/notes")              # way 'notes', depth 'day'
+Store.create("~/data/ticks", way="ticks", depth="minute")
 
 Store.named("notes")       # resolve by way; None if unknown
 Store.search("~/data")     # all stores under a root (other atom folders skipped)

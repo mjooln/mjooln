@@ -109,7 +109,7 @@ list(fo.atom_files())  # -> [AtomFile(...)]
 ```python
 from mjooln import Store
 
-store = Store.make("~/projects/notes")             # depth="day" by default
+store = Store.create("~/projects/notes")             # depth="day" by default
 stored = store.add("~/inbox/draft.md", "notes__daily")  # copy in; a way makes a new atom
 store.get(stored.atom, "~/outbox")                      # copy out (move=True to move)
 list(store)        # [atom], in time order

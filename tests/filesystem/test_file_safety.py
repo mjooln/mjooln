@@ -277,7 +277,7 @@ class TestCopyMoveLinks:
         monkeypatch.setattr(settings, "HOME", str(tmp_path / "home"))
         store_folder = Folder(str(tmp_path / "store"))
         store_folder.create()
-        store = Store.make(store_folder)
+        store = Store.create(store_folder)
         with pytest.raises(StoreError, match="symbolic link"):
             store.add(planted, Atom("p"))
         assert list(store) == []

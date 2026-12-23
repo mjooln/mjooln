@@ -18,7 +18,7 @@ T = datetime(2026, 12, 31, 23, 59, 58, 123456, tzinfo=timezone.utc)
 
 @pytest.fixture
 def store(folder):
-    return Store.make(folder)
+    return Store.create(folder)
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ class TestLayout:
         ],
     )
     def test_depths(self, folder, src, depth, time_parts):
-        store = Store.make(folder, depth=depth)
+        store = Store.create(folder, depth=depth)
         atom = Atom("house__kitchen__temp", time=T)
         stored = store.add(src("a.json", "{}"), atom)
 
@@ -426,7 +426,7 @@ class TestExistsRemove:
 class TestRoundTrip:
     @pytest.mark.parametrize("depth", ["year", "day", "second"])
     def test_across_time_boundaries(self, folder, src, out, depth):
-        store = Store.make(folder, depth=depth)
+        store = Store.create(folder, depth=depth)
         times = [
             datetime(2025, 12, 31, 23, 59, 59, 999999, tzinfo=timezone.utc),
             datetime(2026, 1, 1, 0, 0, 0, tzinfo=timezone.utc),

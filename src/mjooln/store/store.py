@@ -104,7 +104,7 @@ class Store:
 
     Example::
 
-        store = Store.make("~/data/notes")
+        store = Store.create("~/data/notes")
         stored = store.add("~/inbox/draft.md", "notes__daily")
         store.get(stored.atom, "~/outbox")
     """
@@ -119,7 +119,7 @@ class Store:
         ):
             raise StoreError(
                 f"Not a store: {af}. It has no store configuration. "
-                f"Use Store.make() on a new folder."
+                f"Use Store.create() on a new folder."
             )
         self._folder = af
         self._config = StoreConfig.from_file(config_file)
@@ -153,7 +153,7 @@ class Store:
     # Making and finding stores
 
     @classmethod
-    def make(
+    def create(
         cls,
         folder: Folder | str,
         way: str | None = None,

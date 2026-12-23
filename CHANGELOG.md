@@ -7,6 +7,7 @@
 - `AtomStore` is renamed `Store`, `AtomStoreConfig` `StoreConfig` and
   `AtomStoreError` `StoreError`; the module is `mjooln.store.store`. No
   alias is kept. Stores on disk are unchanged.
+- `Store.make` is renamed `Store.create`.
 - `File.compress`, `decompress`, `encrypt` and `decrypt` keep the
   original by default: pass `delete_original=True` to remove it (only
   after the new file is complete). They no longer replace an existing

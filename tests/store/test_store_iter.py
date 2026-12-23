@@ -13,7 +13,7 @@ T = datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc)
 
 @pytest.fixture
 def store(folder):
-    return Store.make(folder)
+    return Store.create(folder)
 
 
 def at(day: int, hour: int = 12) -> datetime:
