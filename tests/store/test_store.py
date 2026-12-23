@@ -14,7 +14,7 @@ from mjooln.store import StoreConfig
 
 class TestMake:
     def test_make_creates_store(self, folder):
-        store = Store.make(folder)
+        store = Store.create(folder)
 
         assert isinstance(store, Store)
         assert store.way == "sensor"
@@ -24,30 +24,30 @@ class TestMake:
         assert AtomFolder.is_atom_folder(folder)
 
     def test_make_with_way_and_depth(self, folder):
-        store = Store.make(folder, way="my_tag", depth="minute")
+        store = Store.create(folder, way="my_tag", depth="minute")
 
         assert store.way == "my_tag"
         assert store.config.depth == "minute"
         assert Store.named("my_tag") is not None
 
     def test_store_is_not_a_path(self, folder):
-        store = Store.make(folder)
+        store = Store.create(folder)
         assert not isinstance(store, Folder)
         assert not isinstance(store, str)
 
     @pytest.mark.parametrize("depth", ["week", "Day", "", "millisecond"])
     def test_make_rejects_invalid_depth(self, folder, depth):
         with pytest.raises(StoreError):
-            Store.make(folder, depth=depth)
+            Store.create(folder, depth=depth)
         assert not AtomFolder.is_atom_folder(folder)
 
     def test_make_on_existing_atom_folder_raises(self, folder):
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
         with pytest.raises(FileExistsError):
-            Store.make(folder)
+            Store.create(folder)
 
     def test_config_is_json_revision(self, folder):
-        store = Store.make(folder, depth="hour")
+        store = Store.create(folder, depth="hour")
 
         local = store.folder.config_file
         assert local is not None
@@ -71,13 +71,13 @@ class TestConfig:
 
 class TestOpen:
     def test_open_reads_config(self, folder):
-        Store.make(folder, depth="month")
+        Store.create(folder, depth="month")
 
         store = Store(folder)
         assert store.config.depth == "month"
 
     def test_open_plain_atom_folder_raises(self, folder):
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
         with pytest.raises(StoreError):
             Store(folder)
 
@@ -86,7 +86,7 @@ class TestOpen:
             Store(folder)
 
     def test_unknown_config_key_raises(self, folder):
-        store = Store.make(folder)
+        store = Store.create(folder)
         store.folder.write_config(
             "json", '{"version": 1, "depth": "day", "foo": 1}'
         )
@@ -94,25 +94,25 @@ class TestOpen:
             Store(folder)
 
     def test_missing_key_raises(self, folder):
-        store = Store.make(folder)
+        store = Store.create(folder)
         store.folder.write_config("json", '{"depth": "day"}')
         with pytest.raises(StoreError, match="version"):
             Store(folder)
 
     def test_malformed_json_raises(self, folder):
-        store = Store.make(folder)
+        store = Store.create(folder)
         store.folder.write_config("json", "{not json")
         with pytest.raises(StoreError):
             Store(folder)
 
     def test_non_object_json_raises(self, folder):
-        store = Store.make(folder)
+        store = Store.create(folder)
         store.folder.write_config("json", "[1, 2]")
         with pytest.raises(StoreError, match="object"):
             Store(folder)
 
     def test_old_toml_store_raises(self, folder):
-        af = AtomFolder.make(folder)
+        af = AtomFolder.register(folder)
         af.write_config("toml", 'extension = "json"\n')
         with pytest.raises(StoreError):
             Store(folder)
@@ -120,7 +120,7 @@ class TestOpen:
 
 class TestNamed:
     def test_named(self, folder):
-        Store.make(folder)
+        Store.create(folder)
 
         store = Store.named("sensor")
         assert store is not None
@@ -130,7 +130,7 @@ class TestNamed:
         assert Store.named("nothing_here") is None
 
     def test_plain_atom_folder_raises(self, folder):
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
         with pytest.raises(StoreError):
             Store.named("sensor")
 
@@ -139,13 +139,13 @@ class TestSearch:
     def test_search_returns_only_stores(self, root):
         store_folder = root / "sensor"
         store_folder.create()
-        Store.make(store_folder)
+        Store.create(store_folder)
         plain_folder = root / "plain"
         plain_folder.create()
-        AtomFolder.make(plain_folder)
+        AtomFolder.register(plain_folder)
         other_folder = root / "other"
         other_folder.create()
-        AtomFolder.make(other_folder).write_config("json", '{"a": 1}')
+        AtomFolder.register(other_folder).write_config("json", '{"a": 1}')
 
         found = Store.search(root)
         assert [s.way for s in found] == ["sensor"]
@@ -158,7 +158,7 @@ class TestSearch:
 
 class TestMoved:
     def test_moved_store_keeps_config_and_files(self, folder, root, src):
-        store = Store.make(folder, depth="hour")
+        store = Store.create(folder, depth="hour")
         atom = Atom(
             "house", time=datetime.fromtimestamp(1_600_000_000.0, timezone.utc)
         )

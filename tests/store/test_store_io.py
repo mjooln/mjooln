@@ -18,7 +18,7 @@ T = datetime(2026, 12, 31, 23, 59, 58, 123456, tzinfo=timezone.utc)
 
 @pytest.fixture
 def store(folder):
-    return Store.make(folder)
+    return Store.create(folder)
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ class TestLayout:
         ],
     )
     def test_depths(self, folder, src, depth, time_parts):
-        store = Store.make(folder, depth=depth)
+        store = Store.create(folder, depth=depth)
         atom = Atom("house__kitchen__temp", time=T)
         stored = store.add(src("a.json", "{}"), atom)
 
@@ -218,11 +218,14 @@ class TestAdd:
         assert [f.read() for f in store._files(atom)] == [won[0].read()]
         assert all(s.exists() for s in sources)
 
-    def test_existing_atom_other_extension_raises(self, store, src):
+    def test_other_extension_is_added(self, store, src):
         atom = Atom("a", time=T)
         store.add(src("a.txt", "1"), atom)
-        with pytest.raises(StoreError, match="Already stored"):
-            store.add(src("a.md", "2"), atom)
+        store.add(src("a.md", "2"), atom)
+        store.add(src("a.1.md", "3"), atom)
+        names = [f.name for f in store._files(atom)]
+        assert names == [f"{atom}.1.md", f"{atom}.md", f"{atom}.txt"]
+        assert list(store) == [atom]
 
     def test_overwrite_same_extension(self, store, src):
         atom = Atom("a", time=T)
@@ -230,18 +233,12 @@ class TestAdd:
         stored = store.add(src("b.txt", "2"), atom, overwrite=True)
         assert stored.read() == "2"
 
-    def test_overwrite_other_extension_raises(self, store, src):
-        atom = Atom("a", time=T)
-        store.add(src("a.txt", "1"), atom)
-        with pytest.raises(StoreError, match="remove"):
-            store.add(src("a.md", "2"), atom, overwrite=True)
-        assert [f.name for f in store._files(atom)] == [f"{atom}.txt"]
-
-    def test_overwrite_with_same_and_other_extension_raises(self, store, src):
+    def test_overwrite_replaces_only_same_name(self, store, src):
         atom = Atom("a", time=T)
         TestGet._two(None, store, atom)
-        with pytest.raises(StoreError, match="remove"):
-            store.add(src("x.md", "new"), atom, overwrite=True)
+        store.add(src("x.md", "new"), atom, overwrite=True)
+        assert store._selected(atom, "md")[0].read() == "new"
+        assert store._selected(atom, "txt")[0].read() == "txt"
 
     def test_replace_after_remove(self, store, src, out):
         atom = Atom("a", time=T)
@@ -370,6 +367,59 @@ class TestGet:
         got = store.get(atom, out, multiple=True)
         assert isinstance(got, list) and len(got) == 1
 
+    def test_default_target_is_current_folder(
+        self, store, src, out, monkeypatch
+    ):
+        atom = Atom("a", time=T)
+        store.add(src("a.txt", "x"), atom)
+        monkeypatch.chdir(str(out))
+        got = store.get(atom)
+        assert got.folder == out and got.read() == "x"
+
+    @pytest.mark.parametrize(
+        "extension, content", [("md", "md"), ("txt", "txt"), ("1.md", "1md")]
+    )
+    def test_extension_picks_whole_extension(
+        self, store, out, extension, content
+    ):
+        atom = Atom("a", time=T)
+        self._two(store, atom)
+        File.new(store._leaf(atom), str(atom), "1", "md").write("1md")
+        got = store.get(atom, out, extension=extension)
+        assert got.read() == content
+
+    def test_extension_not_stored_raises(self, store, src, out):
+        atom = Atom("a", time=T)
+        store.add(src("a.1.md"), atom)
+        with pytest.raises(StoreError, match="extension 'md'"):
+            store.get(atom, out, extension="md")
+
+    def test_empty_extension_picks_bare_file(self, store, src, out):
+        atom = Atom("a", time=T)
+        store.add(src("a", "bare"), atom)
+        store.add(src("a.txt", "txt"), atom)
+        assert store.get(atom, out, extension="").read() == "bare"
+
+    def test_file_target_renames(self, store, src, out):
+        atom = Atom("a", time=T)
+        store.add(src("a.txt", "x"), atom)
+        got = store.get(atom, File(str(out / "report.txt")))
+        assert type(got) is File
+        assert got.name == "report.txt" and got.read() == "x"
+
+    def test_file_target_with_multiple_raises(self, store, src, out):
+        atom = Atom("a", time=T)
+        store.add(src("a.txt"), atom)
+        with pytest.raises(StoreError, match="one file"):
+            store.get(atom, File(str(out / "x.txt")), multiple=True)
+
+    def test_file_target_inside_store_raises(self, store, src):
+        atom = Atom("a", time=T)
+        store.add(src("a.txt"), atom)
+        inside = File(str(store.folder / "x.txt"))
+        with pytest.raises(StoreError, match="inside the store"):
+            store.get(atom, inside)
+
     def test_similar_atom_names_not_mixed(self, store, src, out):
         # Same time and way, another space: a different atom.
         atom = Atom("a", time=T)
@@ -411,6 +461,18 @@ class TestExistsRemove:
             store.remove(atom)
         assert len(store._files(atom)) == 2
 
+    def test_exists_with_extension(self, store):
+        atom = Atom("a", time=T)
+        TestGet._two(None, store, atom)
+        assert store.exists(atom, "md")
+        assert not store.exists(atom, "csv")
+
+    def test_remove_with_extension(self, store):
+        atom = Atom("a", time=T)
+        TestGet._two(None, store, atom)
+        store.remove(atom, "md")
+        assert [f.extensions for f in store._files(atom)] == [["txt"]]
+
     def test_remove_multiple(self, store):
         atom = Atom("a", time=T)
         TestGet._two(None, store, atom)
@@ -426,7 +488,7 @@ class TestExistsRemove:
 class TestRoundTrip:
     @pytest.mark.parametrize("depth", ["year", "day", "second"])
     def test_across_time_boundaries(self, folder, src, out, depth):
-        store = Store.make(folder, depth=depth)
+        store = Store.create(folder, depth=depth)
         times = [
             datetime(2025, 12, 31, 23, 59, 59, 999999, tzinfo=timezone.utc),
             datetime(2026, 1, 1, 0, 0, 0, tzinfo=timezone.utc),

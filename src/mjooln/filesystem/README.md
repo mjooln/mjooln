@@ -133,13 +133,13 @@ An `AtomFolder` is a `Folder` that carries a persistent identity (`.atom`),
 independent of its path, and can be found by its *way* from anywhere via a
 central registry kept at `~/.mjooln/atom/<way>`. The way defaults to the
 folder's name, but can be set independently with
-`AtomFolder.make(folder, way=...)`; it's exposed as `af.way` (distinct from
+`AtomFolder.register(folder, way=...)`; it's exposed as `af.way` (distinct from
 `af.name`, the path basename).
 
 ```python
 from mjooln import AtomFolder
 
-af = AtomFolder.make("~/projects/my_data")   # turns a folder into an atom folder
+af = AtomFolder.register("~/projects/my_data")   # turns a folder into an atom folder
 af.file("readme.txt").write("hello")
 af.way                                       # 'my_data'
 
@@ -148,7 +148,7 @@ AtomFolder.get("my_data")                        # resolve by way, from anywhere
 AtomFolder.search("~/projects")                  # find atom folders under a root (no side effects)
 
 af.empty()                               # wipe contents, atom folder status is preserved
-af.unmake()                              # strip atom folder status; contents untouched
+af.unregister()                              # strip atom folder status; contents untouched
 ```
 
 Because `AtomFolder` extends `Folder`, it works like a regular folder --
@@ -159,13 +159,13 @@ other hidden entry.
 `af.empty()` overrides `Folder.empty()`: it still recursively deletes
 everything in the folder, but restores the `.atom` files afterward (plain
 `Folder.empty()` would otherwise wipe them along with everything else).
-`af.unmake()` removes the local `.atom` folder, and the central registry
+`af.unregister()` removes the local `.atom` folder, and the central registry
 entry if it points here -- the folder and *all* of its other contents are
 left untouched.
 
 ### Records
 
-- **Local, `.atom/`**: the folder's identity. `make()` writes an empty,
+- **Local, `.atom/`**: the folder's identity. `register()` writes an empty,
   bare `<atom>` marker file. Configuration revisions are
   `<atom>.<extension>` with the same way and space and a new time.
   `af.atom` is the latest atom file there.
@@ -204,7 +204,7 @@ central registry is updated. Until then, `AtomFolder.get(way)` raises
 `AtomFolderError` with a hint, and `get_all()` skips the entry.
 
 If the registered path still holds an atom folder with the same way, the
-way is taken: `make()` and opening raise `AtomFolderError`. This also
+way is taken: `register()` and opening raise `AtomFolderError`. This also
 catches a copied atom folder.
 
 ### Retention

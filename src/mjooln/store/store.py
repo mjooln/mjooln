@@ -95,8 +95,9 @@ class Store:
     Files live at
     ``<store>/<YYYY>/<MM>/<DD>[/<hh>[/<mm>[/<ss>]]]/<strand1>/.../<atom>[.<ext>...]``,
     with the time folders (UTC, from the atom's time) down to the
-    configured depth. The atom alone identifies a stored file; the
-    extensions are kept as they are and mean nothing to the store.
+    configured depth. An atom may hold several files with different
+    extensions; ``get`` and ``remove`` pick one with *extension*, or all
+    with *multiple*. The extensions mean nothing else to the store.
 
     A store is not a path: it holds its folder rather than being one.
     ``store.folder`` is the explicit way out to the underlying
@@ -104,8 +105,8 @@ class Store:
 
     Example::
 
-        store = Store.make("~/data/notes")
-        stored = store.add("~/inbox/draft.md", "notes__daily")
+        store = Store.create("~/data/notes")
+        stored = store.add("~/inbox/draft.md", Atom("notes__daily"))
         store.get(stored.atom, "~/outbox")
     """
 
@@ -119,7 +120,7 @@ class Store:
         ):
             raise StoreError(
                 f"Not a store: {af}. It has no store configuration. "
-                f"Use Store.make() on a new folder."
+                f"Use Store.create() on a new folder."
             )
         self._folder = af
         self._config = StoreConfig.from_file(config_file)
@@ -153,7 +154,7 @@ class Store:
     # Making and finding stores
 
     @classmethod
-    def make(
+    def create(
         cls,
         folder: Folder | str,
         way: str | None = None,
@@ -162,14 +163,14 @@ class Store:
         """Turn *folder* into a store. *way* is the store's name,
         and defaults to the folder's name. *depth* is the finest time
         folder level (see StoreConfig). Raises StoreError on
-        invalid configuration, and whatever AtomFolder.make() raises
+        invalid configuration, and whatever AtomFolder.register() raises
         otherwise."""
         config = StoreConfig(depth)
-        af = AtomFolder.make(folder, way)
+        af = AtomFolder.register(folder, way)
         try:
             af.write_config(cls.CONFIG_EXTENSION, config.dumps())
         except BaseException:
-            af.unmake()
+            af.unregister()
             raise
         _logger.debug(f"Made store {af.way} at {af}")
         return cls(af)
@@ -223,14 +224,30 @@ class Store:
             return []
         return [AtomFile(leaf.file(name)) for name in sorted(names)]
 
-    def _stored(
-        self, atom: Atom, multiple: bool, action: str
-    ) -> list[AtomFile]:
-        """The stored files of *atom*. Raises StoreError if there are
-        none, or several and *multiple* is False."""
+    def _selected(self, atom: Atom, extension: str | None) -> list[AtomFile]:
+        """The stored files of *atom*; with *extension*, only the one whose
+        whole extension part (after the atom) is *extension*. ``""``
+        selects the file with no extension."""
         files = self._files(atom)
+        if extension is None:
+            return files
+        name = f"{atom}.{extension}" if extension else str(atom)
+        return [f for f in files if f.name == name]
+
+    def _stored(
+        self,
+        atom: Atom,
+        multiple: bool,
+        action: str,
+        extension: str | None = None,
+    ) -> list[AtomFile]:
+        """The selected files of *atom* (see ``_selected``). Raises
+        StoreError if there are none, or several and *multiple* is
+        False."""
+        files = self._selected(atom, extension)
         if not files:
-            raise StoreError(f"Not stored in {self}: {atom}")
+            what = f"{atom} with extension {extension!r}" if extension else atom
+            raise StoreError(f"Not stored in {self}: {what}")
         if len(files) > 1 and not multiple:
             raise StoreError(
                 f"{len(files)} files stored with {atom} in {self}: "
@@ -261,9 +278,10 @@ class Store:
     # ------------------------------------------------------------------
     # Files
 
-    def exists(self, atom: Atom | str) -> bool:
-        """True if a file with *atom* is stored."""
-        return bool(self._files(_as_atom(atom)))
+    def exists(self, atom: Atom | str, extension: str | None = None) -> bool:
+        """True if a file with *atom* is stored (with *extension*, that
+        file; see ``get``)."""
+        return bool(self._selected(_as_atom(atom), extension))
 
     def add(
         self,
@@ -274,16 +292,19 @@ class Store:
     ) -> AtomFile:
         """Copy (or with *move*, move) *file* into the store and return
         the stored file. The atom is *atom* if given (an Atom or a complete
-        atom string), else the file's stub, which must then be an atom. The file's extensions are kept. Raises
+        atom string), else the file's stub, which must then be an atom.
+        The file's extensions are kept, and one atom may hold several
+        files with different extensions (``<atom>.csv``,
+        ``<atom>.json``). Raises
         StoreError if the file does not exist, is inside the store
         already, or there is no atom; AtomError if *atom* is a string
         that is not an atom. If the same file name is already stored and
         *overwrite* is False: identical content returns the stored file
         and logs a warning (a retry; the source is kept, also with
         *move*), different content raises StoreError. This holds for
-        concurrent writers too: exactly one writes. *overwrite* only replaces a stored file with the same name (same extensions):
-        if the atom is stored under other extensions, it raises, and the
-        atom must be removed first. The file is written through a
+        concurrent writers too: exactly one writes. *overwrite* replaces
+        only the stored file with the same name. The file is written
+        through a
         temporary file, so a crash never leaves a partial file under the
         atom's name."""
         source = File(str(file))
@@ -307,14 +328,7 @@ class Store:
             atom = AtomFile(source).atom
         atom = _as_atom(atom)
         target = File.new(self._leaf(atom), str(atom), *source.extensions)
-        existing = self._files(atom)
-        others = [f.name for f in existing if f != target]
-        if others:
-            raise StoreError(
-                f"Already stored in {self} with other extensions: "
-                f"{others}. Use remove() first to replace them."
-            )
-        if existing and not overwrite:
+        if os.path.lexists(target) and not overwrite:
             return self._already_stored(source, target, atom)
         try:
             if move:
@@ -354,44 +368,68 @@ class Store:
     def get(
         self,
         atom: Atom | str,
-        target: Folder | str,
+        target: File | Folder | str | None = None,
+        extension: str | None = None,
         move: bool = False,
         multiple: bool = False,
-    ) -> AtomFile | list[AtomFile]:
-        """Copy (or with *move*, move) the file stored with *atom* into
-        the folder *target*, keeping its name, and return the new file.
-        Raises StoreError if the atom is not stored, or if several
-        files share it (different extensions) and *multiple* is False.
-        With *multiple*, returns a list of all of them. Raises
-        StoreError if *target* is the store folder or inside it, and
-        FileError if a file with the same name exists in *target*."""
-        folder = Folder._from(target)
+    ) -> File | list[File]:
+        """Copy (or with *move*, move) the file stored with *atom* out
+        of the store and return the new file.
+
+        *target* is a folder (``Folder`` or str; default the current
+        folder; created if missing), where the file keeps its stored
+        name, or a ``File``: the exact path to write, which may rename
+        it. *extension* picks one file by its whole extension part
+        (``"csv"`` is ``<atom>.csv``, ``"1.csv"`` is ``<atom>.1.csv``,
+        ``""`` no extension); ``None`` means any. Raises StoreError if
+        nothing matches, or if several files match and *multiple* is
+        False. With *multiple*, returns a list of all matches (a File
+        target then raises). Raises StoreError if the target is the store
+        folder or inside it, and FileError if the target file exists."""
+        if isinstance(target, File):
+            if multiple:
+                raise StoreError(
+                    f"A file target takes one file: {target}. Give a "
+                    f"folder to get several."
+                )
+            folder = target.folder
+        else:
+            folder = Folder._from(os.getcwd() if target is None else target)
         if self._contains(folder):
             raise StoreError(
                 f"Target is inside the store {self}: {folder}. Get files "
                 f"out to a folder outside the store."
             )
-        files = self._stored(_as_atom(atom), multiple, "get")
+        files = self._stored(_as_atom(atom), multiple, "get", extension)
         out = []
         for stored in files:
-            new = folder.file(stored.name)
+            new = (
+                target if isinstance(target, File) else folder.file(stored.name)
+            )
             if move:
                 stored.move(new)
             else:
                 stored.copy(new)
-            out.append(AtomFile(new))
+            out.append(
+                AtomFile._from(new) if AtomFile.matches(new.name) else new
+            )
         if move:
             self._prune_folders(files[0].folder)
         _logger.debug(f"Got {atom} from {self}")
         return out if multiple else out[0]
 
-    def remove(self, atom: Atom | str, multiple: bool = False) -> None:
+    def remove(
+        self,
+        atom: Atom | str,
+        extension: str | None = None,
+        multiple: bool = False,
+    ) -> None:
         """Delete the file stored with *atom*, and any time or strand
-        folders left empty. Raises StoreError if the atom is not
-        stored, or if several files share it (different extensions) and
-        *multiple* is False. With *multiple*, deletes all of them."""
+        folders left empty. *extension* picks the file as in ``get``.
+        Raises StoreError if nothing matches, or if several files match
+        and *multiple* is False. With *multiple*, deletes all matches."""
         atom = _as_atom(atom)
-        files = self._stored(atom, multiple, "remove")
+        files = self._stored(atom, multiple, "remove", extension)
         for file in files:
             file.delete(missing_ok=True)
         self._prune_folders(files[0].folder)

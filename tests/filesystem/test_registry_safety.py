@@ -35,7 +35,7 @@ def mode(path) -> int:
 def make(root, name):
     folder = root / name
     folder.create()
-    return AtomFolder.make(folder)
+    return AtomFolder.register(folder)
 
 
 class TestPermissions:

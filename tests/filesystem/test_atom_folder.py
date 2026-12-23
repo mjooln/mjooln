@@ -35,7 +35,7 @@ class TestAtomFolderMake:
     def test_make_creates_marker(self, root):
         folder = root / "my_store"
         folder.create()
-        s = AtomFolder.make(folder)
+        s = AtomFolder.register(folder)
         assert isinstance(s, AtomFolder)
         assert AtomFolder.is_atom_folder(folder)
         assert s.name == "my_store"
@@ -44,39 +44,39 @@ class TestAtomFolderMake:
     def test_make_raises_if_already_store(self, root):
         folder = root / "my_store"
         folder.create()
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
         with pytest.raises(FileExistsError):
-            AtomFolder.make(folder)
+            AtomFolder.register(folder)
 
     def test_make_raises_if_parent_missing(self, root):
         folder = root / "missing_parent" / "my_store"
         with pytest.raises(FileNotFoundError):
-            AtomFolder.make(folder)
+            AtomFolder.register(folder)
 
     def test_make_raises_on_invalid_name(self, root):
         folder = root / "My-AtomFolder"
         folder.create()
         with pytest.raises(AtomFolderError):
-            AtomFolder.make(folder)
+            AtomFolder.register(folder)
 
     def test_make_raises_on_invalid_folder_name_suggests_way_kwarg(self, root):
         folder = root / "My-AtomFolder"
         folder.create()
         with pytest.raises(AtomFolderError, match="way="):
-            AtomFolder.make(folder)
+            AtomFolder.register(folder)
 
     def test_make_raises_on_invalid_explicit_way(self, root):
         folder = root / "my_store"
         folder.create()
         with pytest.raises(AtomFolderError, match="Way must only contain"):
-            AtomFolder.make(folder, way="Not-A-Way")
+            AtomFolder.register(folder, way="Not-A-Way")
 
 
 class TestAtomFolderOpen:
     def test_open_existing_store(self, root):
         folder = root / "my_store"
         folder.create()
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
 
         s = AtomFolder(folder)
         assert s.name == "my_store"
@@ -84,7 +84,7 @@ class TestAtomFolderOpen:
     def test_open_reuses_same_atom(self, root):
         folder = root / "my_store"
         folder.create()
-        s1 = AtomFolder.make(folder)
+        s1 = AtomFolder.register(folder)
         s2 = AtomFolder(folder)
         assert s1.atom == s2.atom
 
@@ -97,14 +97,14 @@ class TestAtomFolderOpen:
     def test_store_is_a_folder(self, root):
         folder = root / "my_store"
         folder.create()
-        s = AtomFolder.make(folder)
+        s = AtomFolder.register(folder)
         assert isinstance(s, Folder)
         assert s == folder
 
     def test_store_lists_like_folder_and_ignores_marker(self, root):
         folder = root / "my_store"
         folder.create()
-        s = AtomFolder.make(folder)
+        s = AtomFolder.register(folder)
         s.file("data.txt").write("hello")
         names = [f.name for f in s.list()]
         assert names == ["data.txt"]
@@ -114,7 +114,7 @@ class TestAtomFolderGetAndSearch:
     def test_get_by_way(self, root):
         folder = root / "my_store"
         folder.create()
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
 
         found = AtomFolder.get("my_store")
         assert found is not None
@@ -126,7 +126,7 @@ class TestAtomFolderGetAndSearch:
     def test_search_finds_store(self, root):
         folder = root / "my_store"
         folder.create()
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
 
         found = AtomFolder.search(root)
         assert len(found) == 1
@@ -135,7 +135,7 @@ class TestAtomFolderGetAndSearch:
     def test_search_does_not_descend_into_store(self, root):
         folder = root / "my_store"
         folder.create()
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
         (folder / "sub").create()
 
         found = AtomFolder.search(root)
@@ -144,10 +144,10 @@ class TestAtomFolderGetAndSearch:
     def test_ways_lists_registered_ways(self, root):
         first = root / "my_store"
         first.create()
-        AtomFolder.make(first)
+        AtomFolder.register(first)
         second = root / "other_store"
         second.create()
-        AtomFolder.make(second)
+        AtomFolder.register(second)
 
         assert AtomFolder.ways() == ["my_store", "other_store"]
 
@@ -157,10 +157,10 @@ class TestAtomFolderGetAndSearch:
     def test_get_all_returns_all_atom_folders(self, root):
         first = root / "my_store"
         first.create()
-        AtomFolder.make(first)
+        AtomFolder.register(first)
         second = root / "other_store"
         second.create()
-        AtomFolder.make(second)
+        AtomFolder.register(second)
 
         all_folders = AtomFolder.get_all()
         assert {af.way for af in all_folders} == {"my_store", "other_store"}
@@ -174,8 +174,8 @@ class TestAtomFolderUnmake:
     def test_unmake_deletes_marker_and_central_registry(self, root):
         folder = root / "my_store"
         folder.create()
-        s = AtomFolder.make(folder)
-        s.unmake()
+        s = AtomFolder.register(folder)
+        s.unregister()
 
         assert not AtomFolder.is_atom_folder(folder)
         assert AtomFolder.get("my_store") is None
@@ -184,11 +184,11 @@ class TestAtomFolderUnmake:
     def test_unmake_leaves_content_and_junk_files_in_place(self, root):
         folder = root / "my_store"
         folder.create()
-        s = AtomFolder.make(folder)
+        s = AtomFolder.register(folder)
         s.file("data.txt").write("hello")
         folder.file(".DS_Store").write("junk")
 
-        s.unmake()
+        s.unregister()
 
         assert not AtomFolder.is_atom_folder(folder)
         assert folder.file("data.txt").exists()
@@ -199,7 +199,7 @@ class TestAtomFolderEmpty:
     def test_empty_wipes_content_but_restores_store_status(self, root):
         folder = root / "my_store"
         folder.create()
-        s = AtomFolder.make(folder)
+        s = AtomFolder.register(folder)
         s.file("data.txt").write("hello")
         atom_before = s.atom
 
@@ -216,7 +216,7 @@ class TestAtomFolderCollision:
     def test_make_raises_on_way_collision(self, root, tmp_path):
         folder_a = root / "shared_name"
         folder_a.create()
-        AtomFolder.make(folder_a)
+        AtomFolder.register(folder_a)
 
         other_root = Folder(str(tmp_path / "other_root"))
         other_root.create()
@@ -224,7 +224,7 @@ class TestAtomFolderCollision:
         folder_b.create()
 
         with pytest.raises(AtomFolderError, match="shared_name"):
-            AtomFolder.make(folder_b)
+            AtomFolder.register(folder_b)
 
         # Rejected folder must not be left half-initialized as a store
         assert not AtomFolder.is_atom_folder(folder_b)
@@ -232,7 +232,7 @@ class TestAtomFolderCollision:
     def test_way_collision_raises(self, root, tmp_path):
         folder_a = root / "shared_name"
         folder_a.create()
-        AtomFolder.make(folder_a)
+        AtomFolder.register(folder_a)
 
         other_root = Folder(str(tmp_path / "other_root"))
         other_root.create()
@@ -303,7 +303,7 @@ class TestAtomFolderRegistryTrimming:
 
         folder = root / "my_store"
         folder.create()
-        af = KeepAll.make(folder)
+        af = KeepAll.register(folder)
         for i in range(AtomFolder._MAX_REGISTRY_FILES + 3):
             af.write_config("toml", f"a = {i}\n")
 
@@ -317,7 +317,7 @@ class TestAtomFolderWay:
     def test_make_with_custom_way(self, root):
         folder = root / "my_store"
         folder.create()
-        af = AtomFolder.make(folder, way="my_tag")
+        af = AtomFolder.register(folder, way="my_tag")
 
         assert af.way == "my_tag"
         assert af.atom.way == "my_tag"
@@ -326,7 +326,7 @@ class TestAtomFolderWay:
     def test_make_with_custom_way_allows_hidden_folder(self, root):
         folder = root / ".hidden_store"
         folder.create()
-        af = AtomFolder.make(folder, way="my_tag")
+        af = AtomFolder.register(folder, way="my_tag")
 
         assert af.way == "my_tag"
         assert AtomFolder.get("my_tag") == folder
@@ -335,12 +335,12 @@ class TestAtomFolderWay:
         folder = root / "my_store"
         folder.create()
         with pytest.raises(AtomFolderError):
-            AtomFolder.make(folder, way="Not-A-Way")
+            AtomFolder.register(folder, way="Not-A-Way")
 
     def test_get_by_custom_way(self, root):
         folder = root / "my_store"
         folder.create()
-        AtomFolder.make(folder, way="my_tag")
+        AtomFolder.register(folder, way="my_tag")
 
         found = AtomFolder.get("my_tag")
         assert found is not None
@@ -350,7 +350,7 @@ class TestAtomFolderWay:
     def test_custom_way_collision(self, root, tmp_path):
         folder_a = root / "store_a"
         folder_a.create()
-        AtomFolder.make(folder_a, way="shared_tag")
+        AtomFolder.register(folder_a, way="shared_tag")
 
         other_root = Folder(str(tmp_path / "other_root"))
         other_root.create()
@@ -358,12 +358,12 @@ class TestAtomFolderWay:
         folder_b.create()
 
         with pytest.raises(AtomFolderError, match="shared_tag"):
-            AtomFolder.make(folder_b, way="shared_tag")
+            AtomFolder.register(folder_b, way="shared_tag")
 
     def test_reopen_preserves_custom_way(self, root):
         folder = root / "my_store"
         folder.create()
-        af1 = AtomFolder.make(folder, way="my_tag")
+        af1 = AtomFolder.register(folder, way="my_tag")
         af2 = AtomFolder(folder)
 
         assert af2.atom == af1.atom
@@ -374,7 +374,7 @@ class TestAtomFolderRegistryFiles:
     def test_local_marker_is_bare_and_path_is_central(self, root):
         folder = root / "my_store"
         folder.create()
-        af = AtomFolder.make(folder)
+        af = AtomFolder.register(folder)
 
         local = list((folder / AtomFolder._MARKER).atom_files())
         central = list(AtomFolder._central_registry("my_store").atom_files())
@@ -407,7 +407,7 @@ class TestAtomFolderRegistryFiles:
     def test_collision_detected_by_central_path(self, root, tmp_path):
         folder_a = root / "shared_name"
         folder_a.create()
-        AtomFolder.make(folder_a)
+        AtomFolder.register(folder_a)
         # Same way, different folder: a second marker with no local path file
         other_root = Folder(str(tmp_path / "other_root"))
         other_root.create()
@@ -428,7 +428,7 @@ class TestAtomFolderOpaqueConfig:
 
         folder = root / "my_store"
         folder.create()
-        af = AtomFolder.make(folder)
+        af = AtomFolder.register(folder)
         marker = folder / AtomFolder._MARKER
         config = marker.file(f"{Atom(af.way, space=af.atom.space)}.toml")
         config.write('extension = "json"\n')
@@ -466,7 +466,7 @@ class TestAtomFolderWriteConfig:
     def af(self, root):
         folder = root / "my_store"
         folder.create()
-        return AtomFolder.make(folder)
+        return AtomFolder.register(folder)
 
     def test_existing_atom_folder_raises(self, af):
         with pytest.raises(AtomFolderError, match="Already an AtomFolder"):
@@ -519,7 +519,7 @@ class TestAtomFolderConfigApi:
     def af(self, root):
         folder = root / "my_store"
         folder.create()
-        return AtomFolder.make(folder)
+        return AtomFolder.register(folder)
 
     def test_read_config_none_initially(self, af):
         assert af.read_config() is None
@@ -562,7 +562,7 @@ class TestAtomFolderMoved:
     def moved(self, root):
         folder = root / "my_store"
         folder.create()
-        af = AtomFolder.make(folder)
+        af = AtomFolder.register(folder)
         af.write_config("toml", "a = 1\n")
         new = root / "moved_store"
         os.rename(str(folder), str(new))
@@ -583,14 +583,14 @@ class TestAtomFolderMoved:
     def test_get_all_skips_stale_entry(self, moved, root):
         other = root / "other"
         other.create()
-        AtomFolder.make(other)
+        AtomFolder.register(other)
 
         assert [f.way for f in AtomFolder.get_all()] == ["other"]
 
     def test_copy_raises(self, root):
         folder = root / "my_store"
         folder.create()
-        AtomFolder.make(folder)
+        AtomFolder.register(folder)
         copy = root / "my_store_copy"
         shutil.copytree(str(folder), str(copy))
 
@@ -603,7 +603,7 @@ class TestAtomFolderMoved:
         folder = root / "my_store"
         folder.create()
 
-        made = AtomFolder.make(folder)
+        made = AtomFolder.register(folder)
 
         assert made.atom.space != af.atom.space
         assert AtomFolder.get("my_store") == folder
@@ -611,7 +611,7 @@ class TestAtomFolderMoved:
     def test_reads_do_not_delete(self, root):
         folder = root / "my_store"
         folder.create()
-        af = AtomFolder.make(folder)
+        af = AtomFolder.register(folder)
         central = AtomFolder._central_registry(af.way)
         for i in range(AtomFolder._MAX_REGISTRY_FILES + 3):
             central.file(
@@ -646,10 +646,10 @@ class TestAtomFolderRepair:
     def test_unmake_leaves_foreign_central_entry(self, root):
         folder = root / "my_store"
         folder.create()
-        af = AtomFolder.make(folder)
+        af = AtomFolder.register(folder)
         central = AtomFolder._central_registry("my_store")
         central.file(f"{Atom('my_store')}.path").write("/somewhere/else")
 
-        af.unmake()
+        af.unregister()
 
         assert central.exists()

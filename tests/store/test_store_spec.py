@@ -22,7 +22,7 @@ CASES = json.loads(
     "case", CASES, ids=[f"{c['depth']}-{c['path']}" for c in CASES]
 )
 def test_store_path(root, src, case):
-    store = Store.make(root / f"store_{case['depth']}", depth=case["depth"])
+    store = Store.create(root / f"store_{case['depth']}", depth=case["depth"])
     stored = store.add(src("a.txt", "x"), case["atom"])
     relative = os.path.relpath(stored, store.folder)
     assert Path(relative) == Path(case["path"]) / f"{case['atom']}.txt"
