@@ -28,7 +28,7 @@ class AtomFolder(Folder):
 
     Example::
 
-        af = AtomFolder.make("~/projects/my_data")
+        af = AtomFolder.register("~/projects/my_data")
         af.file("readme.txt").write("hello")
 
         # ... later, from anywhere, without knowing the path:
@@ -42,7 +42,7 @@ class AtomFolder(Folder):
     Two places hold an atom folder's records:
 
     - The local ``.atom`` folder holds its identity: an empty, bare
-      ``<atom>`` marker file written by ``make()``, and configuration
+      ``<atom>`` marker file written by ``register()``, and configuration
       revisions ``<atom>.<extension>`` with the same way and space and a
       newer time. The latest atom file there is the folder's atom.
     - The central registry, ``~/.mjooln/atom/<way>/``, holds
@@ -288,7 +288,7 @@ class AtomFolder(Folder):
         registered to another atom folder that still exists."""
         if not self._registry.exists():
             raise AtomFolderError(
-                f"Not an atom folder: {self}. Use AtomFolder.make()"
+                f"Not an atom folder: {self}. Use AtomFolder.register()"
             )
 
         atom = self._local_atom(self)
@@ -304,7 +304,7 @@ class AtomFolder(Folder):
                 raise AtomFolderError(
                     f"Atom folder {self} has an empty {self._MARKER} folder "
                     f"and its name is not a valid way, so its identity "
-                    f"cannot be restored. Use unmake() and make() with a "
+                    f"cannot be restored. Use unregister() and register() with a "
                     f"`way=` argument."
                 )
             _logger.warning(
@@ -326,7 +326,7 @@ class AtomFolder(Folder):
                     f"The way '{atom.way}' is registered to the atom folder "
                     f"at {registered}, which still exists. {self} has the "
                     f"same way. This is a way collision, or a copy of the "
-                    f"folder. Rename the way of one of them, or unmake one."
+                    f"folder. Rename the way of one of them, or unregister one."
                 )
             _logger.info(
                 f"Atom folder {atom.way} was registered at {registered}, "
@@ -343,7 +343,9 @@ class AtomFolder(Folder):
         return (Folder(str(folder)) / cls._MARKER).exists()
 
     @classmethod
-    def make(cls, folder: Folder | str, way: str | None = None) -> "AtomFolder":
+    def register(
+        cls, folder: Folder | str, way: str | None = None
+    ) -> "AtomFolder":
         """Turn *folder* into an atom folder and return it. *way* is the
         atom folder's identity (its atom's way) and central registry key;
         it defaults to the folder's name. Supplying a custom *way* lets
@@ -388,7 +390,7 @@ class AtomFolder(Folder):
         AtomFile.new(marker, Atom(way)).touch()
         return cls(folder)
 
-    def unmake(self):
+    def unregister(self):
         """Strip atom folder status from this folder: removes the local
         ``.atom`` folder, and the central registry entry if it points
         here. The folder itself, and all of its other contents, are left

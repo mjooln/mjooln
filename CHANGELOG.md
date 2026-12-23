@@ -7,7 +7,10 @@
 - `AtomStore` is renamed `Store`, `AtomStoreConfig` `StoreConfig` and
   `AtomStoreError` `StoreError`; the module is `mjooln.store.store`. No
   alias is kept. Stores on disk are unchanged.
-- `Store.make` is renamed `Store.create`.
+- `Store.make` is renamed `Store.create`. `AtomFolder.make` and
+  `unmake` are renamed `AtomFolder.register` and `unregister`: giving a
+  folder an identity is a light tag, and `create` would clash with
+  `Folder.create`.
 - A store holds several files per atom with different extensions
   (`<atom>.csv`, `<atom>.json`); `add` no longer refuses them.
   `get(atom, target=None, extension=None, move=False, multiple=False)`:

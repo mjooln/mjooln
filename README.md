@@ -63,7 +63,7 @@ The format is specified in [`spec/atom.md`](spec/atom.md).
 ```python
 from mjooln import AtomFolder
 
-af = AtomFolder.make("~/projects/my_data")
+af = AtomFolder.register("~/projects/my_data")
 af.file("readme.txt").write("hello")
 
 # ... later, from anywhere, without knowing the path:

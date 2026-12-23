@@ -163,14 +163,14 @@ class Store:
         """Turn *folder* into a store. *way* is the store's name,
         and defaults to the folder's name. *depth* is the finest time
         folder level (see StoreConfig). Raises StoreError on
-        invalid configuration, and whatever AtomFolder.make() raises
+        invalid configuration, and whatever AtomFolder.register() raises
         otherwise."""
         config = StoreConfig(depth)
-        af = AtomFolder.make(folder, way)
+        af = AtomFolder.register(folder, way)
         try:
             af.write_config(cls.CONFIG_EXTENSION, config.dumps())
         except BaseException:
-            af.unmake()
+            af.unregister()
             raise
         _logger.debug(f"Made store {af.way} at {af}")
         return cls(af)
