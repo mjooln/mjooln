@@ -46,7 +46,7 @@ fi.write_json({"hello": "world"})
 fi.read_json()
 # {'hello': 'world'}
 
-fi = fi.compress()      # -> data.json.gz (new File instance, delete_original=True by default)
+fi = fi.compress()      # -> data.json.gz (new File; the original is kept unless delete_original=True)
 fi = fi.decompress()    # -> data.json
 fi.checksum()            # sha256 hex digest by default
 

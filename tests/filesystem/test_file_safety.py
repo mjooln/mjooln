@@ -68,10 +68,12 @@ class TestEncryptDecryptLinks:
         important.write_text("keep me")
         plain = File(str(shared / "note"))
         plain.write("hello")
-        encrypted = plain.encrypt(KEY)
+        encrypted = plain.encrypt(KEY, delete_original=True)
         (shared / "note").symlink_to(str(important))
 
-        decrypted = encrypted.decrypt(KEY)
+        with pytest.raises(FileError, match="exists"):
+            encrypted.decrypt(KEY)
+        decrypted = encrypted.decrypt(KEY, overwrite=True)
 
         assert important.read_text() == "keep me"
         assert not os.path.islink(decrypted)
@@ -86,7 +88,9 @@ class TestEncryptDecryptLinks:
         plain.write("hello")
         (shared / "x.txt.mjc").symlink_to(str(important))
 
-        encrypted = plain.encrypt(KEY)
+        with pytest.raises(FileError, match="exists"):
+            plain.encrypt(KEY)
+        encrypted = plain.encrypt(KEY, overwrite=True)
 
         assert important.read_text() == "keep me"
         assert not os.path.islink(encrypted)
@@ -110,10 +114,12 @@ class TestEncryptDecryptLinks:
         important.write_text("keep me")
         plain = File(str(shared / "x.txt"))
         plain.write("hello")
-        compressed = plain.compress()
+        compressed = plain.compress(delete_original=True)
         (shared / "x.txt").symlink_to(str(important))
 
-        out = compressed.decompress()
+        with pytest.raises(FileError, match="exists"):
+            compressed.decompress()
+        out = compressed.decompress(overwrite=True)
 
         assert important.read_text() == "keep me"
         assert out.read() == "hello"
@@ -140,7 +146,7 @@ class TestPermissions:
         fi = File(str(tmp_path / "s.txt"))
         fi.write("secret")
         os.chmod(fi, 0o600)
-        decrypted = fi.encrypt(KEY).decrypt(KEY)
+        decrypted = fi.encrypt(KEY, delete_original=True).decrypt(KEY)
         assert mode(decrypted) == 0o600
 
     def test_copy_keeps_source_mode(self, tmp_path):
@@ -226,14 +232,14 @@ class TestDecryptName:
         folder.mkdir()
         fi = File(str(folder / "a.txt"))
         fi.write("x")
-        decrypted = fi.encrypt(KEY).decrypt(KEY)
+        decrypted = fi.encrypt(KEY, delete_original=True).decrypt(KEY)
         assert str(decrypted) == str(folder / "a.txt")
         assert decrypted.read() == "x"
 
     def test_only_trailing_mjc_is_removed(self, tmp_path):
         fi = File(str(tmp_path / "doc.mjcx"))
         fi.write("x")
-        decrypted = fi.encrypt(KEY).decrypt(KEY)
+        decrypted = fi.encrypt(KEY, delete_original=True).decrypt(KEY)
         assert decrypted.name == "doc.mjcx"
 
     def test_is_encrypted_needs_trailing_mjc(self, tmp_path):
@@ -378,3 +384,21 @@ class TestWriteModes:
         with pytest.raises(FileError, match="append"):
             fi.write("two", mode="a", key=key)
         assert fi.read(key=key) == "one"
+
+
+class TestInterruptedCompression:
+    def test_failure_keeps_original_and_leaves_nothing(
+        self, tmp_path, monkeypatch
+    ):
+        fi = File(str(tmp_path / "a.txt"))
+        fi.write("keep me")
+
+        def boom(*args, **kwargs):
+            raise OSError("disk full")
+
+        monkeypatch.setattr("shutil.copyfileobj", boom)
+        with pytest.raises(OSError, match="disk full"):
+            fi.compress(delete_original=True)
+        monkeypatch.undo()
+        assert fi.read() == "keep me"
+        assert os.listdir(str(tmp_path)) == ["a.txt"]

@@ -7,6 +7,12 @@
 - `AtomStore` is renamed `Store`, `AtomStoreConfig` `StoreConfig` and
   `AtomStoreError` `StoreError`; the module is `mjooln.store.store`. No
   alias is kept. Stores on disk are unchanged.
+- `File.compress`, `decompress`, `encrypt` and `decrypt` keep the
+  original by default: pass `delete_original=True` to remove it (only
+  after the new file is complete). They no longer replace an existing
+  output file: pass `overwrite=True` (the same rule as `copy`/`move`).
+  `decompress(replace_if_exists=...)` is replaced by `overwrite`.
+  `Folder.encrypt`/`decrypt` still replace the originals.
 - `Atom` is strict, specified in `spec/atom.md` with shared test cases in
   `spec/atom.json`. Atoms written by earlier versions with a short time,
   the `ZS` marker or a custom space are not read.
