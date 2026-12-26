@@ -23,7 +23,7 @@ All tests must pass before publishing. Tests that need the optional
 packages (`cryptography`, `fido2`, `pyyaml`) run in the dev environment
 (`make sync`); hardware tests must not require a physical key.
 
-CI also runs the suite on Python 3.11-3.14 (see `.gitlab-ci.yml`); flag
+CI also runs the suite on Python 3.11-3.14 (see `.github/workflows/ci.yml`); flag
 any syntax or stdlib use newer than 3.11.
 
 ## 2. Version and changelog
