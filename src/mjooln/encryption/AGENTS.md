@@ -1,11 +1,6 @@
----
-name: encryption-dev
-description: Non-obvious constraints for changing or testing the encryption module (Cipher, MasterKey, KeyFile, hardware). Use when editing or reviewing anything under src/mjooln/encryption/, tests/encryption/, or File/Folder encrypt and decrypt paths.
----
+# AGENTS.md: encryption
 
-# Encryption development notes
-
-Facts that are not obvious from the code or `src/mjooln/encryption/README.md`. Check them against the code before relying on them; fix this file if they have drifted.
+Development notes for `src/mjooln/encryption/` (and `tests/encryption/`, and the `File`/`Folder` encrypt and decrypt paths): facts that are not obvious from the code or the [README](README.md). Check them against the code before relying on them; fix this file if they have drifted. The repository-wide rules are in the root `AGENTS.md`.
 
 ## Design
 

@@ -59,6 +59,11 @@ all = [
 requires = ["uv_build>=0.14,<0.15"]
 build-backend = "uv_build"
 
+[tool.uv.build-backend]
+# Agent instructions next to the code stay out of the published package.
+source-exclude = ["**/AGENTS.md", "**/CLAUDE.md"]
+wheel-exclude = ["**/AGENTS.md", "**/CLAUDE.md"]
+
 [dependency-groups]
 dev = [
     "cryptography>=46.0.3",

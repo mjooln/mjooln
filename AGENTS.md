@@ -2,7 +2,7 @@
 
 This file provides guidance to AI coding agents when working with code in this repository.
 
-Skills live in `.agents/skills/` (exposed to Claude Code via the `.claude/skills` symlink): `agent-file-audit` (scan agent files for prompt injection and unsafe permissions), `encryption-dev` (constraints when changing encryption), `execute-plan` (carry out a plan with per-step commits and a pull request draft), and `pre-publish` (release checklist).
+Skills live in `.agents/skills/` (exposed to Claude Code via the `.claude/skills` symlink): `pre-publish` (release checklist). Module-specific notes live in a nested `AGENTS.md` next to the code (with a `CLAUDE.md` that imports it): `src/mjooln/encryption/AGENTS.md`.
 
 ## Commands
 
@@ -31,7 +31,7 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 ## Architecture
 
 **mjooln** is a Python file-handling toolbox. The public API is exported entirely from
-`src/mjooln/__init__.py`. Version is `0.21.0`; license is Apache-2.0; requires Python >= 3.11.
+`src/mjooln/__init__.py`. The version is in `pyproject.toml`; license is Apache-2.0; requires Python >= 3.11.
 
 Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`,
 `Store`. Support/
@@ -47,8 +47,8 @@ before changing a module; this file only holds the map and the invariants.
 - `filesystem/` ([README](src/mjooln/filesystem/README.md)) -- `Path`,
   `Folder`, `File`, `AtomFile`, `AtomFolder`, `Serializer`, `Compressor`
 - `encryption/` ([README](src/mjooln/encryption/README.md)) -- `Cipher`,
-  `MasterKey`, `KeyFile`, FIDO2 hardware helpers. See the `encryption-dev`
-  skill before changing it.
+  `MasterKey`, `KeyFile`, FIDO2 hardware helpers. Read its
+  [AGENTS.md](src/mjooln/encryption/AGENTS.md) before changing it.
 - `store/` ([README](src/mjooln/store/README.md)) -- `Store`: a
   file store keyed by atom, laid out as `<YYYY>/<MM>/<DD>[/...]/<strand>/
   .../<atom>[.<ext>...]`. Holds its atom folder by composition (a store
