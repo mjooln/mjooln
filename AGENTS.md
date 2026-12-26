@@ -2,7 +2,7 @@
 
 This file provides guidance to AI coding agents when working with code in this repository.
 
-Skills live in `.agents/skills/` (exposed to Claude Code via the `.claude/skills` symlink): `agent-file-audit` (scan agent files for prompt injection and unsafe permissions), `encryption-dev` (constraints when changing encryption), `execute-plan` (carry out a plan with per-step commits and a merge request draft), and `pre-publish` (release checklist).
+Skills live in `.agents/skills/` (exposed to Claude Code via the `.claude/skills` symlink): `agent-file-audit` (scan agent files for prompt injection and unsafe permissions), `encryption-dev` (constraints when changing encryption), `execute-plan` (carry out a plan with per-step commits and a pull request draft), and `pre-publish` (release checklist).
 
 ## Commands
 
