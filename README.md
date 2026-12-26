@@ -5,7 +5,7 @@ local-first applications, data pipelines and AI agents.*
 
 [![PyPI](https://img.shields.io/pypi/v/mjooln.svg)](https://pypi.org/project/mjooln/)
 [![Python versions](https://img.shields.io/pypi/pyversions/mjooln.svg)](https://pypi.org/project/mjooln/)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://gitlab.com/vemundaa/mjooln/-/blob/master/LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://github.com/mjooln/mjooln/blob/main/LICENSE)
 
 > **Atom** gives information an identity.
 > **Store** gives it a home.
@@ -67,7 +67,7 @@ found=$(mjooln atom find week52.md)
 mjooln store get reports "$found" out/
 ```
 
-The [end-to-end example](https://gitlab.com/vemundaa/mjooln/-/blob/master/examples/end-to-end.sh) creates its own sample
+The [end-to-end example](https://github.com/mjooln/mjooln/blob/main/examples/end-to-end.sh) creates its own sample
 data and verifies that the retrieved file matches the original byte for
 byte. For the Python API, see the [Quickstart](#quickstart).
 
@@ -121,7 +121,7 @@ Atom.find_one(f"my_file.{a}.json.gz")  # == a
 Atom.parse(str(a))                     # == a
 ```
 
-The format is specified in [`spec/atom.md`](https://gitlab.com/vemundaa/mjooln/-/blob/master/spec/atom.md).
+The format is specified in [`spec/atom.md`](https://github.com/mjooln/mjooln/blob/main/spec/atom.md).
 
 ### `AtomFolder`: a folder you can find by name, from anywhere
 
@@ -202,25 +202,25 @@ replaced or deleted without a flag (`--overwrite`, `--move`,
 `--multiple`), and nothing prompts. `mjooln <noun> <verb> --help`
 lists the options.
 
-[`examples/end-to-end.sh`](https://gitlab.com/vemundaa/mjooln/-/blob/master/examples/end-to-end.sh) runs the whole
+[`examples/end-to-end.sh`](https://github.com/mjooln/mjooln/blob/main/examples/end-to-end.sh) runs the whole
 round trip: store a file under an atom, mention the atom in a note,
 find it there from another process and get the same bytes back. CI
 runs it against the built package.
 
 ## Modules
 
-- [`core`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/core/README.md)
+- [`core`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/core/README.md)
   — `Atom`, `Toml`, settings, exceptions
-- [`filesystem`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/filesystem/README.md)
+- [`filesystem`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/filesystem/README.md)
   — `Path`, `Folder`, `File`, `AtomFile`, `AtomFolder`, `Serializer`, `Compressor`
-- [`encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md)
+- [`encryption`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/encryption/README.md)
   — `Cipher`, `MasterKey`, `KeyFile` (optional, `pip install mjooln[encryption]`)
-- [`store`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/store/README.md)
+- [`store`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/store/README.md)
   — `Store`
 
-See [`docs/PRINCIPLES.md`](https://gitlab.com/vemundaa/mjooln/-/blob/master/docs/PRINCIPLES.md) for the design rationale
+See [`docs/PRINCIPLES.md`](https://github.com/mjooln/mjooln/blob/main/docs/PRINCIPLES.md) for the design rationale
 behind the project.
 
 ## License
 
-Apache-2.0. See [LICENSE](https://gitlab.com/vemundaa/mjooln/-/blob/master/LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/mjooln/mjooln/blob/main/LICENSE).

@@ -2,10 +2,20 @@
 
 ## [Unreleased]
 
+## [v0.21.1]
+
+No changes to the library.
+
 ### Changed
 
+- Development moved to GitHub: https://github.com/mjooln/mjooln. The
+  repository URL and the README links point there.
+- Releases are published from GitHub Actions with PyPI trusted
+  publishing; CI runs on Python 3.11-3.14 (Linux).
 - README: the pipeline badge is removed. GitLab shows it only to
   project members, so it was broken on PyPI.
+- Development dependencies updated (cryptography 51, mypy 2.5, pytest
+  9.2, ruff 0.17, pygments 2.21).
 
 ## [v0.21.0]
 
