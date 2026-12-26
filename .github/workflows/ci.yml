@@ -44,12 +44,11 @@ jobs:
       fail-fast: false
       matrix:
         # Linux: every supported Python. Windows: oldest and newest.
-        # macOS (scarce runners): newest only.
+        # macOS is left out for now: development and local test runs are on
+        # macOS. Add it later for completeness.
         os: [ubuntu-latest]
         python: ["3.11", "3.12", "3.13", "3.14"]
         include:
-          - os: macos-latest
-            python: "3.14"
           - os: windows-latest
             python: "3.11"
           - os: windows-latest
@@ -72,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
