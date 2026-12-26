@@ -1,0 +1,111 @@
+name: Release
+
+# Push a tag vX.Y.Z on main to release version X.Y.Z to PyPI.
+# Build and test once; publish only after approval in the `release`
+# environment; then install from PyPI and check that it works.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.14.0"
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Check that the tag matches the version and is on main
+        id: version
+        run: |
+          version=$(uv run --no-project python -c \
+            "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          tag="${GITHUB_REF_NAME}"
+          if [[ "$tag" != "v$version" ]]; then
+            echo "::error::Tag $tag does not match version $version in pyproject.toml"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $tag points to a commit that is not on main"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - run: uv build --out-dir dist
+
+      # Test the exact wheel that will be published, in a fresh environment.
+      - name: End-to-end test of the built wheel
+        run: |
+          uv venv "$RUNNER_TEMP/e2e"
+          uv pip install --python "$RUNNER_TEMP/e2e" dist/*.whl
+          PATH="$RUNNER_TEMP/e2e/bin:$PATH" bash examples/end-to-end.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    # Requires approval by the environment's reviewer.
+    environment:
+      name: release
+      url: https://pypi.org/project/mjooln/${{ needs.build.outputs.version }}/
+    permissions:
+      # Trusted publishing: a short-lived PyPI token for this run only.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  verify:
+    name: Install from PyPI and check
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install the new version from PyPI (waits until it is available)
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          uv venv "$RUNNER_TEMP/pypi"
+          for i in $(seq 1 20); do
+            if uv pip install --python "$RUNNER_TEMP/pypi" --no-cache \
+                 "mjooln==$VERSION"; then
+              break
+            fi
+            [[ $i -eq 20 ]] && { echo "::error::mjooln $VERSION not installable from PyPI"; exit 1; }
+            echo "Not available yet, retrying in 30 s ($i/20)"
+            sleep 30
+          done
+      - name: Check version and run the end-to-end example
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          "$RUNNER_TEMP/pypi/bin/python" -c \
+            "import mjooln, os; assert mjooln.__version__ == os.environ['VERSION'], mjooln.__version__"
+          PATH="$RUNNER_TEMP/pypi/bin:$PATH" bash examples/end-to-end.sh
