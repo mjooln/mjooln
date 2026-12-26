@@ -11,20 +11,20 @@ Run the following pre-publish checks for the mjooln package and report
 findings for each step. Fix issues where possible; flag anything that
 needs manual review.
 
-## 1. Tests
+## 1. Tests and CI
 
-Run the full test suite and report pass/fail count:
+CI (`.github/workflows/ci.yml`) runs lint, format, typecheck, the tests on
+Python 3.11-3.14 and the end-to-end example on every PR, and the release
+workflow tests the built wheel again. Check that CI is green on `main`
+(`gh run list --branch main --limit 1`), and run the suite locally once:
 
 ```
 uv run pytest tests/ -q
 ```
 
-All tests must pass before publishing. Tests that need the optional
-packages (`cryptography`, `fido2`, `pyyaml`) run in the dev environment
-(`make sync`); hardware tests must not require a physical key.
-
-CI also runs the suite on Python 3.11-3.14 (see `.github/workflows/ci.yml`); flag
-any syntax or stdlib use newer than 3.11.
+Tests that need the optional packages (`cryptography`, `fido2`, `pyyaml`)
+run in the dev environment (`make sync`); hardware tests must not require
+a physical key. Flag any syntax or stdlib use newer than 3.11.
 
 ## 2. Version and changelog
 
@@ -34,7 +34,7 @@ any syntax or stdlib use newer than 3.11.
   breaking changes (while at 0.x, breaking changes bump the minor)
 - `CHANGELOG.md`: the `[Unreleased]` entries are moved under a heading for
   the new version, and the version matches `pyproject.toml`
-- `AGENTS.md` mentions the current version; update it if stale
+- `uv.lock` has the new version too (`uv lock`)
 
 ## 3. Public API exports
 
@@ -81,20 +81,7 @@ Read `README.md` and check:
 
 Flag outdated sections for manual review.
 
-## 6. Lint, format and types
-
-Run the same checks as CI:
-
-```
-make ci-lint
-make ci-format
-make typecheck
-```
-
-Report any violations. Auto-fix lint and format issues if safe to do so
-(`make lint`, `make format`). Never skip or loosen the checks.
-
-## 7. pyproject.toml sanity
+## 6. pyproject.toml sanity
 
 Confirm:
 - `requires-python` is `>=3.11`, and the Python classifiers cover
@@ -107,7 +94,7 @@ Confirm:
 - `uv build` succeeds and the sdist/wheel contain `py.typed` and the
   `README.md`
 
-## 8. Logging
+## 7. Logging
 
 Scan all source files under `src/mjooln/` and verify:
 - Debug logging is present at meaningful points (class init, key
@@ -125,7 +112,7 @@ Scan all source files under `src/mjooln/` and verify:
 Flag any module that has no logging where it would be expected, and any
 module that logs excessively.
 
-## 9. Inline documentation
+## 8. Inline documentation
 
 Scan all public classes, methods, and functions in `src/mjooln/` and
 verify that each has a docstring. The bar is:
@@ -137,21 +124,23 @@ verify that each has a docstring. The bar is:
 Flag anything that is missing a docstring or has a docstring that is
 misleading, outdated, or excessively long.
 
-## 10. Agent file integrity
+## 9. Agent files
 
-Run the `agent-file-audit` skill and report its findings. Also confirm
-that the built sdist and wheel do not contain agent files (`.agents/`,
-`.claude/`, `AGENTS.md`, `CLAUDE.md`) unless that is intended.
+Confirm that the built sdist and wheel contain no agent files
+(`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`); `pyproject.toml`
+excludes them. If the `agent-file-audit` skill is available (user level),
+run it and report its findings.
 
-## 11. Summary
+## 10. Summary
 
 Provide a short pass/fail summary table for all checks, and list
 any items requiring manual action before publishing.
 
-## 12. Commit the fixes
+## 11. Commit the fixes
 
-Only when the checks above changed files, and only after steps 1 and 6
-pass on the final state. Committing is pre-approved here, within these
+Only when the checks above changed files, and only after the tests and
+`make ci-lint`, `make ci-format` and `make typecheck` pass on the final
+state. Committing is pre-approved here, within these
 limits:
 
 - Stage explicit file paths, never `git add -A` or `git add .`, and review
@@ -162,3 +151,15 @@ limits:
 - Never push, amend, rebase, reset, force, tag, or use `--no-verify`.
 - Leave anything flagged for manual review uncommitted and in the report.
 - If verification fails, fix it first. Never commit a failing state.
+
+## 12. Release (after this checklist)
+
+The release itself is not part of this skill. For the record:
+
+1. The version bump and changelog go to `main` in a PR, approved by the
+   maintainer.
+2. The merge commit on `main` is tagged `vX.Y.Z` and the tag pushed.
+3. The Release workflow (`.github/workflows/release.yml`) builds and
+   tests, waits for the maintainer's approval in the `release`
+   environment, publishes to PyPI with trusted publishing, and installs
+   the new version from PyPI to check it.
