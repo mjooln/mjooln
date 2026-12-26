@@ -3,6 +3,7 @@
 *Self-describing identifiers and filesystem-native storage for
 local-first applications, data pipelines and AI agents.*
 
+[![CI](https://github.com/mjooln/mjooln/actions/workflows/ci.yml/badge.svg)](https://github.com/mjooln/mjooln/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/mjooln.svg)](https://pypi.org/project/mjooln/)
 [![Python versions](https://img.shields.io/pypi/pyversions/mjooln.svg)](https://pypi.org/project/mjooln/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://github.com/mjooln/mjooln/blob/main/LICENSE)

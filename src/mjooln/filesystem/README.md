@@ -82,7 +82,7 @@ fi.read_yaml()
 ```
 
 Encryption requires the `encryption` extra — see
-[`mjooln.encryption`](https://gitlab.com/vemundaa/mjooln/-/blob/master/src/mjooln/encryption/README.md):
+[`mjooln.encryption`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/encryption/README.md):
 
 ```python
 fi = fi.encrypt(key)          # -> *.mjc (Cipher envelope)

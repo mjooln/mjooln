@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Create a GitLab merge request from the draft written by the execute-plan skill.
-# Run outside the development container, where glab is logged in.
+# Create a GitHub pull request from the draft written by the execute-plan skill.
+# Run where gh is logged in with access to the repository (or GH_TOKEN is set).
 #
 # Usage: scripts/create_mr.sh [-n|--dry-run] [-y|--yes] [-t|--target BRANCH] [DRAFT_FILE]
 #
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 DRAFT=".mr-draft.md"
-TARGET="master"
+TARGET="main"
 REMOTE="origin"
 DRY_RUN=0
 ASSUME_YES=0
@@ -76,11 +76,11 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
     exit 0
 fi
 
-# glab
-command -v glab >/dev/null 2>&1 || die "glab is not installed (https://gitlab.com/gitlab-org/cli)"
-glab auth status >/dev/null 2>&1 || die "glab is not logged in; run 'glab auth login'"
-if glab mr view "$branch" >/dev/null 2>&1; then
-    die "a merge request already exists for $branch"
+# gh
+command -v gh >/dev/null 2>&1 || die "gh is not installed (https://cli.github.com)"
+[[ -n "${GH_TOKEN:-}" ]] || gh auth status >/dev/null 2>&1 || die "gh is not logged in; run 'gh auth login'"
+if gh pr view "$branch" --json state --jq 'select(.state == "OPEN") | .state' 2>/dev/null | grep -q OPEN; then
+    die "an open pull request already exists for $branch"
 fi
 
 echo
@@ -90,17 +90,16 @@ echo
 echo "$body"
 echo
 if [[ "$ASSUME_YES" -ne 1 ]]; then
-    read -r -p "Push $branch and create this merge request? [y/N] " answer
+    read -r -p "Push $branch and create this pull request? [y/N] " answer
     [[ "$answer" == [yY] || "$answer" == [yY][eE][sS] ]] || die "aborted"
 fi
 
 git push --set-upstream "$REMOTE" "$branch"
-glab mr create \
-    --source-branch "$branch" \
-    --target-branch "$TARGET" \
+gh pr create \
+    --head "$branch" \
+    --base "$TARGET" \
     --title "$title" \
-    --description "$body" \
-    --yes
+    --body "$body"
 
 # Drafts are single-use; a stale one must not be reused for another branch
 rm -f "$DRAFT"

@@ -23,7 +23,7 @@ help:
 	@echo "  typecheck-and-commit - run typecheck, then commit if any changes (requires clean git tree)"
 	@echo "  lft                 - run sync, lint-and-commit, format-and-commit, and typecheck-and-commit (dev convenience)"
 	@echo "  repl                - start an ipython session with mjooln pre-imported"
-	@echo "  mr                  - create a GitLab merge request from .mr-draft.md (run outside the devcontainer; ARGS=\"--dry-run\")"
+	@echo "  mr                  - create a GitHub pull request from .mr-draft.md (run outside the devcontainer; ARGS=\"--dry-run\")"
 	@echo "  clean               - remove python build/test artifacts and .venv (commented out)"
 	@echo "  ensure-clean-git    - helper: fail if git working tree has uncommitted changes"
 	@echo "Examples:"
