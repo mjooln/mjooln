@@ -64,6 +64,8 @@ store.get(atom, File("~/report.csv"))    # copy out to an exact file path
 store.get(atom, "~/outbox", move=True)   # move out
 store.get(atom, extension="1.csv")       # pick <atom>.1.csv
 store.get(atom, "~/outbox", multiple=True)  # list of every file with the atom
+store.path(atom)                         # where it is stored, nothing copied
+store.path(atom, "json")                 # pick <atom>.json
 store.remove(atom)
 store.remove(atom, "csv")                # only <atom>.csv
 store.remove(atom, multiple=True)        # every file with the atom
@@ -92,6 +94,9 @@ store.remove(atom, multiple=True)        # every file with the atom
   (links resolved); `FileError` if the target file exists.
 - `remove` deletes the matching file and any folders left empty.
   `extension` and `multiple` work as in `get`.
+- `path` returns the stored `AtomFile` in place, without copying, moving
+  or reading it; `extension` and `multiple` work as in `get`. Treat the
+  file as read-only: change the store through `add`, `get` and `remove`.
 - Atoms can be given as `Atom` or as the full atom string.
 
 ### Iteration
@@ -103,5 +108,24 @@ hidden files and folders (including temporary files), folders that are
 not time folders, names that are not atoms, and atom files that are not
 where their atom puts them.
 
-Not yet implemented: time navigation (first, last, range), changing the
-depth of an existing store, reading, compression and encryption.
+`store.between(start=None, end=None)` yields the atoms with
+`start <= atom < end`, in the same order. Leave out a bound for "from"
+or "before":
+
+```python
+from datetime import datetime, timedelta, timezone
+
+day = datetime(2026, 12, 26, tzinfo=timezone.utc)
+store.between(day, day + timedelta(days=1))   # exactly that day (UTC)
+store.between(start=day)                      # from that instant on
+store.between(end=atom)                       # everything before an atom
+```
+
+A bound is an `Atom`, a complete atom string, or a timezone-aware
+`datetime`, which stands for the earliest possible atom at that instant;
+so consecutive ranges never overlap or leave a gap. Time folders outside
+the range are skipped without being read, so a narrow range stays fast in
+a large store. A naive `datetime` raises `StoreError`.
+
+Not yet implemented: an index, changing the depth of an existing store,
+reading, compression and encryption.

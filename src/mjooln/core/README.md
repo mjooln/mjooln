@@ -56,6 +56,17 @@ Atom.parse("sensor")           # AtomError: a way is not an atom
 Keep the space when an identity must survive retries or restarts: a new
 UUID makes a new identity.
 
+`atom.replace(*, way=None, time=None, space=None)` makes a new atom with
+the given parts replaced and the rest kept, checked like any new atom.
+`None` keeps a part; to get the current time, pass it. Useful for a
+sequence of atoms about the same thing, such as messages in one
+conversation that keep the space:
+
+```python
+reply = atom.replace(way="b__a", time=datetime.now(timezone.utc))
+reply.space == atom.space      # True
+```
+
 ### Identity and order
 
 Atoms are equal, hash and sort by their canonical string. Since the time

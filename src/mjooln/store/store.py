@@ -10,6 +10,7 @@ import os
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime
 
 from mjooln.core import Atom, StoreError, FileError
 from mjooln.filesystem import AtomFile, AtomFolder, File, Folder
@@ -22,11 +23,32 @@ def _as_atom(atom: Atom | str) -> Atom:
     return atom if isinstance(atom, Atom) else Atom.parse(atom)
 
 
+def _bound(value: Atom | str | datetime | None, name: str) -> str | None:
+    """A range bound as text that compares with atom strings: the atom
+    string itself, or for a datetime its time string, which sorts before
+    every atom at that instant (it is their prefix)."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise StoreError(f"{name} must be timezone-aware: {value}")
+        return Atom("a", time=value).timestr
+    if isinstance(value, (Atom, str)):
+        return str(_as_atom(value))
+    raise TypeError(
+        f"{name} must be an Atom, atom string or datetime, "
+        f"not {type(value).__name__}"
+    )
+
+
 # Time depths, coarsest first, with where each level's folder name sits
 # in the atom's time string (YYYYMMDDTHHMMSSuffffffZ) and the pattern a
 # folder at that level must match.
 _DEPTHS = ("year", "month", "day", "hour", "minute", "second")
 _LEVEL_SLICES = ((0, 4), (4, 6), (6, 8), (9, 11), (11, 13), (13, 15))
+# The earliest possible time string; a time folder's earliest atom time is
+# its prefix followed by the rest of this.
+_EARLIEST = "00000101T000000u000000Z"
 _LEVEL_PATTERNS = tuple(
     re.compile(p)
     for p in (r"\d{4}", r"\d{2}", r"\d{2}", r"\d{2}", r"\d{2}", r"\d{2}")
@@ -365,6 +387,21 @@ class Store:
             f"Use overwrite=True to replace."
         )
 
+    def path(
+        self,
+        atom: Atom | str,
+        extension: str | None = None,
+        multiple: bool = False,
+    ) -> AtomFile | list[AtomFile]:
+        """The stored file of *atom*, where it is in the store, without
+        copying, moving or reading it. *extension* and *multiple* work as
+        in ``get``: raises StoreError if nothing matches, or if several
+        files match and *multiple* is False; with *multiple*, returns a
+        list. Treat the file as read-only: change the store through
+        ``add``, ``get`` and ``remove``."""
+        files = self._stored(_as_atom(atom), multiple, "return", extension)
+        return files if multiple else files[0]
+
     def get(
         self,
         atom: Atom | str,
@@ -444,7 +481,26 @@ class Store:
         that is not a stored file is skipped, not an error: hidden files
         and folders (temporary files are hidden), names that are not atoms, and atom
         files that are not where their atom puts them."""
-        yield from self._walk(Folder(self._folder), 0)
+        yield from self._walk(Folder(self._folder), 0, "", None, None)
+
+    def between(
+        self,
+        start: Atom | str | datetime | None = None,
+        end: Atom | str | datetime | None = None,
+    ) -> Iterator[Atom]:
+        """Iterate the stored atoms with ``start <= atom < end``, in the
+        same order as iterating the store. Either bound may be left out:
+        ``between(start=t)`` is everything from *t*, ``between(end=t)``
+        everything before *t*. A bound is an ``Atom``, a complete atom
+        string, or a timezone-aware ``datetime``, which stands for the
+        earliest possible atom at that instant (so ``between(day,
+        next_day)`` is exactly one day). Time folders outside the range
+        are skipped, not read. Raises StoreError for a naive datetime."""
+        lo = _bound(start, "start")
+        hi = _bound(end, "end")
+        if lo is not None and hi is not None and lo >= hi:
+            return
+        yield from self._walk(Folder(self._folder), 0, "", lo, hi)
 
     @staticmethod
     def _entries(folder: str) -> list[os.DirEntry]:
@@ -454,7 +510,17 @@ class Store:
         except (FileNotFoundError, NotADirectoryError):
             return []
 
-    def _walk(self, folder: str, level: int) -> Iterator[Atom]:
+    def _walk(
+        self,
+        folder: str,
+        level: int,
+        prefix: str,
+        lo: str | None,
+        hi: str | None,
+    ) -> Iterator[Atom]:
+        """Walk the time folders in order. *prefix* is the start of the
+        time string every atom below *folder* shares; folders whose atoms
+        all fall outside ``lo <= atom < hi`` are skipped."""
         if level < self._config.levels:
             pattern = _LEVEL_PATTERNS[level]
             subs = sorted(
@@ -463,11 +529,21 @@ class Store:
                 if pattern.fullmatch(e.name) and e.is_dir()
             )
             for name in subs:
-                yield from self._walk(os.path.join(folder, name), level + 1)
+                sub = prefix + ("T" if level == 3 else "") + name
+                if lo is not None and sub < lo[: len(sub)]:
+                    continue  # every atom here is before start
+                if hi is not None and sub + _EARLIEST[len(sub) :] >= hi:
+                    break  # every atom here and after is at or past end
+                yield from self._walk(
+                    os.path.join(folder, name), level + 1, sub, lo, hi
+                )
             return
         atoms: set[Atom] = set()
         self._collect(folder, folder, atoms)
-        yield from sorted(atoms)
+        for atom in sorted(atoms):
+            text = str(atom)
+            if (lo is None or text >= lo) and (hi is None or text < hi):
+                yield atom
 
     def _collect(self, leaf: str, folder: str, atoms: set[Atom]) -> None:
         """Add the atoms of the files under the time *leaf* folder that sit

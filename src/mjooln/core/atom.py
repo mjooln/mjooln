@@ -182,6 +182,23 @@ class Atom:
             f"Found {len(found)} atoms in: {text!r}; use find() instead"
         )
 
+    def replace(
+        self,
+        *,
+        way: str | None = None,
+        time: datetime | None = None,
+        space: str | uuid.UUID | None = None,
+    ) -> Atom:
+        """A new atom with the given parts replaced and the others kept,
+        checked like any new atom. For example a reply that keeps the
+        space: ``atom.replace(way="b__a", time=datetime.now(timezone.utc))``.
+        ``None`` keeps a part; to get the current time, pass it."""
+        return type(self)(
+            self._way if way is None else way,
+            time=self._time if time is None else time,
+            space=self._space if space is None else space,
+        )
+
     @classmethod
     def is_way(cls, value: str) -> bool:
         """True if *value* is a valid way."""

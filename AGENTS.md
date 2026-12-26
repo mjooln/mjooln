@@ -112,8 +112,8 @@ task; if a change seems to need it, stop and ask the maintainer:
   folder handling)
 - the exception structure (one class per module, builtin bases)
 - the "no extension means empty" `AtomFile` rule
-- the `Store` layout and file rules (fixed depth, no time
-  navigation or index, `multiple=True` for several files per atom)
+- the `Store` layout and file rules (fixed depth, no index, time ranges
+  only through `between`, `multiple=True` for several files per atom)
 
 ### Optional dependencies
 | Extra | Package | Enables |

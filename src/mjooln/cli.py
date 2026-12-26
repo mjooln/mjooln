@@ -210,9 +210,38 @@ def _store_add(args: argparse.Namespace) -> None:
         raise _Failed
 
 
+def _bound(text: str) -> Atom | datetime:
+    """A range bound: a complete atom, or an ISO 8601 time with a
+    timezone; a date alone (``2026-12-26``) means its start in UTC."""
+    if Atom.matches(text):
+        return Atom.parse(text)
+    if len(text) == 10:
+        try:
+            return datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    try:
+        return _time(text)
+    except argparse.ArgumentTypeError:
+        raise argparse.ArgumentTypeError(
+            f"not an atom, a date or an ISO 8601 time with a timezone: {text!r}"
+        ) from None
+
+
 def _store_list(args: argparse.Namespace) -> None:
-    for atom in _store(args.store):
+    store = _store(args.store)
+    atoms = store.between(args.start, args.end)
+    for atom in atoms:
         _out(args, str(atom), _atom_record(atom))
+
+
+def _store_path(args: argparse.Namespace) -> None:
+    store = _store(args.store)
+    found = store.path(
+        args.atom, extension=args.extension, multiple=args.multiple
+    )
+    for file in found if isinstance(found, list) else [found]:
+        _out(args, str(file), _file_record(file))
 
 
 def _get_target(target: str | None, multiple: bool) -> File | Folder | None:
@@ -360,10 +389,42 @@ def _parser() -> argparse.ArgumentParser:
     p.set_defaults(run=_store_add)
 
     p = verbs.add_parser(
-        "list", parents=[common], help="list a store's atoms in time order"
+        "list",
+        parents=[common],
+        help="list a store's atoms in time order",
+        description="List a store's atoms in time order, optionally only "
+        "those with START <= atom < END. A bound is an atom or an ISO 8601 "
+        "time with a timezone; a date alone (2026-12-26) means its start "
+        "in UTC.",
     )
     p.add_argument("store", help=ref)
+    p.add_argument(
+        "--start", type=_bound, help="from this time or atom (included)"
+    )
+    p.add_argument(
+        "--end", type=_bound, help="up to this time or atom (excluded)"
+    )
     p.set_defaults(run=_store_list)
+
+    p = verbs.add_parser(
+        "path",
+        parents=[common],
+        help="print where a stored file is",
+        description="Print the path of the file stored with an atom, "
+        "without copying it. Treat it as read-only.",
+    )
+    p.add_argument("store", help=ref)
+    p.add_argument("atom")
+    p.add_argument(
+        "--extension",
+        help="pick the file with this extension ('' for none)",
+    )
+    p.add_argument(
+        "--multiple",
+        action="store_true",
+        help="print every file stored with the atom",
+    )
+    p.set_defaults(run=_store_path)
 
     p = verbs.add_parser(
         "get",

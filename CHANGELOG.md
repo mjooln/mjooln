@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [v0.22.0]
+
+### Added
+
+- `Store.between(start=None, end=None)`: the stored atoms with
+  `start <= atom < end`, in time order. A bound is an `Atom`, an atom
+  string or a timezone-aware `datetime`; time folders outside the range
+  are skipped without being read.
+- `Store.path(atom, extension=None, multiple=False)`: the stored file in
+  place, without copying it.
+- `Atom.replace(*, way=None, time=None, space=None)`: a new atom with
+  some parts replaced, for example a reply that keeps the space.
+- CLI: `mjooln store list --start/--end` (an atom, a date or an ISO 8601
+  time with a timezone) and `mjooln store path`.
+
 ## [v0.21.1]
 
 No changes to the library.
