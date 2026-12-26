@@ -192,6 +192,8 @@ mjooln store create ~/projects/notes          # prints the store folder
 atom=$(mjooln atom new notes__daily)          # a new atom
 mjooln store add notes ~/inbox/draft.md --atom "$atom"
 mjooln store list notes                       # atoms, in time order
+mjooln store list notes --start 2026-12-26    # from a date or time (--end too)
+mjooln store path notes "$atom"               # where it is stored, nothing copied
 mjooln atom find todo.md | mjooln atom parse  # atoms in a file, with their parts
 mjooln store get notes "$atom" ~/outbox/      # copy out (--move to move)
 ```

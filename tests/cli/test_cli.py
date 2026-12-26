@@ -313,6 +313,72 @@ class TestStoreList:
         assert code == 0
         assert out == []
 
+    @pytest.fixture
+    def three(self, store, work):
+        atoms = [
+            Atom("notes", time=datetime(2026, 12, d, 10, tzinfo=timezone.utc))
+            for d in (24, 25, 26)
+        ]
+        for atom in atoms:
+            f = work / f"{atom}.txt"
+            f.write_text(str(atom))
+            store.add(str(f))
+        return atoms
+
+    def test_start_and_end_dates(self, capsys, three):
+        code, out, _ = run(
+            capsys,
+            "store",
+            "list",
+            "notes",
+            "--start",
+            "2026-12-25",
+            "--end",
+            "2026-12-26",
+        )
+        assert code == 0
+        assert out == [str(three[1])]
+
+    def test_time_and_atom_bounds(self, capsys, three):
+        code, out, _ = run(
+            capsys,
+            "store",
+            "list",
+            "notes",
+            "--start",
+            "2026-12-25T10:00:00+00:00",
+        )
+        assert out == [str(three[1]), str(three[2])]
+        code, out, _ = run(
+            capsys, "store", "list", "notes", "--end", str(three[1])
+        )
+        assert out == [str(three[0])]
+
+    def test_bad_bound_is_usage_error(self, capsys, three):
+        code, _, err = run(
+            capsys, "store", "list", "notes", "--start", "yesterday"
+        )
+        assert code == 2
+        assert "--start" in err
+        code, _, err = run(
+            capsys, "store", "list", "notes", "--end", "2026-12-25T10:00"
+        )
+        assert code == 2
+
+
+class TestStorePath:
+    def test_prints_the_stored_path(self, capsys, store, note):
+        store.add(str(note))
+        code, out, _ = run(capsys, "store", "path", "notes", str(A))
+        assert code == 0
+        assert out == [str(store.path(A))]
+        assert note.exists()  # add copied; path moved nothing
+
+    def test_not_stored(self, capsys, store):
+        code, _, err = run(capsys, "store", "path", "notes", str(A))
+        assert code == 1
+        assert "Not stored" in err
+
 
 class TestStoreGet:
     @pytest.fixture

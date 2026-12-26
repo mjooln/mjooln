@@ -250,3 +250,29 @@ class TestObject:
 
     def test_usable_as_key(self):
         assert {Atom.parse(TEXT): 1}[Atom.parse(TEXT)] == 1
+
+
+class TestReplace:
+    def test_keeps_the_other_parts(self):
+        a = Atom("a__b")
+        t = a.time + timedelta(seconds=1)
+        b = a.replace(way="b__a", time=t)
+        assert (b.way, b.time, b.space) == ("b__a", t, a.space)
+        assert a.replace(space=uuid.uuid4()).way == a.way
+
+    def test_nothing_replaced_is_equal(self):
+        a = Atom("a__b")
+        assert a.replace() == a
+
+    def test_new_parts_are_checked(self):
+        a = Atom("a__b")
+        with pytest.raises(AtomError):
+            a.replace(way="Not_valid")
+        with pytest.raises(AtomError):
+            a.replace(time=datetime(2026, 1, 1))
+        with pytest.raises(AtomError):
+            a.replace(space="not-a-uuid")
+
+    def test_keyword_only(self):
+        with pytest.raises(TypeError):
+            Atom("a").replace("b")  # type: ignore[misc]
