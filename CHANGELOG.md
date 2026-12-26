@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.22.0]
+
 ### Added
 
 - `Store.between(start=None, end=None)`: the stored atoms with
