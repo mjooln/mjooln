@@ -5,7 +5,8 @@
 A file store: files are added and got by atom. The store's name is its
 way. It holds an `AtomFolder` (`store.folder`) rather than being one, so
 a store is not a path. The store does not read files: no parsing,
-compression or encryption.
+compression or encryption (mjooln does not encrypt; use a tool such as
+age on the files).
 
 ```python
 from mjooln import Store
@@ -128,4 +129,4 @@ the range are skipped without being read, so a narrow range stays fast in
 a large store. A naive `datetime` raises `StoreError`.
 
 Not yet implemented: an index, changing the depth of an existing store,
-reading, compression and encryption.
+reading and compression.

@@ -3,7 +3,7 @@
 
 import pytest
 
-from mjooln import File, Folder, Cipher, MasterKey
+from mjooln import File, Folder
 from mjooln.core import FileError
 
 
@@ -45,19 +45,15 @@ class TestFileProperties:
         assert fi.extension is None
 
     def test_extensions_multiple(self, tmp_path):
-        fi = File(str(tmp_path / "test.json.gz.mjc"))
-        assert fi.extensions == ["json", "gz", "mjc"]
+        fi = File(str(tmp_path / "test.json.gz.age"))
+        assert fi.extensions == ["json", "gz", "age"]
 
     def test_is_compressed(self, tmp_path):
         assert File(str(tmp_path / "test.txt.gz")).is_compressed
         assert not File(str(tmp_path / "test.txt")).is_compressed
 
-    def test_is_encrypted(self, tmp_path):
-        assert File(str(tmp_path / "test.txt.mjc")).is_encrypted
-        assert not File(str(tmp_path / "test.txt")).is_encrypted
-
     def test_stub(self, tmp_path):
-        fi = File(str(tmp_path / "myfile.json.gz.mjc"))
+        fi = File(str(tmp_path / "myfile.json.gz.age"))
         assert fi.stub == "myfile"
 
     def test_stub_hidden(self, tmp_path):
@@ -333,15 +329,10 @@ class TestCompressorToolForPath:
 
         assert Compressor.tool_for_path("data.txt.bz2") == "bz2"
 
-    def test_compressed_and_encrypted(self):
-        from mjooln import Compressor
-
-        assert Compressor.tool_for_path("data.txt.xz.mjc") == "xz"
-
     def test_no_compression(self):
         from mjooln import Compressor
 
-        assert Compressor.tool_for_path("data.txt.mjc") is None
+        assert Compressor.tool_for_path("data.txt.age") is None
         assert Compressor.tool_for_path("data.txt") is None
 
 
@@ -383,23 +374,6 @@ class TestFileCompression:
         fi.write("plain")
         with pytest.raises(FileError):
             fi.decompress()
-
-    def test_compress_encrypted_raises(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt"))
-        fi.write("data")
-        key = Cipher.generate_key()
-        enc = fi.encrypt(key)
-        with pytest.raises(FileError):
-            enc.compress()
-
-    def test_decompress_encrypted_raises(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt"))
-        fi.write("data")
-        compressed = fi.compress()
-        key = Cipher.generate_key()
-        enc = compressed.encrypt(key)
-        with pytest.raises(FileError):
-            enc.decompress()
 
     def test_compress_keeps_original_by_default(self, tmp_path):
         fi = File(str(tmp_path / "test.txt"))
@@ -474,103 +448,27 @@ class TestFileCompression:
         assert decompressed.read() == "hello"
 
 
-class TestFileEncryption:
-    def test_encrypt_decrypt(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt"))
-        fi.write("secret data")
-        key = Cipher.generate_key()
-        encrypted = fi.encrypt(key, delete_original=True)
-        assert encrypted.is_encrypted
-        assert encrypted.extension == "mjc"
+class TestRemovedEncryptionArguments:
+    """Encryption was removed (D74): an old call with key= or password=
+    must fail, never write plaintext silently."""
+
+    @pytest.mark.parametrize("arg", ["key", "password"])
+    def test_write_refuses(self, tmp_path, arg):
+        fi = File(str(tmp_path / "secret.txt"))
+        with pytest.raises(TypeError):
+            fi.write("secret", **{arg: b"x"})
         assert not fi.exists()
-        decrypted = encrypted.decrypt(key, delete_original=True)
-        assert decrypted.read() == "secret data"
-        assert not encrypted.exists()
 
-    def test_encrypt_decrypt_keep_originals_by_default(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt"))
-        fi.write("secret data")
-        key = Cipher.generate_key()
-        encrypted = fi.encrypt(key)
-        assert fi.exists()
-        with pytest.raises(FileError, match="overwrite=True"):
-            encrypted.decrypt(key)
-        assert encrypted.decrypt(key, overwrite=True).read() == "secret data"
-        assert encrypted.exists()
+    @pytest.mark.parametrize("arg", ["key", "password"])
+    def test_read_refuses(self, tmp_path, arg):
+        fi = File(str(tmp_path / "a.txt"))
+        fi.write("a")
+        with pytest.raises(TypeError):
+            fi.read(**{arg: b"x"})
+        with pytest.raises(TypeError):
+            fi.read_json(**{arg: b"x"})
 
-    def test_encrypt_decrypt_with_master_key(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt"))
-        fi.write("master secret")
-        master = MasterKey.generate()
-        encrypted = fi.encrypt(master, delete_original=True)
-        assert encrypted.extension == "mjc"
-        assert encrypted.decrypt(master).read() == "master secret"
-
-    def test_encrypt_already_encrypted_raises(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt"))
-        fi.write("data")
-        key = Cipher.generate_key()
-        enc = fi.encrypt(key)
-        with pytest.raises(FileError):
-            enc.encrypt(key)
-
-    def test_write_read_encrypted(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.mjc"))
-        key = Cipher.generate_key()
-        fi.write("secret", key=key)
-        assert fi.read(key=key) == "secret"
-
-    def test_write_read_encrypted_with_password(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.mjc"))
-        fi.write("secret", password="mypass")
-        assert fi.read(password="mypass") == "secret"
-
-    def test_write_read_encrypted_with_master_key(self, tmp_path):
-        fi = File(str(tmp_path / "data.json.mjc"))
-        master = MasterKey.generate()
-        fi.write_json({"a": 1}, key=master)
-        assert fi.read_json(key=master) == {"a": 1}
-
-    def test_write_read_compressed_encrypted(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.gz.mjc"))
-        key = Cipher.generate_key()
-        fi.write("secret compressed", key=key)
-        assert fi.read(key=key) == "secret compressed"
-
-    @pytest.mark.parametrize("tool", ["gz", "bz2", "xz"])
-    def test_write_read_compressed_encrypted_all_tools(self, tmp_path, tool):
-        fi = File(str(tmp_path / f"test.txt.{tool}.mjc"))
-        key = Cipher.generate_key()
-        fi.write("secret compressed", key=key)
-        assert fi.read(key=key) == "secret compressed"
-
-    def test_write_read_compressed_encrypted_with_password(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.bz2.mjc"))
-        fi.write("secret compressed", password="mypass")
-        assert fi.read(password="mypass") == "secret compressed"
-
-    def test_decrypt_not_encrypted_raises(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt"))
-        fi.write("plain")
-        key = Cipher.generate_key()
-        with pytest.raises(FileError):
-            fi.decrypt(key)
-
-    def test_encrypt_keep_original(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt"))
-        fi.write("data")
-        key = Cipher.generate_key()
-        enc = fi.encrypt(key, delete_original=False)
-        assert enc.exists()
-        assert fi.exists()
-
-    def test_encrypt_missing_key_raises(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.mjc"))
-        with pytest.raises(FileError):
-            fi.write("data")
-
-    def test_encrypt_both_key_and_password_raises(self, tmp_path):
-        fi = File(str(tmp_path / "test.txt.mjc"))
-        key = Cipher.generate_key()
-        with pytest.raises(FileError):
-            fi.write("data", key=key, password="pass")
+    def test_json_refuses(self, tmp_path):
+        fi = File(str(tmp_path / "a.json"))
+        with pytest.raises(TypeError):
+            fi.write_json({"a": 1}, key=b"x")

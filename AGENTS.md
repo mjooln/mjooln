@@ -2,7 +2,7 @@
 
 This file provides guidance to AI coding agents when working with code in this repository.
 
-Skills live in `.agents/skills/` (exposed to Claude Code via the `.claude/skills` symlink): `pre-publish` (release checklist). Module-specific notes live in a nested `AGENTS.md` next to the code (with a `CLAUDE.md` that imports it): `src/mjooln/encryption/AGENTS.md`.
+Skills live in `.agents/skills/` (exposed to Claude Code via the `.claude/skills` symlink): `pre-publish` (release checklist). Module-specific notes may live in a nested `AGENTS.md` next to the code (with a `CLAUDE.md` that imports it); there are none at present.
 
 ## Commands
 
@@ -35,7 +35,7 @@ uv run pytest tests/filesystem/test_atom_folder.py::TestAtomFolderMake::test_mak
 
 Primary API: `Atom`, `File`, `Folder`, `AtomFile`, `AtomFolder`,
 `Store`. Support/
-advanced API: `Cipher`, `MasterKey`, `KeyFile`, `Serializer`, `Compressor`,
+advanced API: `Serializer`, `Compressor`,
 `Toml`, and the exception hierarchy. `Path` is exported (it's the base of
 `File`/`Folder`) but is internal plumbing, not part of the primary API.
 
@@ -46,14 +46,11 @@ before changing a module; this file only holds the map and the invariants.
   exceptions
 - `filesystem/` ([README](src/mjooln/filesystem/README.md)) -- `Path`,
   `Folder`, `File`, `AtomFile`, `AtomFolder`, `Serializer`, `Compressor`
-- `encryption/` ([README](src/mjooln/encryption/README.md)) -- `Cipher`,
-  `MasterKey`, `KeyFile`, FIDO2 hardware helpers. Read its
-  [AGENTS.md](src/mjooln/encryption/AGENTS.md) before changing it.
 - `store/` ([README](src/mjooln/store/README.md)) -- `Store`: a
   file store keyed by atom, laid out as `<YYYY>/<MM>/<DD>[/...]/<strand>/
   .../<atom>[.<ext>...]`. Holds its atom folder by composition (a store
   is not a path); its JSON config revisions live in the `.atom` registry.
-  No reading, compression or encryption in the store (later phases).
+  No reading or compression in the store (later phases).
 
 ### Naming grammar (word, strand, way)
 
@@ -79,18 +76,16 @@ rules, store policy). Enforced by `Atom` (see `spec/atom.md`); `atom.strands` an
   `_` between groups). `Atom(way, *, time, space)` creates, `Atom.parse`
   reads strictly and never generates. Identity and order are the
   canonical string. Change the spec and fixtures together with the code.
-- Anything that defines the on-disk persistence format (Atom separators,
-  the `.mjc` extension) is a hardcoded class constant, not a setting.
+- Anything that defines the on-disk persistence format (Atom separators)
+  is a hardcoded class constant, not a setting.
   Changing it would make existing data unreadable.
 - Settings resolve from env var `MJOOLN__<group>__<name>`, then
   `~/.mjooln/config.toml`, then defaults. Only the `filesystem` group exists
   today. The home folder is `~/.mjooln` (override with `MJOOLN__HOME`) and
   is created lazily.
 - All exceptions inherit `MjoolnException` and the closest builtin
-  (`CipherError`/`AtomError` are `ValueError`; `PathError`/`FolderError`/
+  (`AtomError` is a `ValueError`; `PathError`/`FolderError`/
   `FileError`/`AtomFolderError` are `OSError`).
-- `encryption/` must not import `filesystem/` (the dependency goes the other
-  way).
 - An `AtomFolder`'s identity lives in its local `.atom` folder: a bare
   `<atom>` marker plus config revisions `<atom>.<ext>`; the latest atom
   file is the folder's atom. The central registry at
@@ -118,8 +113,6 @@ task; if a change seems to need it, stop and ask the maintainer:
 ### Optional dependencies
 | Extra | Package | Enables |
 |---|---|---|
-| `[encryption]` | `cryptography>=46.0.3` | `Cipher`/`MasterKey`/`KeyFile`; `File.encrypt()`/`decrypt()` |
-| `[hardware-key]` | `cryptography`, `fido2>=2.0.0` | Hardware-key (FIDO2) protected `KeyFile` |
 | `[yaml]` | `pyyaml>=6.0.3` | `File.read_yaml()` / `File.write_yaml()` |
 
 The CLI lives in `src/mjooln/cli.py` (entry point `mjooln`, grammar

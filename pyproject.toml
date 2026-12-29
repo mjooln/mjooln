@@ -17,7 +17,6 @@ keywords = [
   "toml",
   "json",
   "compression",
-  "encryption",
   "uuid",
   "utc",
 ]
@@ -41,18 +40,11 @@ mjooln = "mjooln.cli:main"
 Repository = "https://github.com/mjooln/mjooln"
 
 [project.optional-dependencies]
-encryption = [
-    "cryptography>=46.0.3",
-]
-hardware-key = [
-    "cryptography>=46.0.3",
-    "fido2>=2.0.0",
-]
 yaml = [
     "pyyaml>=6.0.3",
 ]
 all = [
-    "mjooln[encryption,hardware-key,yaml]",
+    "mjooln[yaml]",
 ]
 
 [build-system]
@@ -66,8 +58,6 @@ wheel-exclude = ["**/AGENTS.md", "**/CLAUDE.md"]
 
 [dependency-groups]
 dev = [
-    "cryptography>=46.0.3",
-    "fido2>=2.0.0",
     "ipython>=8.0.0",
     "mypy>=1.18.2",
     "pytest>=9.0.1",

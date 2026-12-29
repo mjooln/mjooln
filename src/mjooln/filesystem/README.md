@@ -81,32 +81,20 @@ fi.write_yaml({"hello": "world"})
 fi.read_yaml()
 ```
 
-Encryption requires the `encryption` extra — see
-[`mjooln.encryption`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/encryption/README.md):
+mjooln does not encrypt (removed after 0.22.0). Use a dedicated tool such
+as [age](https://age-encryption.org) on the files.
 
-```python
-fi = fi.encrypt(key)          # -> *.mjc (Cipher envelope)
-fi.read(key=key)
-fi = fi.decrypt(key)
-```
-
-`key` may be raw/base64 bytes or an unlocked `MasterKey`; `read()`/
-`write()` also accept `password=`. Whole folders can be encrypted
-recursively with `Folder.encrypt(key)` / `Folder.decrypt(key)` (hidden
-entries such as `.git` and symbolic links are skipped).
-
-`encrypt`, `decrypt`, `compress`, `decompress` and `copy` write the new
+`compress`, `decompress` and `copy` write the new
 file through a private temporary file with a random name, then rename it
 into place, so a symlink at the target is replaced, never written
-through. The new file keeps the source's permissions. `encrypt`,
-`decrypt`, `compress`, `decompress`, `copy` and `move` refuse a source
+through. The new file keeps the source's permissions. `compress`,
+`decompress`, `copy` and `move` refuse a source
 that is a symbolic link (`FileError`; resolve it with
 `os.path.realpath` first if you mean to copy what it points to). The
 source is opened without following links where the platform supports
 it, so it cannot be swapped for a link after the check. The *folder* a
 file is written to is trusted: a symlinked output folder is followed,
-so don't write into folders that others can replace. `decrypt` removes only the trailing `.mjc`;
-`is_encrypted` is true only when `.mjc` is the last extension.
+so don't write into folders that others can replace.
 
 ## `AtomFile`
 

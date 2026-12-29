@@ -92,8 +92,6 @@ pip install mjooln
 Optional extras:
 
 ```bash
-pip install mjooln[encryption]    # AES file encryption
-pip install mjooln[hardware-key]  # FIDO2 Hardware Key Support
 pip install mjooln[yaml]          # YAML read/write for File
 pip install mjooln[all]           # All extras
 ```
@@ -216,8 +214,6 @@ runs it against the built package.
   — `Atom`, `Toml`, settings, exceptions
 - [`filesystem`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/filesystem/README.md)
   — `Path`, `Folder`, `File`, `AtomFile`, `AtomFolder`, `Serializer`, `Compressor`
-- [`encryption`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/encryption/README.md)
-  — `Cipher`, `MasterKey`, `KeyFile` (optional, `pip install mjooln[encryption]`)
 - [`store`](https://github.com/mjooln/mjooln/blob/main/src/mjooln/store/README.md)
   — `Store`
 

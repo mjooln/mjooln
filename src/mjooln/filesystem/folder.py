@@ -7,13 +7,9 @@ import os
 import shutil
 import logging
 import tempfile
-from typing import TYPE_CHECKING, List
 
 from .path import Path
 from mjooln.core import FolderError, PathError, FileError, Atom
-
-if TYPE_CHECKING:
-    from mjooln.filesystem.file import File
 
 
 class Folder(Path):
@@ -329,41 +325,3 @@ class Folder(Path):
         """Generator yielding the Atom for each atom file in this folder."""
         for file in self.atom_files(include_hidden=include_hidden):
             yield Atom.parse(file.stub)
-
-    def encrypt(self, key) -> "List[File]":
-        """Recursively encrypt every file in this folder to a ``.mjc``
-        File (Cipher envelope), replacing the originals. Hidden files and
-        folders (e.g. ``.git``, ``.atom``) are left untouched, as are
-        already-encrypted files and symbolic links (logged), so an interrupted run can be restarted.
-        *key* may be raw/base64 bytes or an unlocked MasterKey. Returns
-        the list of new encrypted Files."""
-        if not self.exists():
-            raise FolderError(f"Cannot encrypt non-existent folder: {self}")
-        self._logger.debug(f"Encrypt folder: {self}")
-        files = []
-        for fi in self.walk(include_hidden=False, include_folders=False):
-            if not (not fi.is_encrypted):
-                continue
-            if os.path.islink(fi):
-                self._logger.warning(f"Skipping symbolic link: {fi}")
-                continue
-            files.append(fi.encrypt(key, delete_original=True))
-        return files
-
-    def decrypt(self, key) -> "List[File]":
-        """Reverse of encrypt(): recursively decrypt every encrypted file
-        in this folder, replacing the encrypted versions. Hidden and
-        unencrypted files and symbolic links (logged) are left untouched. Returns the list of new
-        decrypted Files."""
-        if not self.exists():
-            raise FolderError(f"Cannot decrypt non-existent folder: {self}")
-        self._logger.debug(f"Decrypt folder: {self}")
-        files = []
-        for fi in self.walk(include_hidden=False, include_folders=False):
-            if not (fi.is_encrypted):
-                continue
-            if os.path.islink(fi):
-                self._logger.warning(f"Skipping symbolic link: {fi}")
-                continue
-            files.append(fi.decrypt(key, delete_original=True))
-        return files
