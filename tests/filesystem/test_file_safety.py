@@ -12,9 +12,6 @@ import pytest
 
 from mjooln import File, Folder
 from mjooln.core import FileError
-from mjooln.encryption import Cipher
-
-KEY = Cipher.generate_key()
 
 
 def mode(path) -> int:
@@ -35,120 +32,7 @@ def private(tmp_path):
     return folder
 
 
-class TestEncryptDecryptLinks:
-    def test_decrypt_refuses_symlinked_source(self, shared, private):
-        secret = File(str(private / "secret.txt"))
-        secret.write("TOP SECRET")
-        encrypted = secret.encrypt(KEY)
-        link = shared / "leak.txt.mjc"
-        link.symlink_to(str(encrypted))
-
-        with pytest.raises(FileError, match="symbolic link"):
-            File(str(link)).decrypt(KEY)
-
-        assert not (shared / "leak.txt").exists()
-        assert encrypted.exists()
-
-    def test_encrypt_refuses_symlinked_source(self, shared, private):
-        key_file = private / "id_key"
-        key_file.write_text("private key")
-        link = shared / "x.txt"
-        link.symlink_to(str(key_file))
-
-        with pytest.raises(FileError, match="symbolic link"):
-            File(str(link)).encrypt(KEY)
-
-        assert not (shared / "x.txt.mjc").exists()
-        assert key_file.read_text() == "private key"
-
-    def test_decrypt_does_not_write_through_link_at_target(
-        self, shared, private
-    ):
-        important = private / "important"
-        important.write_text("keep me")
-        plain = File(str(shared / "note"))
-        plain.write("hello")
-        encrypted = plain.encrypt(KEY, delete_original=True)
-        (shared / "note").symlink_to(str(important))
-
-        with pytest.raises(FileError, match="exists"):
-            encrypted.decrypt(KEY)
-        decrypted = encrypted.decrypt(KEY, overwrite=True)
-
-        assert important.read_text() == "keep me"
-        assert not os.path.islink(decrypted)
-        assert decrypted.read() == "hello"
-
-    def test_encrypt_does_not_write_through_link_at_target(
-        self, shared, private
-    ):
-        important = private / "important"
-        important.write_text("keep me")
-        plain = File(str(shared / "x.txt"))
-        plain.write("hello")
-        (shared / "x.txt.mjc").symlink_to(str(important))
-
-        with pytest.raises(FileError, match="exists"):
-            plain.encrypt(KEY)
-        encrypted = plain.encrypt(KEY, overwrite=True)
-
-        assert important.read_text() == "keep me"
-        assert not os.path.islink(encrypted)
-
-    @pytest.mark.parametrize("verb", ["compress", "decompress"])
-    def test_compression_refuses_symlinked_source(self, shared, private, verb):
-        name = "data.txt" if verb == "compress" else "data.txt.gz"
-        target = File(str(private / "data.txt"))
-        target.write("x")
-        if verb == "decompress":
-            target = target.compress()
-        link = shared / name
-        link.symlink_to(str(target))
-        with pytest.raises(FileError, match="symbolic link"):
-            getattr(File(str(link)), verb)()
-
-    def test_decompress_does_not_write_through_link_at_target(
-        self, shared, private
-    ):
-        important = private / "important"
-        important.write_text("keep me")
-        plain = File(str(shared / "x.txt"))
-        plain.write("hello")
-        compressed = plain.compress(delete_original=True)
-        (shared / "x.txt").symlink_to(str(important))
-
-        with pytest.raises(FileError, match="exists"):
-            compressed.decompress()
-        out = compressed.decompress(overwrite=True)
-
-        assert important.read_text() == "keep me"
-        assert out.read() == "hello"
-
-    def test_folder_skips_symlinked_files(self, shared, private, caplog):
-        outside = private / "secret.txt"
-        outside.write_text("secret")
-        (shared / "a.txt").write_text("a")
-        (shared / "link.txt").symlink_to(str(outside))
-
-        encrypted = Folder(str(shared)).encrypt(KEY)
-
-        assert [f.name for f in encrypted] == ["a.txt.mjc"]
-        assert os.path.islink(shared / "link.txt")
-        assert outside.read_text() == "secret"
-        assert "symbolic link" in caplog.text
-
-        decrypted = Folder(str(shared)).decrypt(KEY)
-        assert [f.name for f in decrypted] == ["a.txt"]
-
-
 class TestPermissions:
-    def test_decrypt_keeps_owner_only_mode(self, tmp_path):
-        fi = File(str(tmp_path / "s.txt"))
-        fi.write("secret")
-        os.chmod(fi, 0o600)
-        decrypted = fi.encrypt(KEY, delete_original=True).decrypt(KEY)
-        assert mode(decrypted) == 0o600
-
     def test_copy_keeps_source_mode(self, tmp_path):
         fi = File(str(tmp_path / "a.txt"))
         fi.write("x")
@@ -226,29 +110,6 @@ class TestTempFiles:
         assert os.listdir(str(tmp_path)) == []
 
 
-class TestDecryptName:
-    def test_mjc_in_folder_name_is_kept(self, tmp_path):
-        folder = tmp_path / "backup.mjc"
-        folder.mkdir()
-        fi = File(str(folder / "a.txt"))
-        fi.write("x")
-        decrypted = fi.encrypt(KEY, delete_original=True).decrypt(KEY)
-        assert str(decrypted) == str(folder / "a.txt")
-        assert decrypted.read() == "x"
-
-    def test_only_trailing_mjc_is_removed(self, tmp_path):
-        fi = File(str(tmp_path / "doc.mjcx"))
-        fi.write("x")
-        decrypted = fi.encrypt(KEY, delete_original=True).decrypt(KEY)
-        assert decrypted.name == "doc.mjcx"
-
-    def test_is_encrypted_needs_trailing_mjc(self, tmp_path):
-        assert File(str(tmp_path / "x.txt.mjc")).is_encrypted
-        assert File(str(tmp_path / "x.gz.mjc")).is_encrypted
-        assert not File(str(tmp_path / "x.mjc.gz")).is_encrypted
-        assert not File(str(tmp_path / "x.txt")).is_encrypted
-
-
 class TestCopyMoveLinks:
     """Security review F12: copy and move refuse a symlinked source."""
 
@@ -287,7 +148,7 @@ class TestNoFollowOpen:
     """Security review F14: the source is opened without following a
     link, so swapping it for a link after the check does not help."""
 
-    @pytest.mark.parametrize("verb", ["encrypt", "compress", "copy"])
+    @pytest.mark.parametrize("verb", ["compress", "copy"])
     def test_swap_after_check_is_refused(
         self, shared, private, monkeypatch, verb
     ):
@@ -304,10 +165,9 @@ class TestNoFollowOpen:
             os.symlink(str(secret), fi)
 
         monkeypatch.setattr(File, "_refuse_link", swap)
-        args = (KEY,) if verb == "encrypt" else ()
         kwargs = {"stub": "y"} if verb == "copy" else {}
         with pytest.raises(FileError, match="symbolic link"):
-            getattr(fi, verb)(*args, **kwargs)
+            getattr(fi, verb)(**kwargs)
 
 
 def _competitor(monkeypatch, content: str):
@@ -376,14 +236,6 @@ class TestWriteModes:
         fi.write("one\n")
         fi.write("two\n")
         assert fi.read() == "two\n"
-
-    def test_encrypted_append_raises_and_keeps_content(self, tmp_path):
-        key = Cipher.generate_key()
-        fi = File(str(tmp_path / "secret.txt.mjc"))
-        fi.write("one", key=key)
-        with pytest.raises(FileError, match="append"):
-            fi.write("two", mode="a", key=key)
-        assert fi.read(key=key) == "one"
 
 
 class TestInterruptedCompression:

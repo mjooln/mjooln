@@ -31,9 +31,9 @@ class TestAtomFileValidNames:
         "exts",
         [
             ["json"],
-            ["json", "gz", "mjc"],
+            ["json", "gz", "age"],
             ["gz"],
-            ["mjc"],
+            ["age"],
             ["json", "txt"],
             ["JSON"],
             ["some__ext"],
@@ -68,7 +68,7 @@ class TestAtomFileMatches:
     def test_matches_agrees_with_constructor(self):
         a = Atom("sensor")
         assert AtomFile.matches(str(a))
-        assert AtomFile.matches(f"{a}.json.gz.mjc")
+        assert AtomFile.matches(f"{a}.json.gz.age")
         assert AtomFile.matches(f"{a}.gz")
         assert AtomFile.matches(f".{a}.anything")
         assert not AtomFile.matches("not_an_atom.json")

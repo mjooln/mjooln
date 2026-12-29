@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Removed
+
+- The encryption module: `Cipher`, `MasterKey`, `KeyFile`,
+  `CipherError`, `File.encrypt()`/`decrypt()`, `Folder.encrypt()`/
+  `decrypt()`, `File.is_encrypted`, the `key=`/`password=` arguments of
+  `File.read()`/`write()` and the JSON/YAML helpers, and the
+  `encryption` and `hardware-key` extras. Use a dedicated tool such as
+  [age](https://age-encryption.org) instead. To decrypt existing `.mjc`
+  files, install `mjooln[encryption]==0.22.0`.
+- `Compressor.tool_for_path()` no longer looks past a trailing `.mjc`.
+
+### Changed
+
+- `File.read()`, `write()`, `read_json()`, `write_json()`, `read_yaml()`
+  and `write_yaml()` no longer accept unknown keyword arguments: an old
+  call with `key=` or `password=` raises `TypeError` instead of writing
+  or reading plaintext silently.
+
 ## [v0.22.0]
 
 ### Added

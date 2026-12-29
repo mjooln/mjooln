@@ -22,9 +22,8 @@ workflow tests the built wheel again. Check that CI is green on `main`
 uv run pytest tests/ -q
 ```
 
-Tests that need the optional packages (`cryptography`, `fido2`, `pyyaml`)
-run in the dev environment (`make sync`); hardware tests must not require
-a physical key. Flag any syntax or stdlib use newer than 3.11.
+Tests that need the optional package (`pyyaml`) run in the dev
+environment (`make sync`). Flag any syntax or stdlib use newer than 3.11.
 
 ## 2. Version and changelog
 
@@ -42,11 +41,10 @@ Verify that `src/mjooln/__init__.py` exports everything a user would
 expect at the top level, and that `__all__` matches the imports.
 Cross-check against the modules:
 - `core/`: Atom, Toml, and the exception hierarchy (`MjoolnException`,
-  `CipherError`, `AtomError`, `PathError`, `FolderError`, `FileError`,
+  `AtomError`, `PathError`, `FolderError`, `FileError`,
   `AtomFolderError`, `StoreError`)
 - `filesystem/`: Path, Folder, File, AtomFile, AtomFolder, Serializer,
   Compressor
-- `encryption/`: Cipher, MasterKey, KeyFile
 - `store/`: Store
 
 Check that each new exception class in `core/exception.py` is exported
@@ -55,16 +53,12 @@ that no longer exists, or anything missing that should be there.
 
 ## 4. Optional dependencies
 
-Confirm that the third-party packages (`cryptography`, `fido2`,
-`pyyaml`) are listed under `[project.optional-dependencies]` only (not in
+Confirm that the third-party packages (`pyyaml`) are listed under `[project.optional-dependencies]` only (not in
 `dependencies`), that `all` covers every extra, and that the dev
 dependency group includes them for testing.
 
 Confirm the guards raise a helpful install hint if the package is
 missing, and that `import mjooln` works without any extra installed:
-- `_require_cryptography()` in `encryption/cipher.py` (raises
-  `CipherError`)
-- `_require_fido2()` in `encryption/hardware.py`
 - `_require_yaml()` in `filesystem/serializer.py` (raises `ImportError`)
 
 ## 5. README
@@ -104,10 +98,9 @@ Scan all source files under `src/mjooln/` and verify:
   when it aids readability (e.g. `log.debug(f"Loading {path}")`)
 - Modules use `logging.getLogger(__name__)` (or a class-level logger),
   never the root logger or `logging.basicConfig`
-- No `print()` statements used for diagnostic output (the touch prompt
-  in `encryption/hardware.py` is intentional user interaction)
+- No `print()` statements used for diagnostic output
 - No log calls inside tight loops that would flood output at DEBUG level
-- No secrets (keys, passwords, decrypted content) in log messages
+- No secrets (tokens, passwords) in log messages
 
 Flag any module that has no logging where it would be expected, and any
 module that logs excessively.

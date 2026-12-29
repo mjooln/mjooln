@@ -114,7 +114,7 @@ Configuration is resolved, in order, from:
 
 Groups: `filesystem` (`default_compression`, one of `gz`/`bz2`/`xz`).
 Anything that defines the on-disk persistence format (Atom's word/strand/way
-separators, the `.mjc` cipher extension) is a hardcoded class constant, not
+separators) is a hardcoded class constant, not
 a setting -- changing it would make existing data unreadable.
 
 The home folder defaults to `~/.mjooln` and can be overridden with the
@@ -125,7 +125,7 @@ The home folder defaults to `~/.mjooln` and can be overridden with the
 
 All custom exceptions inherit from `MjoolnException`, and additionally from
 the closest-matching builtin, so callers can catch either the mjooln
-hierarchy or the idiomatic builtin: `CipherError`/`AtomError` also inherit
+hierarchy or the idiomatic builtin: `AtomError` also inherits
 `ValueError`; `PathError`/`FolderError`/`FileError`/`AtomFolderError`/
 `StoreError` also
 inherit `OSError`.

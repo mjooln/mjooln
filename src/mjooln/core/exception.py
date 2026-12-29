@@ -13,13 +13,6 @@ class MjoolnException(Exception):
     pass
 
 
-class CipherError(MjoolnException, ValueError):
-    """Raised by Cipher, MasterKey and KeyFile, mainly on invalid keys,
-    passwords or ciphertext."""
-
-    pass
-
-
 class AtomError(MjoolnException, ValueError):
     """Raised by Atom."""
 

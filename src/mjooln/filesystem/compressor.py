@@ -10,7 +10,6 @@ import shutil
 from pathlib import PurePath
 
 from mjooln.core.settings import FILESYSTEM__DEFAULT_COMPRESSION
-from mjooln.encryption import Cipher
 
 
 class Compressor:
@@ -33,13 +32,10 @@ class Compressor:
     @classmethod
     def tool_for_path(cls, path) -> "str | None":
         """Return the compression tool (``gz``/``bz2``/``xz``) for the
-        trailing compression extension of *path*, looking past a
-        trailing encryption extension (``.mjc``) if present. None if
-        there isn't one. This is the single source of truth for which
+        trailing compression extension of *path*. None if there isn't
+        one. This is the single source of truth for which
         tool to use when reading/decompressing a path."""
         suffixes = [s.removeprefix(".") for s in PurePath(str(path)).suffixes]
-        if suffixes and suffixes[-1] == Cipher.EXTENSION:
-            suffixes = suffixes[:-1]
         if suffixes and suffixes[-1] in cls.COMPRESSIONS:
             return suffixes[-1]
         return None

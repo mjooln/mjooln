@@ -7,7 +7,6 @@ from mjooln.core.exception import (
     AtomError,
     AtomFolderError,
     StoreError,
-    CipherError,
     FileError,
     FolderError,
     MjoolnException,
@@ -15,7 +14,7 @@ from mjooln.core.exception import (
 )
 
 
-@pytest.mark.parametrize("exc_type", [CipherError, AtomError])
+@pytest.mark.parametrize("exc_type", [AtomError])
 def test_value_error_exceptions_are_catchable_as_value_error(exc_type):
     with pytest.raises(ValueError):
         raise exc_type("boom")
@@ -33,7 +32,6 @@ def test_os_error_exceptions_are_catchable_as_os_error(exc_type):
 @pytest.mark.parametrize(
     "exc_type",
     [
-        CipherError,
         AtomError,
         PathError,
         FolderError,
